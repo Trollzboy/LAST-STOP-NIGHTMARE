@@ -2,11 +2,14 @@
 local Client = script.Parent
 
 require(Client.UI.Responsive).start()
+require(Client.ProgressView).start()
 for _, name in
 	{
 		"AtmosphereController",
 		"HudController",
 		"NoticeController",
+		"UpgradeController",
+		"RecordController",
 		"LobbyController",
 		"ResultsController",
 		"RegisterController",

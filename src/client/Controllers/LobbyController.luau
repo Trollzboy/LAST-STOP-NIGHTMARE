@@ -1,10 +1,14 @@
--- Lobby panel: who is here, who is ready, the ready button and the countdown.
+-- Lobby panel: who is here, who is ready, your level and coins, the ready button and the countdown.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Progress = require(Shared.Logic.Progress)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
+local ProgressView = require(script.Parent.Parent.ProgressView)
+local RecordController = require(script.Parent.RecordController)
+local UpgradeController = require(script.Parent.UpgradeController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
@@ -56,6 +60,27 @@ function LobbyController.start()
 		Create.instance("UICorner", { CornerRadius = Theme.Corner }),
 	})
 
+	local standing = Create.label({ Name = "Standing", LayoutOrder = 4, TextSize = 16, Parent = panel })
+	local warning = Create.label({
+		Name = "Problem",
+		LayoutOrder = 5,
+		TextColor3 = Theme.Bad,
+		TextSize = 16,
+		Parent = panel,
+	})
+	local more = Create.row({ Name = "More", LayoutOrder = 6, Parent = panel }, 2)
+	Create.button({ Name = "Upgrades", LayoutOrder = 1, Text = "Upgrades", Parent = more }).Activated
+		:Connect(UpgradeController.open)
+	Create.button({ Name = "Record", LayoutOrder = 2, Text = "Achievements", Parent = more }).Activated
+		:Connect(RecordController.open)
+	ProgressView.onChanged(function()
+		local profile, problem = ProgressView.profile(), ProgressView.problem()
+		standing.Text = `Level {Progress.level(profile.xp)}   {profile.coins} coins`
+		standing.Visible = ProgressView.isLoaded()
+		warning.Text = problem or ""
+		warning.Visible = problem ~= nil
+	end)
+
 	-- `leaving` may still be in the player list while it is being removed.
 	local function refreshRows(leaving: Player?)
 		for _, child in rows:GetChildren() do
@@ -72,9 +97,10 @@ function LobbyController.start()
 				then "Ready"
 				elseif player:GetAttribute("Away") then "Away, not waited for"
 				else "Not ready"
+			local level = if player:GetAttribute("Level") then `  Lv {player:GetAttribute("Level")}` else ""
 			Create.label({
 				Name = player.Name,
-				Text = `{shortName(player.DisplayName)}  -  {status}`,
+				Text = `{shortName(player.DisplayName)}{level}  -  {status}`,
 				TextColor3 = if ready then Theme.Good else Theme.Muted,
 				Parent = rows,
 			})
@@ -115,7 +141,7 @@ function LobbyController.start()
 	end
 
 	local function watch(player: Player)
-		for _, name in { "Ready", "Away" } do
+		for _, name in { "Ready", "Away", "Level" } do
 			player:GetAttributeChangedSignal(name):Connect(function()
 				refreshRows()
 			end)

@@ -14,6 +14,7 @@
 	CamerasDown    true while something interferes with the cameras
 	Queue          customers waiting at the register, or nil
 	Goals          the crew's goals as JSON, or nil. See Logic/Goals list()
+	Upgrades       the station's upgrades tonight as JSON, or nil. See UpgradeService
 	Danger         nil, or what the Attendant is doing: "Watching" | "Hunting" | "Chasing"
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

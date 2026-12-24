@@ -436,7 +436,11 @@ case("goals: counted by the server as the crew works, and settled in the results
 	engine:run(0.5)
 	equal(state(engine, "Goals"), nil, "gone with the shift")
 	local lines = Bot.results(players[1])
-	equal(table.concat(lines, "|"), table.concat(Bot.results(players[2]), "|"), "everyone sees the same")
+	local function shared(all: { string }): string
+		-- What you earned comes first, and is yours alone.
+		return table.concat(all, "|"):gsub("^.-|Grade", "Grade")
+	end
+	equal(shared(lines), shared(Bot.results(players[2])), "everyone sees the same")
 	local pays = {}
 	for _, line in lines do
 		local pay = line:match("hours  (%d+) coins")

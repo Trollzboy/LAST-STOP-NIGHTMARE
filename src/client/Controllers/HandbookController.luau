@@ -78,22 +78,11 @@ function HandbookController.start()
 		Size = UDim2.new(1, 0, 0, 28),
 		Parent = panel,
 	})
-	local pages = Create.instance("ScrollingFrame", {
+	local pages = Create.scroll({
 		Name = "Pages",
 		LayoutOrder = 2,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 290),
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 8,
 		Parent = panel,
-	}, {
-		Create.instance("UIListLayout", {
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 6),
-		}),
 	})
 	writePages(pages)
 

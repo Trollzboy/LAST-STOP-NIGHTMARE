@@ -16,6 +16,11 @@ function WorkLog:count(key: any, kind: string): number
 	return (self._done[key] or {})[kind] or 0
 end
 
+-- Everything one player did, by kind.
+function WorkLog:counts(key: any): { [string]: number }
+	return table.clone(self._done[key] or {})
+end
+
 --[[
 	Gives out titles: each goes to one player and each player gets at most one. A title goes first to
 	whoever did the largest share of that work. Returns the text for each player who gets one.

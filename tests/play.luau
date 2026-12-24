@@ -97,6 +97,59 @@ local function notices(player): string
 	return table.concat(texts, " | ")
 end
 
+-- The smallest phone, in UI units. The UI is drawn at 0.75 there (UI/Responsive).
+local SCALE = 0.75
+local PHONE = { width = 667 / SCALE, height = 375 / SCALE }
+
+-- Adds up a panel the way its list layout does.
+local function heightOf(panel): number
+	local total, count = 24, 0
+	for _, child in panel:GetChildren() do
+		if child:IsA("GuiObject") and child.Visible then
+			local tallest = child.Size.Y.Offset
+			if child.Name == "Columns" then
+				for _, side in child:GetChildren() do
+					tallest = math.max(tallest, heightOf(side) - 24)
+				end
+			elseif child.Name == "Players" then
+				tallest = 0
+				for _, row in child:GetChildren() do
+					tallest += if row:IsA("GuiObject") then row.Size.Y.Offset else 0
+				end
+			end
+			total += tallest
+			count += 1
+		end
+	end
+	return total + 6 * math.max(0, count - 1)
+end
+
+-- A panel that is showing must fit the smallest phone, with its buttons in one row and big enough to tap.
+local function assertFitsPhone(player, name: string, spare: number?)
+	local panel = gui(player, name).Panel
+	assert(panel.Visible and gui(player, name).Enabled, `{name} is not showing`)
+	local height = heightOf(panel)
+	assert(height + (spare or 16) <= PHONE.height, `{name} is {height} high, of {PHONE.height}`)
+	assert(panel.Size.X.Offset + 16 <= PHONE.width, `{name} is too wide`)
+	for _, grid in panel:GetDescendants() do
+		if grid:IsA("UIGridLayout") and grid.CellSize.Y.Scale == 1 then
+			local count = #grid.Parent:GetChildren() - 1
+			local space = panel.Size.X.Offset - 32
+			local cell = grid.CellSize.X.Scale * space + grid.CellSize.X.Offset
+			local used = count * cell + (count - 1) * grid.CellPadding.X.Offset
+			assert(used <= space + 0.01, `{name}: {count} buttons need {used} of {space}, so one wraps`)
+		end
+	end
+	for _, button in panel:GetDescendants() do
+		if button:IsA("TextButton") and button.Parent:IsA("Frame") then
+			local offset = if button.Size.Y.Offset > 0
+				then button.Size.Y.Offset
+				else button.Parent.Size.Y.Offset
+			assert(offset * SCALE >= 44, `{name}.{button.Name} is too small to tap`)
+		end
+	end
+end
+
 local REGISTER_SPOT = { 26, 8 }
 -- Makes the next customer an anomaly, and waits until it is at the counter with the player at the register.
 local function customerAtCounter(engine, player, tell: string?)
@@ -153,5 +206,8 @@ return {
 	assertClean = assertClean,
 	notices = notices,
 	customerAtCounter = customerAtCounter,
+	PHONE = PHONE,
+	heightOf = heightOf,
+	assertFitsPhone = assertFitsPhone,
 	REGISTER_SPOT = REGISTER_SPOT,
 }

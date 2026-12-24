@@ -2,9 +2,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedState = require(ReplicatedStorage.Shared.SharedState)
-local CCTVService = require(script.Parent.Parent.Services.CCTVService)
-
-local LASTS = 60
+local Services = script.Parent.Parent.Services
+local CCTVService = require(Services.CCTVService)
+local UpgradeService = require(Services.UpgradeService)
 
 local CameraInterference = {}
 
@@ -13,7 +13,7 @@ function CameraInterference.run(cleanup)
 		CCTVService.setInterference(false)
 	end)
 	CCTVService.setInterference(true)
-	local endsAt = os.clock() + LASTS
+	local endsAt = os.clock() + UpgradeService.value("Cameras")
 	while SharedState.get("CamerasDown") and os.clock() < endsAt do
 		task.wait(0.5)
 	end

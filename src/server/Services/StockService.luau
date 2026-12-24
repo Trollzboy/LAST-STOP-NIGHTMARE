@@ -16,6 +16,7 @@ local Notify = require(script.Parent.Parent.Notify)
 local InteractionService = require(script.Parent.InteractionService)
 local ShiftService = require(script.Parent.ShiftService)
 local TeamService = require(script.Parent.TeamService)
+local UpgradeService = require(script.Parent.UpgradeService)
 
 local SHIFT_ONLY = { Shift = true }
 
@@ -50,6 +51,7 @@ local function giveBox(player: Player)
 	if not root then
 		return
 	end
+	local capacity = UpgradeService.value("Storage")
 	local part = Instance.new("Part")
 	part.Name = "StockBox"
 	part.Size = Vector3.new(2, 1.4, 1.4)
@@ -66,8 +68,8 @@ local function giveBox(player: Player)
 	weld.Parent = part
 	part.Parent = character
 
-	boxes[player] = { part = part, count = StationConfig.BoxCapacity }
-	player:SetAttribute("BoxCount", StationConfig.BoxCapacity)
+	boxes[player] = { part = part, count = capacity }
+	player:SetAttribute("BoxCount", capacity)
 	-- Respawning or leaving destroys the character, and the box with it.
 	part.Destroying:Once(function()
 		if boxes[player] and boxes[player].part == part then
@@ -79,7 +81,7 @@ end
 
 local function onCrate(player: Player)
 	local box = boxes[player]
-	if box and box.count == StationConfig.BoxCapacity then
+	if box and box.count >= UpgradeService.value("Storage") then
 		Notify.player(player, "Your box is already full", "Info")
 		return
 	end

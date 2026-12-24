@@ -13,7 +13,6 @@ return table.freeze({
 		SightRange = 45,
 		SenseRange = 10, -- notices you from behind within this distance
 		Reach = 4.5,
-		DoorSeconds = 2.5, -- a closed door holds it up this long
 		Scale = 1.16,
 	}),
 	Crew = table.freeze({

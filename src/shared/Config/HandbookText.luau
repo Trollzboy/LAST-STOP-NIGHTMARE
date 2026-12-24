@@ -27,6 +27,8 @@ return table.freeze({
 				"Call out if you cannot talk: ask for help, or point out a customer.",
 				"On the cameras, tap a customer to mark them for everyone. A mark is only an opinion.",
 				"Pay is equal. It depends on the grade, the goals and the hours you were here.",
+				"You are paid when the night ends. Whoever has left by then is not.",
+				"Between nights, buy upgrades. The station has the best of what the crew owns.",
 			},
 		},
 		{

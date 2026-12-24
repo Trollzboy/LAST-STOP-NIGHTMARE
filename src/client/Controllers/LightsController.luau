@@ -6,12 +6,14 @@
 ]]
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
 local Flicker = require(Shared.Logic.Flicker)
+local Upgrades = require(Shared.Logic.Upgrades)
 local SharedState = require(Shared.SharedState)
 
 local UNLIT = Color3.fromRGB(46, 48, 50)
@@ -25,7 +27,7 @@ local fixtures: { [BasePart]: Fixture } = {}
 local function apply(part: BasePart, fixture: Fixture, level: number)
 	fixture.level = level
 	if part.Material == Enum.Material.Neon then
-		part.Color = UNLIT:Lerp(fixture.color, level)
+		part.Color = UNLIT:Lerp(fixture.color, math.min(level, 1))
 	end
 	for _, instance in part:GetDescendants() do
 		if instance:IsA("Light") then
@@ -38,9 +40,16 @@ local function apply(part: BasePart, fixture: Fixture, level: number)
 	end
 end
 
+local emergencyLevel = 1
+
+local function readUpgrades()
+	local json = SharedState.get("Upgrades")
+	emergencyLevel = Upgrades.value(if json then HttpService:JSONDecode(json) else {}, "Lighting")
+end
+
 local function levelOf(part: BasePart, now: number, hasPower: boolean, isSteady: boolean): number
 	if part:HasTag(MapTags.EmergencyLight) then
-		return if hasPower then 0 else 1
+		return if hasPower then 0 else emergencyLevel
 	elseif not hasPower and part:HasTag(MapTags.PowerLight) then
 		return 0
 	elseif not isSteady and part:HasTag(MapTags.FlickerLight) then
@@ -81,6 +90,8 @@ function LightsController.start()
 			add(part)
 		end
 	end
+	SharedState.changed("Upgrades"):Connect(readUpgrades)
+	readUpgrades()
 	RunService.RenderStepped:Connect(step)
 end
 

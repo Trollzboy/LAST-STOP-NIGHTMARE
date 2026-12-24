@@ -54,9 +54,12 @@ function DoorService.isOpen(part: BasePart): boolean
 	return doors[part] ~= nil and doors[part].isOpen
 end
 
--- Opens a door without a player.
+-- Opens or shuts a door without a player.
 function DoorService.open(part: BasePart)
 	setOpen(part, true)
+end
+function DoorService.shut(part: BasePart)
+	setOpen(part, false)
 end
 
 -- A shut door that the straight line between two places goes through.

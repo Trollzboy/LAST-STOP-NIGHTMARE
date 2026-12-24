@@ -22,9 +22,11 @@ Net.Names = table.freeze({
 	HideLeave = "HideLeave", -- client -> server: () gets out of a hiding place
 	CallOut = "CallOut", -- client -> server: (number in TeamConfig.CallOuts)
 	CameraMark = "CameraMark", -- client -> server: (VisitId of a customer) only while watching the cameras
+	BuyUpgrade = "BuyUpgrade", -- client -> server: (Id in UpgradeConfig, the level to buy)
 	DebugRun = "DebugRun", -- client -> server: (command). Does nothing outside Studio.
 
 	ShiftResults = "ShiftResults", -- server -> client: (summary)
+	Progress = "Progress", -- server -> client: ({ status, profile }) the player's own. See DataService
 	RegisterView = "RegisterView", -- server -> client: (what the register shows, or nil to close it)
 	Notice = "Notice", -- server -> client: (text, "Good" | "Bad" | "Info" | "Warning")
 	ReportView = "ReportView", -- server -> client: (true to ask which rule was broken, false to close)

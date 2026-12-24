@@ -1,13 +1,15 @@
 # LAST STOP: NIGHTMARE: architecture and MVP plan
 
-Status: **Phase 4 built and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE4_TESTING.md)).**
+Status: **Phase 5 built except for the campaign, and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE5_TESTING.md)) and for your answer to the [story proposal](STORY.md).**
 
 | Phase | Auto | Studio |
 |---|---|---|
 | 1 Foundation | Done | Approved |
 | 2 Business simulation | Done | Approved |
 | 3 Horror slice | Done | Approved |
-| 4 Multiplayer | Done | **Waiting for you** |
+| 4 Multiplayer | Done | **Waiting for you** ([checklist](PHASE4_TESTING.md)) |
+| 5 Progression: saving, XP, coins, upgrades, achievements | Done | **Waiting for you** |
+| 5 Progression: campaign and endings | Not started: needs your answer to the [story proposal](STORY.md) | |
 
 ## 1. Concept analysis
 
@@ -108,8 +110,10 @@ docs/
 | CrewService *(added)* | Who is down, reviving, waking up, and losing when everyone is down | Phase 3 |
 | TeamService *(added)* | Shared goals, who did what, pay and titles | Phase 4 |
 | CallOutService *(added)* | Quick messages, and marks on customers | Phase 4 |
-| DataService | Persistence | Phase 5 |
-| StoryService | Nights, documents, endings | Phase 5 |
+| DataService | Loading and saving progress, and who owns it | Phase 5 |
+| ProgressService *(added)* | Paying for a night once, and buying upgrades | Phase 5 |
+| UpgradeService *(added)* | What the station has tonight | Phase 5 |
+| StoryService | Nights, documents, endings | Phase 5, after the story is agreed |
 | PurchaseService | Receipts and cosmetics | Phase 6 |
 
 Services marked *(added)* are not in the brief. They keep the main services from growing into catch-all scripts. Later services are **not** created as empty stubs.
@@ -237,7 +241,21 @@ Studio settings needed: enable Studio API access (Phase 5 only) and set max play
 | 4.5 | Leaving, returning, idle | Hours, being down and goals survive a reconnect | Close a client mid-shift and join again |
 | 4.6 | Sync and load | Three random evenings of joining and leaving, no leftovers; 2.5 updates a second per player | Smooth with 4 clients and on a real phone |
 
-Phases 5-7 follow the brief. Each gets its own task table once the MVP has been playtested, because that feedback should shape them.
+### Phase 5: Progression
+
+| # | Task | Auto | Studio |
+|---|---|---|---|
+| 5.1 | Saving | Outages, two servers at once, a crashed server, quick rejoin, shutdown: nothing lost, doubled or overwritten | Progress is there after Stop and Play |
+| 5.2 | XP, levels, coins | Paid once, by the server, equal for equal hours; refuses every made-up request | The pace feels right |
+| 5.3 | Achievements | Each reachable, each given once | Seen in the results and the list |
+| 5.4 | Station upgrades | Price, level and order checked; each one measured at work | Worth buying, and still scary |
+| 5.5 | Campaign: nights, documents, endings | Waits for the [story proposal](STORY.md) | |
+
+**How saving works.** Each player has one record: their progress, and a lock that says which visit to which server owns it. Reading takes the lock and the last save gives it back, so a second server waits instead of loading old data. Every save renews the lock. If a server crashes, others may take over after 7 minutes, and the crashed one can no longer write. Data that cannot be read, or that a newer version of the game wrote, is left alone. While progress is loading people can play; what they earn is added once it has loaded.
+
+**If a player asks for their data to be erased:** delete the key `Player_<UserId>` in the data store `Progress`.
+
+Phases 6-7 follow the brief. Each gets its own task table once the MVP has been playtested, because that feedback should shape them.
 
 ## 7. How we work
 
@@ -324,6 +342,20 @@ All four recommendations were approved.
 | If the last one standing disconnects, the others get the solo second chance, once per shift | **Changes a Phase 3 rule.** A dropped connection should not end everyone's night. |
 | Two players using a door within 0.6 seconds count as one | Otherwise the second press shuts it in someone's face. |
 | Marking on the cameras needs a mouse or touch | A gamepad would need its own cursor. Gamepad players can use "Watch this one" when nearby. |
+
+### Choices made during Phase 5
+
+| Choice | Reason |
+|---|---|
+| The campaign waits for your answer | The brief does not say what the mystery is. Writing seven nights on a guess would waste work. |
+| The station uses the best of what the crew owns | Playing with friends is never worse than playing alone, and a new player benefits at once. |
+| Upgrades cannot be bought during a shift, and nobody leaving takes one away | The station does not change under your feet. |
+| You are paid when the night ends. Whoever has left by then is not | Their progress is already saved and closed, and may be in use on another server. Coming back before the end pays for every hour worked. |
+| XP is equal for everyone too | The same reason as equal pay. Only achievements are personal. |
+| Studio saves to its own store | Testing can never damage real progress. |
+| Without permission to save, Studio plays on and says so | You can test everything without publishing first. |
+| No Roblox badges yet | They need ids that only you can create. Easy to add to the achievements later. |
+| With all upgrades, simulated crews do as well as without | They save time and nerves, not the decisions about customers. |
 
 ### Lighting and materials pass (after Phase 2)
 

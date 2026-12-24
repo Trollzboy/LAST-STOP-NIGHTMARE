@@ -2,7 +2,6 @@
 return table.freeze({
 	ShelfCapacity = 6,
 	ShelfStartStock = 5,
-	BoxCapacity = 12, -- items in one box carried from storage
 
 	FuelPricePerGallon = 350,
 	FuelGallonsPerSecond = 1,

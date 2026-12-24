@@ -98,6 +98,27 @@ function Create.marker(name: string, part: BasePart, color: Color3, lift: number
 	return marker
 end
 
+-- A list that scrolls when it is longer than its height.
+function Create.scroll(properties: { [string]: any }): ScrollingFrame
+	local list = Create.instance("ScrollingFrame", {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 8,
+	}, {
+		Create.instance("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		}),
+	})
+	for name, value in properties do
+		(list :: any)[name] = value
+	end
+	return list
+end
+
 -- A row that shares its width between `count` buttons.
 function Create.row(properties: { [string]: any }, count: number): Frame
 	local gap = 8

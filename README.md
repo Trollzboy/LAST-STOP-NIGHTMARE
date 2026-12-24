@@ -2,7 +2,7 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 4 (Multiplayer) built, waiting for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, and [docs/PHASE4_TESTING.md](docs/PHASE4_TESTING.md) for what to test.
+**Status: Phase 5 (Progression) built except for the campaign, waiting for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/PHASE5_TESTING.md](docs/PHASE5_TESTING.md) for what to test, and [docs/STORY.md](docs/STORY.md) for the story proposal.
 
 ## Open the game
 
@@ -28,6 +28,9 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | The Attendant's speed and sight, being caught and waking | `src/shared/Config/EntityConfig.luau` |
 | Shared goals and how big they are | `src/shared/Config/GoalConfig.luau` |
 | Call-outs, pay, titles, when someone counts as away | `src/shared/Config/TeamConfig.luau` |
+| XP, levels, how often progress is saved | `src/shared/Config/ProgressConfig.luau` |
+| Station upgrades: effect, price, level needed | `src/shared/Config/UpgradeConfig.luau` |
+| Achievements | `src/shared/Config/AchievementConfig.luau` |
 | Sounds (all empty for now) | `src/shared/Config/SoundConfig.luau` |
 | No anomalies or events by themselves (Studio only) | Workspace attribute `TestCalm` |
 | Short test shift (Studio only) | Workspace attribute `TestShiftSeconds`; set to 0 for the full 18 minutes |
@@ -42,6 +45,7 @@ lune run tests/map       # only the map: it has everything the code needs
 lune run tests/game      # only full shifts, played in the built place by simulated players
 lune run tests/horror    # only the horror systems, one at a time
 lune run tests/team      # only playing together: goals, call-outs, leaving and coming back
+lune run tests/progress  # only saving, rewards and upgrades
 stylua --check src tests tools
 selene src
 ```

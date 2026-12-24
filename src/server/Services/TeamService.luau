@@ -57,7 +57,7 @@ local function publish()
 	end
 end
 
--- This player did something useful, for the goals and for their title.
+-- This player did something, or it happened to them. For the goals, their title and their achievements.
 function TeamService.credit(player: Player, kind: string, amount: number?)
 	if log then
 		log:add(player.UserId, kind, amount or 1)
@@ -74,7 +74,7 @@ function TeamService.count(kind: string)
 	end
 end
 
--- Settles the goals and adds pay and titles to the crew list.
+-- Settles the goals and adds pay, titles and work done to the crew list.
 local function settle(summary)
 	goals:set("Reputation", summary.station.reputation)
 	goals:finish(summary.outcome == "Survived")
@@ -84,6 +84,7 @@ local function settle(summary)
 	for _, worker in summary.crew do
 		worker.pay = WorkLog.pay(TeamConfig.Pay, worker.hours, night, summary.station.grade, done)
 		worker.title = titles[worker.key]
+		worker.work = log:counts(worker.key)
 	end
 	return { goals = goals:list(), done = done }
 end

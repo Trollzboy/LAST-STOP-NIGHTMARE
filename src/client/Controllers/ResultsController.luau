@@ -1,4 +1,4 @@
--- The end-of-shift summary: the station on the left, the crew on the right.
+-- The end-of-shift summary: what you earned and the station on the left, the crew on the right.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,6 +7,7 @@ local Clock = require(Shared.Logic.Clock)
 local Money = require(Shared.Logic.Money)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
+local ProgressView = require(script.Parent.Parent.ProgressView)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
@@ -16,6 +17,7 @@ local shortName = require(UI.shortName)
 local ResultsController = {}
 
 local WIDTH = 780
+local MOST_NAMED = 3 -- achievements; the rest are counted, to fit a phone
 local STATE_WORDS = { Done = "done", Failed = "missed", Open = "missed" }
 
 function ResultsController.start()
@@ -93,6 +95,35 @@ function ResultsController.start()
 		end
 	end
 
+	local function showEarned(summary)
+		for _, worker in summary.crew do
+			if worker.key ~= Players.LocalPlayer.UserId then
+				continue
+			end
+			local earned = worker.earned
+			if not earned then
+				line(left, "Your pay is added once your progress has loaded", Theme.Muted).TextSize = 15
+				return
+			end
+			line(left, `You earned {earned.coins} coins and {earned.xp} XP`, Theme.Accent).FontFace =
+				Theme.FontBold
+			if earned.isNewLevel then
+				line(left, `You reached level {earned.level}`, Theme.Good)
+			end
+			if #earned.achievements > 0 then
+				local names =
+					table.concat(earned.achievements, ", ", 1, math.min(#earned.achievements, MOST_NAMED))
+				local rest = #earned.achievements - MOST_NAMED
+				local more = if rest > 0 then ` and {rest} more` else ""
+				line(left, `Achieved: {names}{more} (+{earned.bonus} coins)`, Theme.Good, true)
+			end
+			local problem = ProgressView.problem()
+			if problem then
+				line(left, problem, Theme.Bad).TextSize = 15
+			end
+		end
+	end
+
 	local function showStation(summary)
 		local station = summary.station
 		if summary.reason then
@@ -120,12 +151,12 @@ function ResultsController.start()
 		end
 		for _, worker in summary.crew do
 			local hours = string.format("%.1f hours", worker.hours)
-			line(right, `{shortName(worker.name)}  {hours}  {worker.pay} coins`).FontFace = Theme.FontBold
+			local pay = if worker.left then "left" else `{worker.pay} coins`
+			line(right, `{shortName(worker.name)}  {hours}  {pay}`).FontFace = Theme.FontBold
 			if worker.title then
 				line(right, worker.title, Theme.Good).TextSize = 15
 			end
 		end
-		line(right, "Coins are not saved yet", Theme.Muted).TextSize = 15
 	end
 
 	local function show(summary)
@@ -134,6 +165,7 @@ function ResultsController.start()
 		title.Text = if survived then "Shift survived" else "Shift failed"
 		title.TextColor3 = if survived then Theme.Good else Theme.Bad
 		detail.Text = `Shift {summary.shiftNumber} ended at {Clock.format(summary.endedHour)}`
+		showEarned(summary)
 		showStation(summary)
 		showCrew(summary)
 		gui.Enabled = true

@@ -66,7 +66,7 @@ function CrewService.down(player: Player): boolean
 	player:SetAttribute("Hunted", nil)
 	lieDown(player)
 	Notify.everyone(`{player.DisplayName} is down`, "Bad")
-	TeamService.count("Downed")
+	TeamService.credit(player, "Downed")
 	return true
 end
 

@@ -796,49 +796,9 @@ end)
 case("every screen fits a 667x375 phone, with buttons big enough to tap", function()
 	local engine, players = boot({ "Casey", "Robin", "Sam", "Alex" }, 400)
 	local p = players[1]
-	local SCALE = 0.75 -- the smallest the UI gets (UI/Responsive)
-	local WIDTH, HEIGHT = 667 / SCALE, 375 / SCALE
-	-- Adds up a panel the way its list layout does.
-	local heightOf
-	function heightOf(panel): number
-		local total, count = 24, 0
-		for _, child in panel:GetChildren() do
-			if child:IsA("GuiObject") and child.Visible then
-				local tallest = child.Size.Y.Offset
-				if child.Name == "Columns" then
-					for _, side in child:GetChildren() do
-						tallest = math.max(tallest, heightOf(side) - 24)
-					end
-				end
-				total += tallest
-				count += 1
-			end
-		end
-		return total + 6 * math.max(0, count - 1)
-	end
+	local HEIGHT, heightOf = Play.PHONE.height, Play.heightOf
 	local function check(name: string, spare: number?)
-		local panel = gui(p, name).Panel
-		assert(panel.Visible and gui(p, name).Enabled, `{name} is not showing`)
-		local height = heightOf(panel)
-		assert(height + (spare or 16) <= HEIGHT, `{name} is {height} high, of {HEIGHT}`)
-		assert(panel.Size.X.Offset + 16 <= WIDTH, `{name} is too wide`)
-		for _, grid in panel:GetDescendants() do
-			if grid:IsA("UIGridLayout") and grid.CellSize.Y.Scale == 1 then
-				local count = #grid.Parent:GetChildren() - 1
-				local space = panel.Size.X.Offset - 32
-				local cell = grid.CellSize.X.Scale * space + grid.CellSize.X.Offset
-				local used = count * cell + (count - 1) * grid.CellPadding.X.Offset
-				assert(used <= space + 0.01, `{name}: {count} buttons need {used} of {space}, so one wraps`)
-			end
-		end
-		for _, button in panel:GetDescendants() do
-			if button:IsA("TextButton") and button.Parent:IsA("Frame") then
-				local offset = if button.Size.Y.Offset > 0
-					then button.Size.Y.Offset
-					else button.Parent.Size.Y.Offset
-				assert(offset * SCALE >= 44, `{name}.{button.Name} is too small to tap`)
-			end
-		end
+		Play.assertFitsPhone(p, name, spare)
 	end
 	-- The register while the clock shows everything it can.
 	customerAtCounter(engine, p, "NoSteps")
@@ -880,14 +840,28 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 	command(engine, p, "Down")
 	check("Danger")
 	-- The longest possible results.
-	engine:asClient(p, function() end)
+	remote(engine, "Progress"):FireClient(p, { status = "Retrying" })
 	remote(engine, "ShiftResults"):FireAllClients({
 		outcome = "Failed",
 		endedHour = 5.5,
 		shiftNumber = 3,
 		reason = "The station lost its reputation",
 		crew = {
-			{ name = "A", hours = 1, pay = 100, title = "one" },
+			{
+				key = p.UserId,
+				name = "A",
+				hours = 1,
+				pay = 100,
+				title = "one",
+				earned = {
+					coins = 1,
+					bonus = 1,
+					xp = 1,
+					level = 2,
+					isNewLevel = true,
+					achievements = { "a", "b", "c", "d" },
+				},
+			},
 			{ name = "B", hours = 1, pay = 100, title = "two" },
 			{ name = "C", hours = 1, pay = 100, title = "three" },
 			{ name = "D", hours = 1, pay = 100, title = "four" },
@@ -905,6 +879,12 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 	})
 	engine:run(0.3)
 	check("Results")
+	local results = table.concat(Bot.results(p), "\n")
+	assert(
+		results:find("level 2", 1, true) and results:find("Achieved: a, b, c and 1 more", 1, true),
+		results
+	)
+	assert(results:find("Saving is not working", 1, true), results)
 	print(`        (results {heightOf(gui(p, "Results").Panel)} of {HEIGHT})`)
 end)
 

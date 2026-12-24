@@ -23,6 +23,7 @@ local Presence = require(Server.Presence)
 local Requests = require(Server.Requests)
 local CrewService = require(Server.Services.CrewService)
 local DoorService = require(Server.Services.DoorService)
+local UpgradeService = require(Server.Services.UpgradeService)
 
 local CONFIG = EntityConfig.Attendant
 local LOOK = table.freeze({
@@ -195,7 +196,7 @@ function Attendant:_follow(speed: number, now: number): boolean
 		if self._door ~= door then
 			self._door, self._doorSince = door, now
 			self._humanoid:MoveTo(position)
-		elseif now - self._doorSince >= CONFIG.DoorSeconds then
+		elseif now - self._doorSince >= UpgradeService.value("Doors") then
 			DoorService.open(door)
 		end
 		self._goal, self._movedAt = nil, now

@@ -12,6 +12,7 @@ local Presence = require(script.Parent.Parent.Presence)
 local Requests = require(script.Parent.Parent.Requests)
 local DoorService = require(script.Parent.DoorService)
 local InteractionService = require(script.Parent.InteractionService)
+local ProgressService = require(script.Parent.ProgressService)
 local ShiftService = require(script.Parent.ShiftService)
 local SpawnService = require(script.Parent.SpawnService)
 
@@ -31,6 +32,7 @@ local function publishReady(player: Player)
 end
 
 local function onShiftFinished(summary)
+	ProgressService.settle(summary)
 	Net.remote(Net.Names.ShiftResults):FireAllClients(summary)
 	flow:finishShift(serverNow())
 end

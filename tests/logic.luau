@@ -12,6 +12,13 @@ local Checkout = require("../src/shared/Logic/Checkout")
 local CrewStatus = require("../src/shared/Logic/CrewStatus")
 local Goals = require("../src/shared/Logic/Goals")
 local Presence = require("../src/shared/Logic/Presence")
+local Profile = require("../src/shared/Logic/Profile")
+local Progress = require("../src/shared/Logic/Progress")
+local SaveRecord = require("../src/shared/Logic/SaveRecord")
+local Upgrades = require("../src/shared/Logic/Upgrades")
+local AchievementConfig = require("../src/shared/Config/AchievementConfig")
+local ProgressConfig = require("../src/shared/Config/ProgressConfig")
+local UpgradeConfig = require("../src/shared/Config/UpgradeConfig")
 local WorkLog = require("../src/shared/Logic/WorkLog")
 local GoalConfig = require("../src/shared/Config/GoalConfig")
 local TeamConfig = require("../src/shared/Config/TeamConfig")
@@ -1055,6 +1062,203 @@ case("names: long ones are shortened by letters, never cutting one in half", fun
 	local korean = string.rep("가", 20)
 	equal(utf8.len(shortName(korean)), 14)
 	equal(shortName(string.rep("가", 14)), string.rep("가", 14))
+end)
+
+local function night(changes)
+	local base = {
+		share = 1,
+		survived = true,
+		grade = "B",
+		coins = 60,
+		goalsDone = 1,
+		goalsTotal = 3,
+		met = 6,
+		stopped = 5,
+		crew = 1,
+		work = { Served = 10 },
+	}
+	for name, value in changes or {} do
+		base[name] = value
+	end
+	return base
+end
+
+case("profile: anything unreadable is refused, and bad numbers never get through", function()
+	local fresh = Profile.load(nil)
+	equal(fresh.coins, 0)
+	for _, damaged in { "text", 5, true, {}, { version = "1" }, { version = 0 } } do
+		local profile, why = Profile.load(damaged)
+		equal(profile, nil)
+		equal(why, "Damaged")
+	end
+	local _, why = Profile.load({ version = fresh.version + 1, coins = 9 })
+	equal(why, "Newer")
+	local odd = Profile.load({
+		version = 1,
+		coins = -5,
+		xp = 0 / 0,
+		upgrades = { Storage = 1.7, [3] = 2, Retired = 1 },
+		achievements = "none",
+		stats = { Served = math.huge, Fixed = "7" },
+	})
+	equal(odd.coins, 0)
+	equal(odd.xp, 0)
+	equal(odd.upgrades.Storage, 1)
+	equal(odd.upgrades[3], nil)
+	equal(odd.upgrades.Retired, 1, "an id the game no longer knows is kept")
+	equal(next(odd.achievements), nil)
+	equal(odd.stats.Served, 1e9)
+	equal(odd.stats.Fixed, 0)
+end)
+
+case("lock: only one visit owns the data, until it lets go or is silent for too long", function()
+	local status, record, profile = SaveRecord.claim(nil, "a", 100, 60)
+	equal(status, "Claimed")
+	profile.coins = 7
+	equal((SaveRecord.claim(record, "b", 159, 60)), "Locked")
+	equal((SaveRecord.claim(record, "b", 95, 60)), "Locked", "clocks differ a little between servers")
+	equal((SaveRecord.claim(record, "a", 101, 60)), "Claimed", "asking twice is fine")
+	equal(SaveRecord.store(record, "b", 110, profile, false), nil, "only the owner writes")
+	equal(SaveRecord.store(nil, "a", 110, profile, false), nil)
+
+	local saved = SaveRecord.store(record, "a", 150, profile, false)
+	equal((SaveRecord.claim(saved, "b", 200, 60)), "Locked", "each save renews the lock")
+	local taken, theirs, read = SaveRecord.claim(saved, "b", 210, 60)
+	equal(taken, "Claimed")
+	equal(read.coins, 7)
+	equal(SaveRecord.store(theirs, "a", 211, profile, false), nil, "the old owner is out")
+
+	local released = SaveRecord.store(saved, "a", 151, profile, true)
+	equal(released.lock, nil)
+	equal((SaveRecord.claim(released, "b", 151, 60)), "Claimed")
+	equal(SaveRecord.store(released, "a", 152, profile, true), nil, "nothing is written after letting go")
+end)
+
+case("lock: damaged or newer data is neither locked nor written", function()
+	for _, record in { "text", { profile = "text" }, { profile = { version = 99 } } } do
+		local status, new = SaveRecord.claim(record, "a", 1, 60)
+		assert(status == "Damaged" or status == "Newer", status)
+		equal(new, nil)
+	end
+end)
+
+case("levels: each takes longer than the last, up to the highest", function()
+	equal(Progress.level(0), 1)
+	local before = 0
+	for level = 2, ProgressConfig.MaxLevel do
+		local need = Progress.xpFor(level)
+		equal(Progress.level(need), level)
+		equal(Progress.level(need - 1), level - 1)
+		assert(level == 2 or need - Progress.xpFor(level - 1) > before)
+		before = need - Progress.xpFor(level - 1)
+	end
+	equal(Progress.level(1e9), ProgressConfig.MaxLevel)
+end)
+
+case("a night: paid by the time you were there, and each achievement once", function()
+	local profile = Profile.new()
+	local first = Progress.addNight(profile, night())
+	equal(first.xp, 100 + 50 + 20 + 25)
+	equal(table.concat(first.achievements, ", "), "First night")
+	equal(first.coins, 60 + 25)
+	equal(first.bonus, 25)
+	equal(profile.coins, first.coins)
+	equal(profile.stats.Served, 10)
+	assert(first.isNewLevel and first.level == Progress.level(first.xp))
+
+	local second = Progress.addNight(profile, night())
+	equal(#second.achievements, 0)
+	equal(second.coins, 60)
+	equal(profile.stats.Nights, 2)
+	equal(
+		table.concat(Progress.addNight(profile, night()).achievements, ", "),
+		"Never seen",
+		"the third night"
+	)
+
+	equal(Progress.addNight(Profile.new(), night({ share = 0.5 })).xp, 98)
+	equal(Progress.addNight(Profile.new(), night({ share = 0 })).xp, 0)
+end)
+
+case("a night: what counts for the achievements about nights", function()
+	local function stats(changes)
+		local profile = Profile.new()
+		Progress.addNight(profile, night(changes))
+		return profile.stats
+	end
+	equal(stats({ survived = false }).Nights, nil)
+	equal(stats({ survived = false }).Served, 10, "work counts even on a lost night")
+	equal(stats({ share = 0.49 }).Nights, nil, "a short visit is not a night")
+	equal(stats({ share = 0.5 }).Nights, 1)
+	equal(stats().PerfectNights, nil)
+	equal(stats({ goalsDone = 3 }).PerfectNights, 1)
+	equal(stats().TopNights, nil)
+	equal(stats({ grade = "S" }).TopNights, 1)
+	equal(stats({ work = { Downed = 1 } }).UntouchedNights, nil)
+	equal(stats({ crew = 3 }).FullCrewNights, nil)
+	equal(stats({ crew = 4 }).FullCrewNights, 1)
+	equal(stats({ stopped = 6, grade = "A" }).FlawlessNights, 1)
+	equal(stats({ stopped = 6 }).FlawlessNights, nil, "turning everyone away is not the trick")
+	equal(stats({ grade = "S" }).FlawlessNights, nil)
+	equal(stats({ met = 4, stopped = 4, grade = "S" }).FlawlessNights, nil)
+end)
+
+case("achievements: every one can be reached, and none is left out by a typing mistake", function()
+	local known = { Nights = true, PerfectNights = true, TopNights = true, UntouchedNights = true }
+	known.FlawlessNights, known.FullCrewNights = true, true
+	for _, title in TeamConfig.Titles do
+		known[title.Kind] = true
+	end
+	local ids, titles = {}, {}
+	for _, achievement in AchievementConfig do
+		assert(known[achievement.Stat], `{achievement.Id} counts "{achievement.Stat}", which nothing adds to`)
+		assert(not ids[achievement.Id] and not titles[achievement.Title], achievement.Id)
+		ids[achievement.Id], titles[achievement.Title] = true, true
+		assert(achievement.Need >= 1 and achievement.Coins > 0)
+	end
+end)
+
+case("upgrades: the price, the level and the order are all checked", function()
+	local profile = Profile.new()
+	local storage = UpgradeConfig[1]
+	equal(storage.Id, "Storage")
+	local first, second = storage.Levels[1], storage.Levels[2]
+	profile.coins = first.Cost - 1
+	equal(Upgrades.buy(profile, "Storage", 1), "You need 1 more coins")
+	profile.coins = 10000
+	for _, bad in
+		{ { "Storage", 2 }, { "Storage", 0 }, { "Storage", -1 }, { "Storage", 1.5 }, { "Nothing", 1 } }
+	do
+		equal(Upgrades.buy(profile, bad[1], bad[2]), "That is not for sale")
+	end
+	equal(profile.coins, 10000, "nothing is taken for a refused purchase")
+	equal(Upgrades.buy(profile, "Storage", 1), nil)
+	equal(profile.coins, 10000 - first.Cost)
+	equal(Upgrades.buy(profile, "Storage", 1), "That is not for sale", "a double press buys once")
+	equal(Upgrades.buy(profile, "Storage", 2), `You need to be level {second.FromLevel}`)
+	profile.xp = Progress.xpFor(second.FromLevel)
+	equal(Upgrades.buy(profile, "Storage", 2), nil)
+	equal(Upgrades.buy(profile, "Storage", 3), "That is not for sale", "there is no third")
+	equal(profile.coins, 10000 - first.Cost - second.Cost)
+end)
+
+case("upgrades: the station has the best of what the crew owns", function()
+	local best = Upgrades.best({ { Storage = 1 }, { Storage = 2, Doors = 1 }, { Doors = 99, Retired = 5 } })
+	equal(best.Storage, 2)
+	equal(best.Doors, 2, "never more than there is")
+	equal(best.Generator, 0)
+	equal(best.Retired, nil)
+	equal(Upgrades.value(best, "Storage"), 24)
+	equal(Upgrades.value({}, "Storage"), 12)
+	for _, upgrade in UpgradeConfig do
+		local direction = math.sign(upgrade.Levels[1].Value - upgrade.Base)
+		local value, cost, level = upgrade.Base, 0, 0
+		for _, offer in upgrade.Levels do
+			equal(math.sign(offer.Value - value), direction, `{upgrade.Id} keeps getting better`)
+			assert(offer.Cost > cost and offer.FromLevel > level, `{upgrade.Id}: a better one costs more`)
+			value, cost, level = offer.Value, offer.Cost, offer.FromLevel
+		end
+	end
 end)
 
 case("titles: one each, for what they did most of", function()

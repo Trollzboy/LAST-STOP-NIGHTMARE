@@ -3,22 +3,27 @@ local process = require("@lune/process")
 local task = require("@lune/task")
 
 local SHARDS = 4
+local AT_ONCE = 4 -- more than there are processor cores only makes each one slower
 local jobs = { { "tests/logic" }, { "tests/map" } }
-for _, file in { "tests/game", "tests/horror", "tests/team" } do
+for _, file in { "tests/game", "tests/horror", "tests/team", "tests/progress" } do
 	for i = 1, SHARDS do
 		table.insert(jobs, { file, `{i}/{SHARDS}` })
 	end
 end
 
 local left, failed = #jobs, false
-for _, job in jobs do
-	task.spawn(function()
+local function work()
+	while #jobs > 0 do
+		local job = table.remove(jobs)
 		local result = process.exec("lune", { "run", table.unpack(job) })
 		-- Count it first: printing can fail if the output is cut off, and then this would wait forever.
 		failed = failed or not result.ok
 		left -= 1
 		print(`{table.concat(job, " ")}\n{result.stdout}{result.stderr}`)
-	end)
+	end
+end
+for _ = 1, AT_ONCE do
+	task.spawn(work)
 end
 while left > 0 do
 	task.wait(0.1)

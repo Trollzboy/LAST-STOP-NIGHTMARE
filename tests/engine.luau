@@ -44,6 +44,12 @@ local DEFAULTS = {
 	["Camera.ViewportSize"] = roblox.Vector2.new(1280, 720),
 }
 
+local guids = 0
+
+function Engine.newCloud()
+	return { values = {}, requests = 0, delay = 0.2, failures = 0, lost = 0, failure = nil }
+end
+
 local propertyCache = {}
 local function findProperty(className: string, key: string)
 	local cacheKey = className .. "." .. key
@@ -82,6 +88,9 @@ function Engine.new(placePath: string)
 	local self = setmetatable({
 		time = 1000,
 		studio = false,
+		epoch = 0, -- added to os.time(), so that engines started at different moments can agree on the time
+		cloud = Engine.newCloud(),
+		_onClose = {},
 		errors = {},
 		warnings = {},
 		owner = nil, -- the player whose client code is running, or nil for the server
@@ -642,6 +651,51 @@ function Engine:_buildInstanceApi()
 			return serde.decode("json", text)
 		end,
 	}
+	Methods.HttpService.GenerateGUID = function(_, wrap)
+		guids += 1
+		return if wrap == false then `guid-{guids}` else `\{guid-{guids}\}`
+	end
+	--[[
+		Saving. `engine.cloud` holds what is stored, as JSON, and can be shared between engines to act as several
+		servers. Set cloud.failures to a number of requests that fail, or cloud.failure to a message for all.
+		cloud.lost makes that many requests fail although they were carried out.
+	]]
+	Methods.DataStoreService = {
+		GetDataStore = function(_, name)
+			assert(#name <= 50)
+			local store = create("DataStore")
+			dataOf[store].storeName = name
+			return store
+		end,
+	}
+	Methods.DataStore = {
+		UpdateAsync = function(self, key, transform)
+			local cloud, id = engine.cloud, `{dataOf[self].storeName}/{key}`
+			cloud.requests += 1
+			engine.globals.task.wait(cloud.delay)
+			if cloud.failure then
+				error(cloud.failure)
+			elseif cloud.failures > 0 then
+				cloud.failures -= 1
+				error("502: API Services rejected request")
+			end
+			local stored = cloud.values[id]
+			-- It must not yield, and may be called again if another server was faster.
+			for _ = 1, 2 do
+				local value, userIds = transform(stored and serde.decode("json", stored))
+				if value == nil then
+					return nil
+				end
+				assert(userIds and #userIds > 0, "UpdateAsync should return UserIds")
+				cloud.values[id] = serde.encode("json", value)
+			end
+			if cloud.lost > 0 then
+				cloud.lost -= 1
+				error("504: no answer")
+			end
+			return serde.decode("json", cloud.values[id])
+		end,
+	}
 	-- A plain perspective camera with a field of view of about 70 degrees.
 	Methods.Camera = {
 		WorldToScreenPoint = function(self, point)
@@ -707,6 +761,9 @@ function Engine:_buildInstanceApi()
 		end,
 	}
 	Methods.DataModel = {
+		BindToClose = function(_, fn)
+			table.insert(engine._onClose, fn)
+		end,
 		GetService = function(self, name)
 			local service = self:FindFirstChild(name)
 			if not service then
@@ -968,7 +1025,7 @@ function Engine:_buildGlobals()
 				return engine.time
 			end,
 			time = function()
-				return math.floor(engine.time)
+				return math.floor(engine.time + engine.epoch)
 			end,
 		},
 		typeof = function(value)
@@ -1149,6 +1206,27 @@ end
 function Engine:asClient(player, fn)
 	self:_resume(self:_thread(fn, player))
 	self:run(0.3)
+end
+
+-- The server shuts down: everyone is sent away, and what was bound to that gets 30 seconds.
+function Engine:shutDown()
+	local open = 0
+	for _, fn in self._onClose do
+		open += 1
+		self.globals.task.spawn(function()
+			fn()
+			open -= 1
+		end)
+	end
+	for _, player in self.players:GetPlayers() do
+		self:leave(player)
+	end
+	local endsAt = self.time + 30
+	while open > 0 and self.time < endsAt do
+		self:run(0.1)
+	end
+	table.clear(self._queue) -- whatever still runs is cut off
+	return open == 0
 end
 
 function Engine:kill(player)

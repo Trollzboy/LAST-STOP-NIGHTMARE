@@ -7,6 +7,7 @@ local Server = script.Parent.Parent
 local Notify = require(Server.Notify)
 local Threat = require(Server.Threat)
 local DoorService = require(Server.Services.DoorService)
+local UpgradeService = require(Server.Services.UpgradeService)
 
 local TIME_TO_CLOSE = 35
 
@@ -26,7 +27,11 @@ function UnlockedDoor.run()
 	Notify.cue("DoorOpens")
 	Notify.everyone("The rear exit is open. Close it", "Bad")
 	local endsAt = os.clock() + TIME_TO_CLOSE
+	local shutsAt = os.clock() + UpgradeService.value("RearExit")
 	while DoorService.isOpen(door) do
+		if os.clock() >= shutsAt then
+			DoorService.shut(door)
+		end
 		if os.clock() >= endsAt then
 			Threat.add("OpenDoorIgnored")
 			Notify.everyone("The rear exit stayed open too long. Something noticed", "Bad")
