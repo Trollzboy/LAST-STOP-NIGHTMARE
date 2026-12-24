@@ -379,5 +379,5 @@ All four recommendations were approved.
 | Props exist only on each player's screen | The server, the Attendant's sight and saved progress never touch them. A missing or broken import cannot break the game. |
 | All 48 props share 13 sets of textures, most 1024 pixels | Fewer pictures to load and fewer switches while drawing, which matters most on phones. |
 | Worn, but believable: a 1990s station that is still open | Fits the brief, and leaves room for the store to get worse over the nights if the story wants that. |
-| Small jokes and clues on labels only (3:33 on the video recorders, a missing person on the milk) | They reward looking closely and promise nothing about the story. |
+| Small jokes and clues on labels only (3:33 on the till and the camera pictures, a missing person notice) | They reward looking closely and promise nothing about the story. |
 | Floors, walls, ground, signs, the shed and people are unchanged | Outside this pass. People need rigged characters, which is a job of its own. |
