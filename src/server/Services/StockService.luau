@@ -112,6 +112,17 @@ function StockService.take(productId: string): boolean
 	return taken
 end
 
+function StockService.count(productId: string): number
+	return if inventory then inventory:count(productId) else 0
+end
+
+-- Takes everything off a shelf.
+function StockService.empty(productId: string)
+	for _ = 1, StockService.count(productId) do
+		StockService.take(productId)
+	end
+end
+
 -- Puts back items from a customer who gave up. Anything that does not fit is lost.
 function StockService.putBack(productIds: { string })
 	if inventory then

@@ -1,12 +1,12 @@
 # LAST STOP: NIGHTMARE: architecture and MVP plan
 
-Status: **Phase 2 built and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE2_TESTING.md)).**
+Status: **Phase 3 built and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE3_TESTING.md)).**
 
 | Phase | Auto | Studio |
 |---|---|---|
 | 1 Foundation | Done | Approved |
-| 2 Business simulation | Done | **Waiting for you** |
-| 3 Horror slice | - | - |
+| 2 Business simulation | Done | Approved |
+| 3 Horror slice | Done | **Waiting for you** |
 
 ## 1. Concept analysis
 
@@ -36,7 +36,7 @@ Multiplayer is Phase 4 in the brief. **Server authority and state sync need to b
 | **CCTV.** Roblox cannot render a live camera feed onto a screen in the world. | High | Using the monitor moves *that player's own camera* to the CCTV position with a static overlay. The in-world screens are decorative. |
 | **CCTV and streaming.** Distant areas may not be loaded for the viewer. | Medium | Keep the map compact and mark the station models persistent. Test on a phone early. |
 | **"Incorrect reflections."** Roblox has no real-time mirrors. | Medium | Fake it with a duplicate room behind glass. Not in the MVP. |
-| **NPC movement:** queues, blocked doors, stuck customers | Medium | Customers follow authored waypoints and queue slots. Only the hostile uses pathfinding. A stuck timer recovers any NPC. |
+| **NPC movement:** queues, blocked doors, stuck customers | Medium | Customers follow authored waypoints and queue slots. The hostile walks a network of invisible markers, which the tests check completely. A stuck timer recovers any NPC. |
 | **Cheaters reading hidden data** | Medium | A customer's true category stays in server memory and is never put on the replicated model. The visible tell must replicate, so a determined cheater could still detect it. |
 | **Data loss or duplication** (Phase 5) | High | Session locking, versioned schema, retries, save on shutdown, and no saving over data that failed to load. |
 | **Mobile:** performance, and small text on the register and CCTV | Medium | Few shadow-casting lights, at most 8 live NPCs, large touch targets, device check in every phase. |
@@ -58,8 +58,8 @@ Multiplayer is Phase 4 in the brief. **Server authority and state sync need to b
 default.project.json        Rojo mapping
 src/
   shared/                   -> ReplicatedStorage.Shared
-    Config/                 ShiftConfig, MapTags; later Products, Customers, Tells, Events, Nights
-    Logic/                  pure, tested: Clock, GameFlow, ShiftSession, RequestGate; later Scoring, Verdict, Director
+    Config/                 all content and tuning: shift, products, customers, anomalies, events, sounds
+    Logic/                  pure, tested: clock, queue, ledger, verdicts, casting, Director, the Attendant's decisions
     Net.luau                the only place remotes are defined
     SharedState.luau        state every client can see
     Cleanup.luau
@@ -69,6 +69,8 @@ src/
     Services/               one module per service
     Customers/              customer bodies, cars, walking and speech
     Behaviours/             what each kind of customer does, step by step (Shopper, Driver)
+    Events/                 one module per Night Director event
+    Entities/               the Attendant and the markers it walks along
   client/                   -> StarterPlayerScripts
     Main.client.luau
     Controllers/            HUD, Interaction, Register, CCTV, Report, Audio, Effects
@@ -98,7 +100,10 @@ docs/
 | AnomalyService | Hidden categories, tells, verdicts | Phase 3 |
 | CCTVService | Who is viewing which camera, camera-only sightings | Phase 3 |
 | NightDirectorService | Threat budget and event scheduling | Phase 3 |
-| EntityService *(added)* | Hostile AI, downed and revive | Phase 3 |
+| ReportService *(added)* | Which customer a player is reporting, and the handbook prompt | Phase 3 |
+| PowerService *(added)* | Whether there is power, and the generator | Phase 3 |
+| HidingService *(added)* | Who is hiding where | Phase 3 |
+| CrewService *(added)* | Who is down, reviving, waking up, and losing when everyone is down | Phase 3 |
 | DataService | Persistence | Phase 5 |
 | StoryService | Nights, documents, endings | Phase 5 |
 | PurchaseService | Receipts and cosmetics | Phase 6 |
@@ -266,13 +271,31 @@ All four recommendations were approved.
 | Reputation starts at 60. Serving gives +2, a walk-out costs 8 | In simulation an ignored station fails after about 5 minutes, quick workers earn an S, and slow ones a C. Needs tuning with real players. |
 | Studio test shifts are now 5 minutes | Two minutes was too short for customers to finish shopping. |
 
+### Choices made during Phase 3
+
+| Choice | Reason |
+|---|---|
+| The Attendant walks between 40 invisible markers instead of using Roblox pathfinding | **Changes the plan.** Every route can be tested without Studio, and it cannot get lost at doors. If you move walls, move the markers in `Map.HuntNodes` too; the map test tells you if it can no longer reach somewhere. |
+| It sees through glass but not through closed doors | Closing a door helps. Standing behind a window does not. |
+| It stares for 1.6 seconds before every chase, and is slower than you | Nobody is caught without warning. |
+| Hiding is refused while it can see you | Otherwise hiding would beat every chase. |
+| It comes at least once a night, by about 4 AM | In the first simulations, careful crews sometimes never met it. A blackout can delay it. |
+| Only shoppers can be anomalies, not drivers | The tells need the store. The dark car is the one bad vehicle. |
+| Serving an anomaly is not announced. It pays, and the hidden Threat rises | Finding out in the results, with the rule it broke, is scarier and still explains itself. |
+| Refusing an anomaly gives +1, reporting it with the right rule +4 | Refusing is the safe choice when you are unsure. Turning away a real person costs 4 to 6. |
+| Decisions about anomalies count double in the grade | They are the heart of the game. |
+| An anomaly you never decide about leaves like any impatient customer | Anything else would reveal what it was. |
+| Resetting your character while hunted or down does not help | It would be an escape button. |
+| Nothing new flashes | The flashing limit below also covers blackouts and scares. |
+| Sounds are empty slots in `SoundConfig.luau` | I could not verify any sound I am allowed to use, so I did not guess. Everything a sound would say is also on screen. |
+
 ### Lighting and materials pass (after Phase 2)
 
 | Choice | Reason |
 |---|---|
 | Realistic lighting style, with quality kept over view distance | Fog already hides the distance, and shadows carry the mood. |
 | Built-in Roblox materials only | Free, licensed, nothing to download. Custom textures and models come once the layout is final. |
-| 27 lights in the map, 4 with shadows | Shadow lights cost the most on phones. The map test enforces a limit. |
+| 27 lights in the map (30 since Phase 3), 4 with shadows | Shadow lights cost the most on phones. The map test enforces a limit. |
 | Light, fog and colour follow the in-game hour | The night gets worse until 3 AM and dawn feels like relief. |
 | One faulty light at a time, at most two dips, off with Reduced Motion | Fast flashing can trigger seizures. The tests enforce it. **Phase 3 scares must follow the same limit.** |
 | Decoration is never solid | It cannot block players, customers or cars. |

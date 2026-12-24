@@ -11,4 +11,6 @@ return table.freeze({
 
 	-- Studio only: a positive number in this Workspace attribute replaces LengthSeconds.
 	TestLengthAttribute = "TestShiftSeconds",
+	-- Studio only: true in this Workspace attribute means no anomalies and no events, to test the station.
+	CalmAttribute = "TestCalm",
 })

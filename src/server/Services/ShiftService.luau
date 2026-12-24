@@ -20,10 +20,22 @@ local cleanup = Cleanup.new()
 local session = nil
 local onFinished: ((any) -> ())? = nil
 local starters: { (any) -> () } = {}
+local dangers: { () -> string? } = {}
+local summaries: { [string]: () -> any } = {}
 
 -- `starter` runs at the start of every shift with that shift's cleanup object.
 function ShiftService.onShift(starter: (any) -> ())
 	table.insert(starters, starter)
+end
+
+-- `check` runs several times a second. If it returns a reason, the shift fails.
+function ShiftService.failWhen(check: () -> string?)
+	table.insert(dangers, check)
+end
+
+-- Adds the result of `getter` to the end-of-shift summary, under `key`.
+function ShiftService.addToSummary(key: string, getter: () -> any)
+	summaries[key] = getter
 end
 
 -- How far through the shift we are, 0 to 1.
@@ -88,6 +100,9 @@ local function finish(outcome: ShiftSession.Outcome, now: number, reason: string
 	summary.shiftNumber = SharedState.get("ShiftNumber")
 	summary.reason = reason
 	summary.station = EconomyService.summary(outcome == "Survived")
+	for key, getter in summaries do
+		summary[key] = getter()
+	end
 	local callback = onFinished
 	ShiftService.close()
 	if callback then
@@ -98,6 +113,13 @@ end
 function ShiftService.update(now: number)
 	if not session then
 		return
+	end
+	for _, check in dangers do
+		local reason = check()
+		if reason then
+			finish("Failed", now, reason)
+			return
+		end
 	end
 	if EconomyService.isRuined() then
 		finish("Failed", now, "The station lost its reputation")

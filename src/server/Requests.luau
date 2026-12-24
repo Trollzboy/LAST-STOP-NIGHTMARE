@@ -11,24 +11,31 @@ local Requests = {}
 
 local gate = RequestGate.new()
 
--- Distance from a living player's character to a part, or nil if there is no living character.
-function Requests.reach(player: Player, target: BasePart): number?
+-- Alive, not lying on the floor after being caught, and not hiding.
+-- CrewService sets the Downed attribute, and HidingService sets Hiding.
+function Requests.isAble(player: Player): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or not humanoid or humanoid.Health <= 0 then
+	return humanoid ~= nil
+		and humanoid.Health > 0
+		and not player:GetAttribute("Downed")
+		and not player:GetAttribute("Hiding")
+end
+
+-- Distance from an able player's character to a part, or nil if they cannot do anything.
+function Requests.reach(player: Player, target: BasePart): number?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not Requests.isAble(player) then
 		return nil
 	end
 	return (root.Position - target.Position).Magnitude
 end
 
 local function readFacts(player: Player, target: BasePart?): RequestGate.Facts
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	return {
 		state = SharedState.get("State"),
-		alive = humanoid ~= nil and humanoid.Health > 0,
+		alive = Requests.isAble(player),
 		distance = if root and target then (root.Position - target.Position).Magnitude else nil,
 	}
 end

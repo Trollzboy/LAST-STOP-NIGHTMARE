@@ -18,6 +18,14 @@ return table.freeze({
 		WalkedOut = -8,
 		SoldOut = -2,
 		WrongChange = -3,
+
+		-- Decisions about customers. An anomaly you serve costs no reputation: it raises Threat instead.
+		Reported = 4,
+		Refused = 1,
+		WrongRule = -3,
+		ServedAnomaly = 0,
+		RefusedWrongly = -4,
+		ReportedWrongly = -6,
 	}),
 
 	Arrivals = table.freeze({

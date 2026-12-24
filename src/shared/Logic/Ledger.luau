@@ -5,7 +5,28 @@
 local Ledger = {}
 Ledger.__index = Ledger
 
-export type Outcome = "Served" | "Refueled" | "WalkedOut"
+--[[
+	How a visit can end. Each needs an entry in StationConfig.Reputation.
+	  good       the right call. good = false counts against the grade.
+	  served     a real customer got what they came for
+	  walkedOut  a real customer left unhappy
+	  paid       the money counts
+	  weight     how much it counts toward the grade; decisions about anomalies matter more
+]]
+local OUTCOMES = table.freeze({
+	Served = { good = true, served = true, paid = true },
+	Refueled = { good = true, served = true, paid = true },
+	WalkedOut = { good = false, walkedOut = true },
+
+	Reported = { good = true, weight = 2 }, -- an anomaly, with the right rule
+	Refused = { good = true, weight = 2 }, -- an anomaly
+	WrongRule = { good = false, weight = 1 }, -- an anomaly, but the wrong rule
+	ServedAnomaly = { good = false, paid = true, weight = 2 },
+	RefusedWrongly = { good = false, walkedOut = true },
+	ReportedWrongly = { good = false, walkedOut = true },
+})
+
+export type Outcome = string
 
 type Config = {
 	ReputationStart: number,
@@ -19,6 +40,8 @@ function Ledger.new(config: Config)
 		reputation = config.ReputationStart,
 		served = 0,
 		walkedOut = 0,
+		_good = 0,
+		_visits = 0,
 		_config = config,
 		_closed = {} :: { [any]: boolean },
 	}, Ledger)
@@ -32,17 +55,18 @@ end
 
 -- Records how a customer's visit ended. Returns false if it was already recorded.
 function Ledger:close(customer: any, outcome: Outcome, cents: number): boolean
+	local kind = assert(OUTCOMES[outcome], `Unknown outcome {outcome}`)
 	if self._closed[customer] then
 		return false
 	end
 	self._closed[customer] = true
 	self:note(outcome)
-	if outcome == "WalkedOut" then
-		self.walkedOut += 1
-	else
-		self.served += 1
-		self.earnings += cents
-	end
+	self.earnings += if kind.paid then cents else 0
+	self.served += if kind.served then 1 else 0
+	self.walkedOut += if kind.walkedOut then 1 else 0
+	local weight = kind.weight or 1
+	self._good += if kind.good then weight else 0
+	self._visits += weight
 	return true
 end
 
@@ -50,16 +74,15 @@ function Ledger:isRuined(): boolean
 	return self.reputation <= 0
 end
 
--- Grades share of customers served (60%) and final reputation (40%).
+-- Grades share of right calls (60%) and final reputation (40%).
 function Ledger:grade(survived: boolean): string
 	if not survived then
 		return "F"
 	end
-	local visits = self.served + self.walkedOut
-	if visits == 0 then
+	if self._visits == 0 then
 		return "-"
 	end
-	local score = 60 * self.served / visits + 40 * self.reputation / self._config.ReputationMax
+	local score = 60 * self._good / self._visits + 40 * self.reputation / self._config.ReputationMax
 	if score >= 92 then
 		return "S"
 	elseif score >= 80 then

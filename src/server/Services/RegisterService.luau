@@ -4,6 +4,7 @@
 	whether the change was right are all decided here.
 ]]
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -13,8 +14,10 @@ local QueueLine = require(Shared.Logic.QueueLine)
 local Net = require(Shared.Net)
 local Notify = require(script.Parent.Parent.Notify)
 local Requests = require(script.Parent.Parent.Requests)
+local AnomalyService = require(script.Parent.AnomalyService)
 local EconomyService = require(script.Parent.EconomyService)
 local InteractionService = require(script.Parent.InteractionService)
+local PowerService = require(script.Parent.PowerService)
 local ShiftService = require(script.Parent.ShiftService)
 
 local SHIFT_ONLY = { Shift = true }
@@ -35,7 +38,7 @@ local function sendView()
 	if not operator then
 		return
 	end
-	local view = { waiting = queue:length() }
+	local view = { waiting = queue:length(), power = PowerService.isOn() }
 	if sale then
 		local checkout = sale.checkout
 		view.phase = checkout.phase
@@ -79,14 +82,14 @@ local function onPrompt(player: Player)
 end
 
 local function onScan(player: Player, index: number)
-	if player == operator and sale and sale.checkout:scan(index) then
+	if player == operator and sale and PowerService.isOn() and sale.checkout:scan(index) then
 		sale.lastActionAt = os.clock()
 		sendView()
 	end
 end
 
 local function onPay(player: Player, option: number)
-	if player ~= operator or not sale then
+	if player ~= operator or not sale or not PowerService.isOn() then
 		return
 	end
 	local result = sale.checkout:pay(option)
@@ -95,7 +98,7 @@ local function onPay(player: Player, option: number)
 	end
 	sale.lastActionAt = os.clock()
 	if result == "Paid" then
-		EconomyService.closeVisit(sale.customer, "Served", sale.checkout.total)
+		AnomalyService.decide(sale.customer, "Serve", nil, sale.checkout.total)
 	else
 		sale.customer:speak("That's not the right change.")
 		EconomyService.note("WrongChange", "Wrong change")
@@ -117,6 +120,25 @@ function RegisterService.leave(customer: any)
 		sale = nil
 	end
 	sendView()
+end
+
+-- The customer this player is serving, if they have not paid yet.
+function RegisterService.customerOf(player: Player): any
+	if player == operator and sale and sale.checkout.phase ~= "Done" then
+		return sale.customer
+	end
+	return nil
+end
+
+-- Who works the register, or anyone if nobody does.
+function RegisterService.staffName(): string
+	local player = operator or Players:GetPlayers()[1]
+	return if player then player.DisplayName else ""
+end
+
+-- Where the register is, for customers to look at.
+function RegisterService.position(): Vector3
+	return registerPart.Position
 end
 
 -- Where this customer should stand, and their position in the queue.
@@ -160,6 +182,8 @@ function RegisterService.start()
 		ObjectText = "Register",
 		Range = PROMPT_RANGE,
 	})
+
+	PowerService.onChanged(sendView)
 
 	local near = { states = SHIFT_ONLY, needsAlive = true, maxDistance = WORKING_RANGE + 2 }
 	local press = table.clone(near)

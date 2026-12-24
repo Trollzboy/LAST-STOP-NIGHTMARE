@@ -10,30 +10,16 @@ local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 
-local BUTTON_HEIGHT = 60
 local GAP = 8
 
 local RegisterController = {}
-
-local function button(properties: { [string]: any }): TextButton
-	local b = Create.instance("TextButton", {
-		BackgroundColor3 = Theme.Button,
-		BorderSizePixel = 0,
-		FontFace = Theme.FontBold,
-		TextColor3 = Theme.Text,
-		TextSize = 18,
-		TextWrapped = true,
-	}, { Create.instance("UICorner", { CornerRadius = Theme.Corner }) })
-	for name, value in properties do
-		(b :: any)[name] = value
-	end
-	return b
-end
 
 function RegisterController.start()
 	local scan = Net.remote(Net.Names.RegisterScan)
 	local pay = Net.remote(Net.Names.RegisterPay)
 	local close = Net.remote(Net.Names.RegisterClose)
+	local refuse = Net.remote(Net.Names.RegisterRefuse)
+	local report = Net.remote(Net.Names.RegisterReport)
 
 	local gui, scale = Create.screen("Register", 4)
 	gui.Enabled = false
@@ -73,16 +59,40 @@ function RegisterController.start()
 		Size = UDim2.new(1, 0, 0, 28),
 		Parent = panel,
 	})
-	button({
+	-- What to do about the customer at the counter, other than serving them.
+	local decide = Create.row({ Name = "Decide", LayoutOrder = 4, Visible = false, Parent = panel }, 2)
+	Create.button({
+		Name = "Refuse",
+		LayoutOrder = 1,
+		Text = "Refuse service",
+		TextSize = 16,
+		Parent = decide,
+	}).Activated
+		:Connect(function()
+			refuse:FireServer()
+		end)
+	Create.button({
+		Name = "Report",
+		LayoutOrder = 2,
+		Text = "Report",
+		TextSize = 16,
+		TextColor3 = Theme.Bad,
+		Parent = decide,
+	}).Activated
+		:Connect(function()
+			report:FireServer()
+		end)
+	Create.button({
 		Name = "Leave",
-		LayoutOrder = 4,
+		LayoutOrder = 5,
 		Text = "Step away",
 		TextSize = 16,
-		Size = UDim2.new(1, 0, 0, BUTTON_HEIGHT),
+		Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
 		Parent = panel,
-	}).Activated:Connect(function()
-		close:FireServer()
-	end)
+	}).Activated
+		:Connect(function()
+			close:FireServer()
+		end)
 
 	local function setButtons(columns: number, list: { { [string]: any } })
 		for _, child in grid:GetChildren() do
@@ -90,11 +100,11 @@ function RegisterController.start()
 				child:Destroy()
 			end
 		end
-		layout.CellSize = UDim2.new(1 / columns, -GAP * (columns - 1) / columns, 0, BUTTON_HEIGHT)
+		layout.CellSize = UDim2.new(1 / columns, -GAP * (columns - 1) / columns, 0, Theme.ButtonHeight)
 		local rows = math.ceil(#list / columns)
-		grid.Size = UDim2.new(1, 0, 0, math.max(0, rows * (BUTTON_HEIGHT + GAP) - GAP))
+		grid.Size = UDim2.new(1, 0, 0, math.max(0, rows * (Theme.ButtonHeight + GAP) - GAP))
 		for i, spec in list do
-			local b = button({
+			local b = Create.button({
 				Name = `Option{i}`,
 				LayoutOrder = i,
 				Text = spec.text,
@@ -113,7 +123,12 @@ function RegisterController.start()
 		if not view then
 			return
 		end
-		if not view.phase then
+		decide.Visible = view.phase == "Scanning" or view.phase == "Payment"
+		if not view.power then
+			title.Text = "No power. Reset the generator"
+			total.Text = ""
+			setButtons(1, {})
+		elseif not view.phase then
 			title.Text = if view.waiting > 0 then "Next customer is coming up" else "No customers waiting"
 			total.Text = ""
 			setButtons(1, {})

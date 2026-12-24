@@ -36,15 +36,29 @@ function EconomyService.note(kind: string, text: string)
 	end
 end
 
--- Ends a customer's visit. Safe to call twice: only the first counts.
-function EconomyService.closeVisit(customer: any, outcome: Ledger.Outcome, cents: number)
+-- Said to everyone. ServedAnomaly is left out on purpose: players find out from what happens next.
+local ANNOUNCED = {
+	WalkedOut = { "A customer walked out", "Bad" },
+	Reported = { "Good call. That was not a person", "Good" },
+	Refused = { "It left. That was not a person", "Good" },
+	WrongRule = { "It was not a person, but that was not the rule it broke", "Bad" },
+	RefusedWrongly = { "You turned away a real customer", "Bad" },
+	ReportedWrongly = { "That was a real person, and they are offended", "Bad" },
+}
+
+-- Ends a customer's visit. Returns false if it had already ended: only the first call counts.
+function EconomyService.closeVisit(customer: any, outcome: Ledger.Outcome, cents: number): boolean
 	if not ledger or not ledger:close(customer, outcome, cents) then
-		return
+		return false
 	end
 	publish()
-	if outcome == "WalkedOut" then
-		Notify.everyone(`A customer walked out  ({StationConfig.Reputation.WalkedOut} reputation)`, "Bad")
+	local announcement = ANNOUNCED[outcome]
+	if announcement then
+		local change = StationConfig.Reputation[outcome]
+		local sign = if change > 0 then "+" else ""
+		Notify.everyone(`{announcement[1]}  ({sign}{change} reputation)`, announcement[2])
 	end
+	return true
 end
 
 function EconomyService.isRuined(): boolean

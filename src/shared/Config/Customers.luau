@@ -31,6 +31,7 @@ return table.freeze({
 			SoldOut = { "No {product}? Figures.", "Out of {product}, huh." },
 			Thanks = { "Drive safe. Well, you know.", "Appreciate it." },
 			WalkOut = { "I got a schedule to keep.", "Forget it." },
+			Refused = { "You serious? I just wanted a coffee.", "What did I do?" },
 		},
 	},
 	Local = {
@@ -52,6 +53,7 @@ return table.freeze({
 			SoldOut = { "You're out of {product}.", "They always had {product} before." },
 			Thanks = { "Night, then.", "Same time tomorrow." },
 			WalkOut = { "I'll come back in daylight.", "Nobody's working here." },
+			Refused = { "I've been coming here for years!", "Well. I never." },
 		},
 	},
 	Traveler = {
@@ -77,6 +79,7 @@ return table.freeze({
 			SoldOut = { "No {product} at all?", "Oh. I really wanted {product}." },
 			Thanks = { "Thank you so much.", "Great. Back to it." },
 			WalkOut = { "We have to get going.", "Is anyone even here?" },
+			Refused = { "Excuse me? What did I do wrong?", "Okay, wow. We're leaving." },
 		},
 	},
 	Motorist = {

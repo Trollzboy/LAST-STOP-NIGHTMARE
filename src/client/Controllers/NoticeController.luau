@@ -10,7 +10,8 @@ local Theme = require(UI.Theme)
 
 local SHOW_SECONDS = 4
 local MOST_SHOWN = 3
-local TONES = { Good = Theme.Good, Bad = Theme.Bad, Info = Theme.Text }
+local TONES = { Good = Theme.Good, Bad = Theme.Bad, Info = Theme.Text, Warning = Theme.Accent }
+local WARNING_SECONDS = 7 -- something is about to happen, so it stays longer
 
 local NoticeController = {}
 
@@ -58,7 +59,7 @@ function NoticeController.start()
 		if #shown > MOST_SHOWN then
 			remove(shown[1])
 		end
-		task.delay(SHOW_SECONDS, remove, label)
+		task.delay(if tone == "Warning" then WARNING_SECONDS else SHOW_SECONDS, remove, label)
 	end)
 
 	Responsive.track(scale)

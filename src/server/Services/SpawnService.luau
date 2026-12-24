@@ -89,6 +89,13 @@ function SpawnService.addPlayer(player: Player)
 	task.spawn(spawnCharacter, player)
 end
 
+-- Moves a living player to their spawn in the current area.
+function SpawnService.bringBack(player: Player)
+	if slots[player] then
+		moveToArea(player)
+	end
+end
+
 function SpawnService.removePlayer(player: Player)
 	slots[player] = nil
 end

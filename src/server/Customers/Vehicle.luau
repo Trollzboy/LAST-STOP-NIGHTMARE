@@ -22,6 +22,8 @@ local GLASS = Color3.fromRGB(40, 48, 54)
 local TYRE = Color3.fromRGB(26, 26, 28)
 local HEADLIGHT = Color3.fromRGB(255, 244, 214)
 local TAILLIGHT = Color3.fromRGB(170, 30, 26)
+local DARK_PAINT = Color3.fromRGB(14, 14, 16)
+local DARK_LAMP = Color3.fromRGB(34, 34, 36)
 
 local Vehicle = {}
 Vehicle.__index = Vehicle
@@ -40,8 +42,9 @@ local function part(model: Model, name: string, size: Vector3, offset: Vector3, 
 end
 
 -- Forward is -Z. The chassis centre sits 1.5 studs above the road, like the lane markers.
-local function build(): Model
-	local paint = PAINT[math.random(#PAINT)]
+local function build(isDark: boolean): Model
+	local paint = if isDark then DARK_PAINT else PAINT[math.random(#PAINT)]
+	local lampMaterial = if isDark then Enum.Material.Glass else Enum.Material.Neon
 	local pickup = math.random() < 0.4
 	local model = Instance.new("Model")
 	model.Name = "Vehicle"
@@ -86,17 +89,20 @@ local function build(): Model
 			"Taillight",
 			Vector3.new(0.9, 0.5, 0.2),
 			Vector3.new(x * 0.75, 0.3, 7),
-			TAILLIGHT,
-			Enum.Material.Neon
+			if isDark then DARK_LAMP else TAILLIGHT,
+			lampMaterial
 		)
 		local lamp = part(
 			model,
 			"Headlight",
 			Vector3.new(0.9, 0.6, 0.2),
 			Vector3.new(x * 0.75, 0.1, -7),
-			HEADLIGHT,
-			Enum.Material.Neon
+			if isDark then DARK_LAMP else HEADLIGHT,
+			lampMaterial
 		)
+		if isDark then
+			continue
+		end
 		local beam = Instance.new("SpotLight")
 		beam.Face = Enum.NormalId.Front
 		beam.Angle = 60
@@ -114,9 +120,9 @@ local function pivotAt(path, distance: number): CFrame
 	return CFrame.lookAt(position, position + forward)
 end
 
--- Appears at the start of the lane for a pump.
-function Vehicle.new(lane: number)
-	local self = setmetatable({ model = build(), _lane = lane }, Vehicle)
+-- Appears at the start of the lane for a pump. A dark car has its lights off.
+function Vehicle.new(lane: number, isDark: boolean?)
+	local self = setmetatable({ model = build(isDark == true), _lane = lane }, Vehicle)
 	self.model:SetAttribute("Lane", lane)
 	self.model:SetAttribute("BubblePart", "Roof")
 	self.model:PivotTo(pivotAt(VehicleLanes.get(lane).Arriving, 0))

@@ -18,6 +18,7 @@ local RETRY_SECONDS = 3
 local Rig = {}
 
 local templates: { [string]: Model } = {}
+local looks: { [string]: any } = {}
 
 local function build(look): Model
 	local description = Instance.new("HumanoidDescription")
@@ -28,7 +29,7 @@ local function build(look): Model
 end
 
 -- Moves the rig's own walk and idle animations somewhere easy to find, and removes its scripts.
-local function prepare(model: Model)
+local function tidy(model: Model)
 	local animate = model:FindFirstChild("Animate")
 	for name, fallback in FALLBACK_ANIMATIONS do
 		local folder = animate and animate:FindFirstChild(name)
@@ -76,33 +77,38 @@ local function pick<T>(list: { T }): T
 	return list[math.random(#list)]
 end
 
--- Starts making templates in the background.
+-- Starts making a template in the background.
+function Rig.prepare(name: string, look: any)
+	looks[name] = look
+	task.spawn(function()
+		while not templates[name] do
+			local ok, result = pcall(build, look)
+			if ok then
+				tidy(result)
+				templates[name] = result
+			else
+				warn(`[Rig] Could not build the {name} body, retrying: {result}`)
+				task.wait(RETRY_SECONDS)
+			end
+		end
+	end)
+end
+
 function Rig.start()
 	for name, archetype in Archetypes do
 		if archetype.Look then
-			task.spawn(function()
-				while not templates[name] do
-					local ok, result = pcall(build, archetype.Look)
-					if ok then
-						prepare(result)
-						templates[name] = result
-					else
-						warn(`[Rig] Could not build the {name} body, retrying: {result}`)
-						task.wait(RETRY_SECONDS)
-					end
-				end
-			end)
+			Rig.prepare(name, archetype.Look)
 		end
 	end
 end
 
-function Rig.isReady(archetypeName: string): boolean
-	return templates[archetypeName] ~= nil
+function Rig.isReady(name: string): boolean
+	return templates[name] ~= nil
 end
 
-function Rig.create(archetypeName: string): Model
-	local look = Archetypes[archetypeName].Look
-	local model = templates[archetypeName]:Clone()
+function Rig.create(name: string): Model
+	local look = looks[name]
+	local model = templates[name]:Clone()
 	model.Name = "Customer"
 	paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
 	return model

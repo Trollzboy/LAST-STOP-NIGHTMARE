@@ -32,12 +32,37 @@ local function setOpen(part: BasePart, isOpen: boolean)
 	part.CanCollide = false
 	local tween = TweenService:Create(part, SWING, { CFrame = if isOpen then door.opened else door.closed })
 	door.tween = tween
-	tween.Completed:Connect(function(playbackState)
+	tween.Completed:Once(function(playbackState)
 		if playbackState == Enum.PlaybackState.Completed then
 			part.CanCollide = true
 		end
 	end)
 	tween:Play()
+end
+
+function DoorService.isOpen(part: BasePart): boolean
+	return doors[part] ~= nil and doors[part].isOpen
+end
+
+-- Opens a door without a player.
+function DoorService.open(part: BasePart)
+	setOpen(part, true)
+end
+
+-- A shut door that the straight line between two places goes through.
+function DoorService.shutDoorBetween(from: Vector3, to: Vector3): BasePart?
+	for part, door in doors do
+		if not door.isOpen then
+			local a, b = door.closed:PointToObjectSpace(from), door.closed:PointToObjectSpace(to)
+			if (a.Z > 0) ~= (b.Z > 0) then
+				local crossing = a:Lerp(b, a.Z / (a.Z - b.Z))
+				if math.abs(crossing.X) < part.Size.X / 2 + 1 then
+					return part
+				end
+			end
+		end
+	end
+	return nil
 end
 
 function DoorService.closeAll()

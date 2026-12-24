@@ -12,4 +12,5 @@ return table.freeze({
 	FontBold = Font.fromEnum(Enum.Font.GothamBold),
 	FontClock = Font.fromEnum(Enum.Font.Code),
 	Corner = UDim.new(0, 8),
+	ButtonHeight = 60, -- at the smallest scale this is still above the 44 px touch minimum
 })

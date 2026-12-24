@@ -7,6 +7,8 @@ return table.freeze({
 		  Patience      0 to 1 while waiting for service, otherwise nil
 	]]
 	Customer = "Customer",
+	-- The Attendant's body.
+	Attendant = "Attendant",
 	--[[
 		A car. Attributes: Lane, Leg ("Arriving" | "Leaving"), LegStartedAt, LegDuration.
 		Clients draw the drive themselves from these, so it is smooth.

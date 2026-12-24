@@ -10,6 +10,9 @@
 	ShiftLength    shift length in seconds, or nil
 	Reputation     0 to 100, or nil when no shift is running
 	Earnings       cents taken this shift, or nil
+	Power          false during a blackout, otherwise true
+	CamerasDown    true while something interferes with the cameras
+	Danger         nil, or what the Attendant is doing: "Watching" | "Hunting" | "Chasing"
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,6 +27,8 @@ function SharedState.create()
 	folder.Name = FOLDER
 	folder:SetAttribute("State", "Lobby")
 	folder:SetAttribute("ShiftNumber", 0)
+	folder:SetAttribute("Power", true)
+	folder:SetAttribute("CamerasDown", false)
 	folder.Parent = ReplicatedStorage
 end
 

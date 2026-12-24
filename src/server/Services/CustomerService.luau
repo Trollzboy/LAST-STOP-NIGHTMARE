@@ -10,6 +10,7 @@ local Server = script.Parent.Parent
 local Customer = require(Server.Customers.Customer)
 local Rig = require(Server.Customers.Rig)
 local Routes = require(Server.Customers.Routes)
+local AnomalyService = require(script.Parent.AnomalyService)
 local FuelService = require(script.Parent.FuelService)
 local ShiftService = require(script.Parent.ShiftService)
 
@@ -18,7 +19,7 @@ local CHECK_SECONDS = 0.5
 local CustomerService = {}
 
 local behaviours = {}
-local live: { [any]: { behaviour: string, thread: thread? } } = {}
+local live: { [any]: { behaviour: string, thread: thread?, isDismissed: boolean } } = {}
 
 -- Picks an archetype for a behaviour, by weight. nil if none has a body yet.
 local function chooseArchetype(behaviour: string): string?
@@ -41,7 +42,28 @@ end
 
 local function remove(customer)
 	live[customer] = nil
+	customer.visit:clean()
 	customer.cleanup:clean()
+	AnomalyService.forget(customer)
+end
+
+local function stop(entry)
+	if entry.thread and coroutine.status(entry.thread) ~= "dead" then
+		task.cancel(entry.thread)
+	end
+end
+
+-- Runs the rest of a customer's visit, then removes them.
+local function perform(customer, script: (...any) -> (), ...)
+	local entry = live[customer]
+	entry.thread = task.spawn(function(...)
+		-- One customer going wrong must not stop the shift.
+		local ok, message = pcall(script, customer, ...)
+		if not ok then
+			warn(`[CustomerService] {customer.archetypeName} left early because of an error: {message}`)
+		end
+		remove(customer)
+	end, ...)
 end
 
 local function admit(behaviour: string)
@@ -50,16 +72,22 @@ local function admit(behaviour: string)
 		return
 	end
 	local customer = Customer.new(name, Archetypes[name])
-	local entry = { behaviour = behaviour, thread = nil }
-	live[customer] = entry
-	entry.thread = task.spawn(function()
-		-- One customer going wrong must not stop the shift.
-		local ok, message = pcall(behaviours[behaviour].run, customer)
-		if not ok then
-			warn(`[CustomerService] {name} left early because of an error: {message}`)
+	local module = behaviours[behaviour]
+	live[customer] = { behaviour = behaviour, thread = nil, isDismissed = false }
+	if module.dismissed then
+		AnomalyService.deal(customer)
+	end
+	-- A player refused or reported them: whatever they were doing stops, and they leave.
+	customer.dismiss = function(player: Player)
+		local entry = live[customer]
+		if entry and not entry.isDismissed then
+			entry.isDismissed = true
+			stop(entry)
+			customer.visit:clean()
+			perform(customer, module.dismissed, player)
 		end
-		remove(customer)
-	end)
+	end
+	perform(customer, module.run)
 end
 
 local function countShoppers(): number
@@ -82,9 +110,7 @@ function CustomerService.start()
 	ShiftService.onShift(function(cleanup)
 		cleanup:add(function()
 			for customer, entry in table.clone(live) do
-				if entry.thread and coroutine.status(entry.thread) ~= "dead" then
-					task.cancel(entry.thread)
-				end
+				stop(entry)
 				remove(customer)
 			end
 		end)

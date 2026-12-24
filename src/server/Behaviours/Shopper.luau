@@ -1,12 +1,21 @@
--- Walks in, picks items off the shelves, queues, pays and leaves.
+--[[
+	Walks in, picks items off the shelves, queues, pays and leaves. This is where tells and habits show.
+	See AnomalyConfig. WrongOnCamera shows only to someone watching the cameras (CCTVService).
+]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AnomalyConfig = require(ReplicatedStorage.Shared.Config.AnomalyConfig)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Routes = require(script.Parent.Parent.Customers.Routes)
 local Services = script.Parent.Parent.Services
+local AnomalyService = require(Services.AnomalyService)
 local EconomyService = require(Services.EconomyService)
 local RegisterService = require(Services.RegisterService)
+local ReportService = require(Services.ReportService)
 local StockService = require(Services.StockService)
+
+local TELL_SECONDS = 8 -- how often something said is repeated, so nobody misses it
+local HABIT_SECONDS = 13
 
 local Shopper = {}
 
@@ -21,13 +30,28 @@ end
 
 local function browse(customer, list): { any }
 	local basket = {}
-	for _, product in list do
+	customer.visit:add(function()
+		if not customer.hasPaid then
+			local ids = {}
+			for _, product in basket do
+				table.insert(ids, product.Id)
+			end
+			StockService.putBack(ids)
+		end
+	end)
+	local habit = customer.habit
+	for i, product in list do
 		local display = StockService.display(product.Id)
 		local spot = Routes.browsingSpot(display, Routes.position("Entrance").Y)
 		customer:travel(Routes.nearest(spot))
 		customer:walkTo(spot)
 		customer:face(display.Position)
 		task.wait(1 + math.random())
+		if habit and (i == 1 or habit.ExtraBrowseSeconds) then
+			customer:speak(habit.Lines[math.random(#habit.Lines)])
+			local extra = habit.ExtraBrowseSeconds
+			task.wait(if extra then extra[1] + math.random() * (extra[2] - extra[1]) else 1)
+		end
 		if StockService.take(product.Id) then
 			table.insert(basket, product)
 		else
@@ -42,17 +66,25 @@ end
 -- Queues and pays. Returns whether they were served.
 local function buy(customer, basket): boolean
 	RegisterService.joinQueue(customer)
-	customer.cleanup:add(function()
+	customer.visit:add(function()
 		RegisterService.leave(customer)
 	end)
 
 	-- Shuffle forward until at the front. Walking up does not use patience.
+	local standingAt = nil
 	local function moveUp(): boolean
 		local place, position = RegisterService.place(customer)
 		customer:walkTo(place)
+		if standingAt ~= place then
+			standingAt = place
+			local register = RegisterService.position()
+			customer:face(if customer.tell == "FacesAway" then place * 2 - register else register)
+		end
 		return position == 1 and RegisterService.place(customer) == place
 	end
-	if not customer:waitFor(moveUp) then
+	local habit = customer.habit
+	local mutter = habit and customer:chatter(habit.Lines, HABIT_SECONDS)
+	if not customer:waitFor(moveUp, nil, mutter) then
 		return false
 	end
 
@@ -62,35 +94,56 @@ local function buy(customer, basket): boolean
 	end
 	local method = if math.random() < customer.archetype.CardChance then "Card" else "Cash"
 	local checkout = RegisterService.present(customer, items, method)
-	customer:say("Greeting")
+	local talk = mutter
+	if customer.tell == "KnowsName" then
+		talk = customer:chatter(AnomalyConfig.KnowingLines, TELL_SECONDS, RegisterService.staffName)
+		talk()
+	else
+		customer:say("Greeting")
+	end
 	return customer:waitFor(function()
 		return checkout.phase == "Done"
 	end, function()
 		return RegisterService.isBeingServed(customer)
-	end)
+	end, talk)
 end
 
 function Shopper.run(customer)
 	local home = Routes.randomSpawn()
 	customer:appear(home)
+	ReportService.offer(customer)
 	customer:travel("Entrance")
 
 	local basket = browse(customer, shoppingList(customer.archetype.Items))
 	if #basket > 0 then
 		if buy(customer, basket) then
+			customer.hasPaid = true
 			customer:say("Thanks")
 		else
 			customer:say("WalkOut")
-			local ids = {}
-			for _, product in basket do
-				table.insert(ids, product.Id)
-			end
-			StockService.putBack(ids)
-			EconomyService.closeVisit(customer, "WalkedOut", 0)
+			AnomalyService.decide(customer, "Ignore", nil, 0)
 		end
-		RegisterService.leave(customer)
 	end
+	customer.visit:clean()
 	customer:travel(home)
+end
+
+-- Refused or reported by a player. A person complains; anything else just stares, then leaves.
+function Shopper.dismissed(customer, player: Player)
+	customer:halt()
+	customer.model:SetAttribute("Patience", nil)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and customer.tell ~= "FacesAway" then
+		customer:face(root.Position)
+	end
+	if customer.tell then
+		customer:speak("...")
+		task.wait(2)
+	else
+		customer:say("Refused")
+		task.wait(1)
+	end
+	customer:travel(Routes.randomSpawn())
 end
 
 return Shopper

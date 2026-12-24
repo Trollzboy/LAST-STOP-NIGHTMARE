@@ -21,7 +21,7 @@ function ResultsController.start()
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(380, 0),
+		Size = UDim2.fromOffset(420, 0),
 		Parent = gui,
 	})
 	local title = Create.label({
@@ -39,8 +39,8 @@ function ResultsController.start()
 		Parent = panel,
 	})
 
-	local function line(order: number, text: string, color: Color3?)
-		Create.label({
+	local function line(order: number, text: string, color: Color3?): TextLabel
+		return Create.label({
 			Name = "Line",
 			LayoutOrder = order,
 			Text = text,
@@ -49,12 +49,17 @@ function ResultsController.start()
 		})
 	end
 
-	local function show(summary)
+	local function clear()
+		gui.Enabled = false
 		for _, child in panel:GetChildren() do
 			if child.Name == "Worker" or child.Name == "Line" then
 				child:Destroy()
 			end
 		end
+	end
+
+	local function show(summary)
+		clear()
 		local survived = summary.outcome == "Survived"
 		title.Text = if survived then "Shift survived" else "Shift failed"
 		title.TextColor3 = if survived then Theme.Good else Theme.Bad
@@ -67,11 +72,21 @@ function ResultsController.start()
 		line(5, `{station.served} customers served, {station.walkedOut} walked out`)
 		line(6, `Reputation {station.reputation}`)
 		line(7, `Station earned {Money.format(station.earnings)}`)
-		line(8, "Earnings are not saved yet", Theme.Muted)
+		local anomalies = summary.anomalies
+		if anomalies and anomalies.met > 0 then
+			line(8, `{anomalies.stopped} of {anomalies.met} things that were not people were turned away`)
+			for _, mistake in anomalies.mistakes do
+				local label = line(9, mistake, Theme.Bad)
+				label.TextSize = 15
+				label.TextWrapped = true
+				label.Size = UDim2.new(1, 0, 0, 36)
+			end
+		end
+		line(10, "Earnings are not saved yet", Theme.Muted)
 		for i, worker in summary.crew do
 			Create.label({
 				Name = "Worker",
-				LayoutOrder = 10 + i,
+				LayoutOrder = 20 + i,
 				Text = string.format("%s  -  %.1f hours worked", worker.name, worker.hours),
 				Parent = panel,
 			})
@@ -82,7 +97,7 @@ function ResultsController.start()
 	Net.remote(Net.Names.ShiftResults).OnClientEvent:Connect(show)
 	SharedState.changed("State"):Connect(function()
 		if SharedState.get("State") ~= "Results" then
-			gui.Enabled = false
+			clear()
 		end
 	end)
 

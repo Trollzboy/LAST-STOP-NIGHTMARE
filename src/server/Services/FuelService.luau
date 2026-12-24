@@ -14,6 +14,7 @@ local FuelJob = require(Shared.Logic.FuelJob)
 local Money = require(Shared.Logic.Money)
 local EconomyService = require(script.Parent.EconomyService)
 local InteractionService = require(script.Parent.InteractionService)
+local PowerService = require(script.Parent.PowerService)
 local ShiftService = require(script.Parent.ShiftService)
 
 local CHECK_SECONDS = 0.2
@@ -26,6 +27,7 @@ local pumps: { Pump } = {}
 local function publish(pump: Pump)
 	local job, part = pump.job, pump.part
 	local phase = job and job.phase
+	local isOn = PowerService.isOn() -- without power the pump cannot be started or paid
 	part:SetAttribute("FuelPhase", phase)
 	part:SetAttribute("FuelGallons", job and job.gallons)
 	part:SetAttribute("FuelDuration", job and job.duration)
@@ -34,13 +36,13 @@ local function publish(pump: Pump)
 		InteractionService.update(part, {
 			ActionText = "Start pumping",
 			ObjectText = `{job.gallons} gallons`,
-			Enabled = true,
+			Enabled = isOn,
 		})
 	elseif phase == "Payment" then
 		InteractionService.update(part, {
 			ActionText = "Take payment",
 			ObjectText = Money.format(job.price),
-			Enabled = true,
+			Enabled = isOn,
 		})
 	else
 		InteractionService.update(part, { Enabled = false })
@@ -123,6 +125,11 @@ function FuelService.start()
 	end
 	table.sort(pumps, function(a, b)
 		return a.id < b.id
+	end)
+	PowerService.onChanged(function()
+		for _, pump in pumps do
+			publish(pump)
+		end
 	end)
 
 	ShiftService.onShift(function(cleanup)

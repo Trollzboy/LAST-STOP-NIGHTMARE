@@ -1,6 +1,9 @@
 --[[
 	A simulated player who works the station through the same buttons and prompts a person uses.
 	It walks at normal speed, does one thing at a time, and takes human-like pauses.
+
+	It judges customers only by what a player could see: whether they step, which way they face, what they
+	say, and what a camera shows. What one bot sees, the others know, as if they were talking.
 ]]
 local roblox = require("@lune/roblox")
 
@@ -8,6 +11,10 @@ local Bot = {}
 Bot.__index = Bot
 
 local WALK_SPEED = 14
+local NOTICE_SLIDE = 4 -- studs of sliding before anyone would be sure
+local HIDE_WITHIN = 48 -- hides when the Attendant is closer than this
+local SAFE_BEYOND = 58
+local RULES = { NoSteps = 1, FacesAway = 2, KnowsName = 3, WrongOnCamera = 4 }
 local DETOUR = 1.3 -- real routes are longer than straight lines
 
 function Bot.new(engine, player, options)
@@ -17,6 +24,8 @@ function Bot.new(engine, player, options)
 		tapSeconds = 0.8,
 		jobs = { register = true, fuel = true, stock = true },
 		mistakes = 0, -- how many times to pick the wrong change on purpose
+		judges = true, -- false serves everyone, whatever they look like
+		careful = true, -- false ignores the Attendant and every other event
 		busyUntil = 0,
 		_plan = nil,
 	}, Bot)
@@ -50,6 +59,9 @@ function Bot:_goTo(part, offset)
 	local distance = (self:_root().Position - target).Magnitude
 	if distance > 2 then
 		coroutine.yield(distance / WALK_SPEED * DETOUR)
+		if self.player:GetAttribute("Downed") then
+			return -- caught on the way
+		end
 		self:_root().CFrame = roblox.CFrame.new(target)
 	end
 end
@@ -73,6 +85,210 @@ local function cents(text: string): number
 	return tonumber(dollars) * 100 + tonumber(rest)
 end
 
+local function tagged(engine, tag: string)
+	return engine.game:GetService("CollectionService"):GetTagged(tag)
+end
+
+local function stateOf(engine, name: string)
+	return engine.game:GetService("ReplicatedStorage").GameState:GetAttribute(name)
+end
+
+-- Notes what anyone watching the customers would notice. Run every tick.
+function Bot.observe(engine)
+	local seen = engine.evidence or {}
+	engine.evidence = seen
+	engine.slides = engine.slides or {}
+	for _, model in tagged(engine, "Customer") do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if not root or seen[model] then
+			continue
+		end
+		local slide = engine.slides[model] or { from = root.Position, distance = 0, wasStill = false }
+		engine.slides[model] = slide
+		local isStill = not engine:isStepping(model)
+		if isStill and slide.wasStill then
+			slide.distance += (root.Position - slide.from).Magnitude
+		end
+		slide.from, slide.wasStill = root.Position, isStill
+		if slide.distance > NOTICE_SLIDE then
+			seen[model] = "NoSteps"
+		end
+		for _, player in engine.players:GetPlayers() do
+			if (model:GetAttribute("Speech") or ""):find(player.DisplayName, 1, true) then
+				seen[model] = "KnowsName"
+			end
+		end
+		if model:GetAttribute("Patience") and not engine:isStepping(model) then
+			local register = tagged(engine, "Register")[1]
+			if root.CFrame.LookVector:Dot((register.Position - root.Position).Unit) < -0.5 then
+				seen[model] = "FacesAway"
+			end
+		end
+		if model.Head.Color == roblox.Color3.new(0, 0, 0) then
+			seen[model] = "WrongOnCamera" -- someone is watching the cameras, and it is painted black
+		end
+	end
+end
+
+-- Who is at the counter.
+function Bot:_atCounter()
+	local register, nearest, best = self:_find("Register")[1], nil, 6
+	for _, model in tagged(self.engine, "Customer") do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		local distance = root and (root.Position - register.Position).Magnitude or math.huge
+		if model:GetAttribute("Patience") and distance < best then
+			nearest, best = model, distance
+		end
+	end
+	return nearest
+end
+
+function Bot:_distanceToAttendant(): number
+	local body = tagged(self.engine, "Attendant")[1]
+	return if body then (body.HumanoidRootPart.Position - self:_root().Position).Magnitude else math.huge
+end
+
+function Bot:_isInDanger(): boolean
+	return self.careful
+		and stateOf(self.engine, "Danger") ~= nil
+		and self:_distanceToAttendant() < HIDE_WITHIN
+		and self:_freeHidingSpot() ~= nil
+end
+
+function Bot:_freeHidingSpot()
+	local nearest, best = nil, math.huge
+	for _, spot in self:_find("HidingSpot") do
+		local distance = (spot.Position - self:_root().Position).Magnitude
+		if spot.ProximityPrompt.Enabled and distance < best then
+			nearest, best = spot, distance
+		end
+	end
+	return nearest
+end
+
+function Bot:_hide()
+	local spot = self:_freeHidingSpot()
+	self:_goTo(spot, roblox.Vector3.new(2, 0, 2))
+	self:_prompt(spot)
+	if not self.player:GetAttribute("Hiding") then
+		coroutine.yield(1)
+		return
+	end
+	local body = tagged(self.engine, "Attendant")[1]
+	while self.player:GetAttribute("Hiding") do
+		coroutine.yield(0.5)
+		local isNear = body
+			and body.Parent
+			and (body.HumanoidRootPart.Position - spot.Position).Magnitude < SAFE_BEYOND
+		if not isNear and self.player:GetAttribute("Hiding") then
+			self:_press(self.player.PlayerGui:FindFirstChild("Hiding").Panel.Leave)
+			coroutine.yield(0.5)
+		end
+	end
+end
+
+-- Whether this job is theirs: two people pressing the same door would open it again.
+function Bot:_isNearest(part): boolean
+	local mine = (self:_root().Position - part.Position).Magnitude
+	for _, other in self.engine.players:GetPlayers() do
+		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if
+			other ~= self.player
+			and root
+			and not other:GetAttribute("Downed")
+			and not other:GetAttribute("Hiding")
+		then
+			local theirs = (root.Position - part.Position).Magnitude
+			if theirs < mine or theirs == mine and other.UserId < self.player.UserId then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Deals with the night. Returns whether there was something to do.
+function Bot:_surviveNight(): boolean
+	if self.player:GetAttribute("Downed") then
+		coroutine.yield(0.5)
+		return true
+	elseif self:_isInDanger() then
+		self:_hide()
+		return true
+	end
+	for _, other in self.engine.players:GetPlayers() do
+		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if other ~= self.player and other:GetAttribute("Downed") and root then
+			self:_goTo(root, roblox.Vector3.new(2, 0, 0))
+			if root.Parent and root:FindFirstChild("ProximityPrompt") then
+				self:_prompt(root)
+			end
+			return true
+		end
+	end
+	if not stateOf(self.engine, "Power") then
+		local generator = self:_find("Generator")[1]
+		self:_goTo(generator, roblox.Vector3.new(-5, 0, 0))
+		self:_prompt(generator)
+		return true
+	end
+	local rear = self:_find("RearDoor")[1]
+	if rear.ProximityPrompt.ActionText == "Close" and self:_isNearest(rear) then
+		self:_goTo(rear, roblox.Vector3.new(0, 0, 4))
+		if rear.ProximityPrompt.ActionText == "Close" then
+			self:_prompt(rear)
+		end
+		return true
+	end
+	return false
+end
+
+function Bot:_isDark(pump): boolean
+	for _, model in tagged(self.engine, "Vehicle") do
+		if model:GetAttribute("Lane") == pump:GetAttribute("PumpId") then
+			for _, part in model:GetDescendants() do
+				if part:IsA("SpotLight") then
+					return false
+				end
+			end
+			return true
+		end
+	end
+	return false
+end
+
+-- Watches the cameras for a while.
+function Bot:_watchCameras()
+	local console = self:_find("SecurityConsole")[1]
+	self:_goTo(console, roblox.Vector3.new(0, 0, 6))
+	self:_prompt(console)
+	local gui = self.player.PlayerGui:FindFirstChild("Cameras")
+	for _ = 1, 8 do
+		coroutine.yield(1)
+		if not gui.Enabled or self:_isInDanger() then
+			break
+		end
+	end
+	if gui.Enabled then
+		self:_press(gui.Panel.Buttons.Close)
+	end
+end
+
+-- Reports the customer at the counter if something about them is wrong.
+function Bot:_report(panel): boolean
+	local customer = self:_atCounter()
+	local tell = customer and self.engine.evidence and self.engine.evidence[customer]
+	if not self.judges or not tell or not panel.Decide.Visible then
+		return false
+	end
+	self:_press(panel.Decide.Report)
+	local report = self.player.PlayerGui:FindFirstChild("Report")
+	if report.Enabled then
+		self:_press(report.Panel:FindFirstChild(`Rule{RULES[tell]}`))
+	end
+	return true
+end
+
 function Bot:_customerWaiting(): boolean
 	for _, model in self.engine.game:GetService("CollectionService"):GetTagged("Customer") do
 		-- A walking customer with a patience bar is in the queue.
@@ -90,7 +306,11 @@ function Bot:_serve()
 	local gui = self.player.PlayerGui:FindFirstChild("Register")
 	local panel = gui.Panel
 	local idle = 0
-	while gui.Enabled and idle < 6 do
+	while gui.Enabled and idle < 6 and not self:_isInDanger() do
+		if self:_report(panel) then
+			coroutine.yield(0.5)
+			continue
+		end
 		local buttons = {}
 		for _, child in panel.Buttons:GetChildren() do
 			if child:IsA("TextButton") then
@@ -167,10 +387,14 @@ function Bot:_work()
 	then
 		return
 	end
+	if self.careful and self:_surviveNight() then
+		return
+	end
 	if self.jobs.fuel then
 		for _, pump in self:_find("FuelPump") do
 			local phase = pump:GetAttribute("FuelPhase")
-			if phase == "Waiting" or phase == "Payment" then
+			local isTrap = self.careful and self:_isDark(pump)
+			if pump.ProximityPrompt.Enabled and (phase == "Waiting" or phase == "Payment") and not isTrap then
 				self:_goTo(pump, roblox.Vector3.new(0, 0, -5))
 				self:_prompt(pump)
 				return
@@ -184,8 +408,11 @@ function Bot:_work()
 		self:_serve()
 		return
 	end
-	if self.jobs.stock then
-		self:_restock(3)
+	if self.jobs.stock and self:_restock(3) then
+		return
+	end
+	if self.jobs.cameras then
+		self:_watchCameras()
 	end
 end
 
@@ -194,6 +421,7 @@ function Bot.run(engine, bots, seconds: number, untilDone: (() -> boolean)?)
 	local finish = engine.time + seconds
 	while engine.time < finish and not (untilDone and untilDone()) do
 		engine:run(0.1)
+		Bot.observe(engine)
 		for _, bot in bots do
 			if engine.time >= bot.busyUntil then
 				local ok, delay = coroutine.resume(bot._thread)

@@ -1,5 +1,7 @@
 # Phase 2: Studio test checklist
 
+**Approved.** Kept for reference.
+
 Keep the **Output** window open. Any red text, or an orange line starting with `[Customer]`, `[Rig]` or `[CustomerService]`, is worth copying to me.
 Test shifts last 5 minutes in Studio. For a full 18-minute shift, set the Workspace attribute `TestShiftSeconds` to 0.
 

@@ -469,9 +469,8 @@ local function reputation(engine)
 	return shared(engine):GetAttribute("Reputation")
 end
 
-case("teams of 1, 2 and 4 can run a full shift, and nobody walks through walls", function()
-	local results = {}
-	for _, size in { 1, 2, 4 } do
+for _, size in { 1, 2, 4 } do
+	case(`a team of {size} can run a full night, and nobody walks through walls`, function()
 		local engine = boot()
 		engine.walls = {}
 		for _, name in { "Counter", "ShelfBase", "Refrigerator", "FuelPump1", "FuelPump2", "CanopyPillar" } do
@@ -485,8 +484,8 @@ case("teams of 1, 2 and 4 can run a full shift, and nobody walks through walls",
 		local roles = {
 			{ register = true, fuel = true, stock = true },
 			{ fuel = true, stock = true },
-			{ stock = true },
-			{ fuel = true },
+			{ cameras = true },
+			{ fuel = true, stock = true },
 		}
 		for i = 1, size do
 			players[i] = engine:join("P" .. i, i)
@@ -510,11 +509,10 @@ case("teams of 1, 2 and 4 can run a full shift, and nobody walks through walls",
 				table.insert(text, child.Text)
 			end
 		end
-		table.insert(results, `        ({size}: {table.concat(text, "; ", 1, 4)})`)
+		print(`        ({table.concat(text, "; ")})`)
 		assertClean(engine)
-	end
-	print(table.concat(results, "\n"))
-end)
+	end)
+end
 
 case("an ignored station fails, once, before morning", function()
 	local engine = boot()

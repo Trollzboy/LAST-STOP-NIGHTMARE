@@ -1,6 +1,11 @@
 --[[
 	One customer. Behaviours (server/Behaviours) are written as plain step-by-step scripts using these methods.
-	Anything a behaviour must undo goes in customer.cleanup, which runs however the visit ends.
+	Anything a behaviour must undo goes in one of these, which run however the visit ends:
+	  customer.visit    business that ends when the visit is settled: the queue, the basket, the prompt
+	  customer.cleanup  the body itself, removed last
+
+	customer.tell and customer.habit say how this one behaves oddly (see AnomalyConfig). They stay on the
+	server. Nothing on the model may give them away except what a player can see it do.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +31,10 @@ function Customer.new(archetypeName: string, archetype: any)
 		archetype = archetype,
 		patience = archetype.Patience,
 		cleanup = Cleanup.new(),
+		visit = Cleanup.new(),
+		tell = nil :: string?,
+		habit = nil :: any,
+		hasPaid = false,
 		model = nil :: Model?,
 		_speeches = 0,
 	}, Customer)
@@ -79,6 +88,19 @@ function Customer:say(kind: string, words: { [string]: any }?)
 	end
 end
 
+-- Returns a function to call often, which says one of these lines now and then. {name} is a player's name.
+function Customer:chatter(lines: { string }, everySeconds: number, name: (() -> string)?): () -> ()
+	local nextAt = -math.huge
+	return function()
+		local now = os.clock()
+		if now >= nextAt then
+			nextAt = now + everySeconds
+			local line = lines[math.random(#lines)]
+			self:speak((string.gsub(line, "{name}", { ["{name}"] = name and name() })))
+		end
+	end
+end
+
 ---------------------------------------------------------------- moving
 
 local function flatDistance(a: Vector3, b: Vector3): number
@@ -94,8 +116,9 @@ function Customer:walkTo(target: Vector3, keepWalking: boolean?)
 		return
 	end
 	local progressAt, orderedAt = os.clock(), os.clock()
+	humanoid.AutoRotate = true
 	humanoid:MoveTo(target)
-	if not self._walk.IsPlaying then
+	if not self._walk.IsPlaying and self.tell ~= "NoSteps" then
 		self._walk:Play()
 	end
 	while true do
@@ -117,8 +140,14 @@ function Customer:walkTo(target: Vector3, keepWalking: boolean?)
 		end
 	end
 	if not keepWalking then
-		self._walk:Stop()
+		self:halt()
 	end
+end
+
+-- Stops moving and walking together. Sliding on without the animation is how an anomaly gives itself away.
+function Customer:halt()
+	self._humanoid:MoveTo(self._root.Position)
+	self._walk:Stop()
 end
 
 -- Follows the waypoints to one of them.
@@ -126,12 +155,15 @@ function Customer:travel(waypointId: string)
 	for _, position in Routes.between(self._root.Position, waypointId) do
 		self:walkTo(position, true)
 	end
-	self._walk:Stop()
+	self:halt()
 end
 
 function Customer:face(target: Vector3)
 	local position = self._root.Position
 	if flatDistance(position, target) > 0.1 then
+		-- Still finishing its last step, it would turn back to where it was walking.
+		self._humanoid:MoveTo(position)
+		self._humanoid.AutoRotate = false
 		self.model:PivotTo(CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z)))
 	end
 end

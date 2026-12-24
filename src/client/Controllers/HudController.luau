@@ -15,6 +15,11 @@ local Theme = require(UI.Theme)
 
 local UPDATE_SECONDS = 0.25
 local LOW_REPUTATION = 25
+local DANGERS = {
+	Watching = "Someone is standing outside",
+	Hunting = "It is looking for you. Hide",
+	Chasing = "It is chasing someone",
+}
 
 local HudController = {}
 
@@ -62,6 +67,28 @@ function HudController.start()
 		Visible = false,
 		Parent = panel,
 	})
+
+	local alertLabel = Create.label({
+		Name = "Alert",
+		LayoutOrder = 2,
+		FontFace = Theme.FontBold,
+		TextSize = 16,
+		TextColor3 = Theme.Bad,
+		Size = UDim2.new(1, 0, 0, 20),
+		Visible = false,
+		Parent = panel,
+	})
+
+	local function refreshAlert()
+		local text = DANGERS[SharedState.get("Danger")]
+			or if not SharedState.get("Power") then "No power. Reset the generator" else nil
+		alertLabel.Visible = text ~= nil
+		shiftLabel.Visible = text == nil -- makes room, so the register still fits below on phones
+		alertLabel.Text = text or ""
+	end
+	SharedState.changed("Danger"):Connect(refreshAlert)
+	SharedState.changed("Power"):Connect(refreshAlert)
+	refreshAlert()
 
 	local function refreshStation()
 		local reputation = SharedState.get("Reputation") or 0

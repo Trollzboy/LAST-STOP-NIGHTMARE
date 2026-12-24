@@ -59,6 +59,40 @@ function Create.label(properties: { [string]: any }): TextLabel
 	return label
 end
 
+function Create.button(properties: { [string]: any }): TextButton
+	local button = Create.instance("TextButton", {
+		BackgroundColor3 = Theme.Button,
+		BorderSizePixel = 0,
+		FontFace = Theme.FontBold,
+		TextColor3 = Theme.Text,
+		TextSize = 18,
+		TextWrapped = true,
+	}, { Create.instance("UICorner", { CornerRadius = Theme.Corner }) })
+	for name, value in properties do
+		(button :: any)[name] = value
+	end
+	return button
+end
+
+-- A row that shares its width between `count` buttons.
+function Create.row(properties: { [string]: any }, count: number): Frame
+	local gap = 8
+	local row = Create.instance("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
+	}, {
+		Create.instance("UIGridLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			CellPadding = UDim2.fromOffset(gap, gap),
+			CellSize = UDim2.new(1 / count, -gap * (count - 1) / count, 1, 0),
+		}),
+	})
+	for name, value in properties do
+		(row :: any)[name] = value
+	end
+	return row
+end
+
 -- A ScreenGui whose contents shrink on small screens and grow slightly on large ones.
 function Create.screen(name: string, displayOrder: number): (ScreenGui, UIScale)
 	local gui = Create.instance("ScreenGui", {

@@ -17,11 +17,14 @@ return table.freeze({
 	Shelf = "Shelf",
 	FuelPump = "FuelPump",
 	VehicleNode = "VehicleNode",
-
-	-- Placed in the map now, used from Phase 3
 	Generator = "Generator",
-	CCTVCamera = "CCTVCamera",
+	PowerLight = "PowerLight", -- a part whose lights and lit signs go out in a blackout
+	EmergencyLight = "EmergencyLight", -- a part whose light comes on in a blackout
+	RearDoor = "RearDoor", -- the door that can open by itself
 	SecurityConsole = "SecurityConsole",
+	CCTVCamera = "CCTVCamera",
 	Handbook = "Handbook",
 	HidingSpot = "HidingSpot",
+	HuntNode = "HuntNode", -- somewhere the Attendant can walk to; links are worked out by the game
+	HuntSpawn = "HuntSpawn", -- where the Attendant first appears; must also be a HuntNode
 })

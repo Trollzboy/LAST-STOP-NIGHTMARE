@@ -6,16 +6,24 @@ local GameFlow = require("../src/shared/Logic/GameFlow")
 local RequestGate = require("../src/shared/Logic/RequestGate")
 local ShiftSession = require("../src/shared/Logic/ShiftSession")
 local ArrivalSchedule = require("../src/shared/Logic/ArrivalSchedule")
+local CastList = require("../src/shared/Logic/CastList")
 local Checkout = require("../src/shared/Logic/Checkout")
+local CrewStatus = require("../src/shared/Logic/CrewStatus")
+local Director = require("../src/shared/Logic/Director")
 local Flicker = require("../src/shared/Logic/Flicker")
 local FuelJob = require("../src/shared/Logic/FuelJob")
+local HunterBrain = require("../src/shared/Logic/HunterBrain")
 local Inventory = require("../src/shared/Logic/Inventory")
 local Keyframes = require("../src/shared/Logic/Keyframes")
 local LanePath = require("../src/shared/Logic/LanePath")
 local Ledger = require("../src/shared/Logic/Ledger")
 local Money = require("../src/shared/Logic/Money")
 local QueueLine = require("../src/shared/Logic/QueueLine")
+local Verdict = require("../src/shared/Logic/Verdict")
 local WaypointGraph = require("../src/shared/Logic/WaypointGraph")
+local AnomalyConfig = require("../src/shared/Config/AnomalyConfig")
+local EntityConfig = require("../src/shared/Config/EntityConfig")
+local EventConfig = require("../src/shared/Config/EventConfig")
 local StationConfig = require("../src/shared/Config/StationConfig")
 local load = require("./load")
 local Products = load("src/shared/Config/Products")
@@ -516,6 +524,304 @@ case("mood: hours are in order and every entry sets the same things", function()
 	end
 	equal(Mood[1].Hour, ShiftConfig.StartHour)
 	equal(Mood[#Mood].Hour, ShiftConfig.EndHour)
+end)
+
+---------------------------------------------------------------- Phase 3
+
+case("verdicts: every kind of customer against every decision", function()
+	local anomaly = { category = "Anomalous", tell = "NoSteps" }
+	for _, category in { "Normal", "Suspicious" } do
+		local person = { category = category }
+		equal(Verdict.judge(person, "Serve"), "Served")
+		equal(Verdict.judge(person, "Refuse"), "RefusedWrongly")
+		for _, rule in AnomalyConfig.Rules do
+			equal(Verdict.judge(person, "Report", rule.Id), "ReportedWrongly")
+		end
+	end
+	for _, expected in
+		{
+			{ "Serve", nil, "ServedAnomaly", "ServedAnomaly" },
+			{ "Refuse", nil, "Refused", nil },
+			{ "Report", "NoSteps", "Reported", "Reported" },
+			{ "Report", "FacesAway", "WrongRule", "WrongRule" },
+		}
+	do
+		local outcome, threat = Verdict.judge(anomaly, expected[1], expected[2])
+		equal(outcome, expected[3])
+		equal(threat, expected[4])
+		assert(StationConfig.Reputation[outcome], `{outcome} has no reputation value`)
+		assert(threat == nil or AnomalyConfig.Threat[threat], `{threat} has no threat value`)
+	end
+	equal(pcall(Verdict.judge, anomaly, "Shout"), false)
+end)
+
+case("verdicts: guessing never pays, and being right does", function()
+	local r = StationConfig.Reputation
+	assert(r.Reported > r.Refused and r.Refused > r.WrongRule, "naming the rule is worth more than refusing")
+	-- Reporting everyone, picking rules at random.
+	local share = AnomalyConfig.Casting.AnomalousAtEnd
+	local rules = #AnomalyConfig.Rules
+	local perCustomer = share * (r.Reported / rules + r.WrongRule * (rules - 1) / rules)
+		+ (1 - share) * r.ReportedWrongly
+	assert(perCustomer < -2, `random reports are worth {perCustomer} each`)
+	assert(share * r.Refused + (1 - share) * r.RefusedWrongly < -2, "refusing everyone")
+end)
+
+case("ledger: verdict outcomes count once, and good calls make the grade", function()
+	local ledger = Ledger.new(StationConfig)
+	for i = 1, 8 do
+		equal(ledger:close(i, if i % 2 == 0 then "Served" else "Reported", 100), true)
+		equal(ledger:close(i, "ReportedWrongly", 0), false, "already closed")
+	end
+	equal(ledger.served, 4, "anomalies are not customers served")
+	equal(ledger.walkedOut, 0)
+	assert(ledger:grade(true) == "S" or ledger:grade(true) == "A", ledger:grade(true))
+	local careless = Ledger.new(StationConfig)
+	for i = 1, 8 do
+		careless:close(i, if i % 2 == 0 then "Served" else "ServedAnomaly", 100)
+	end
+	equal(careless.earnings, 800, "they still pay")
+	assert(careless:grade(true) >= "C", `serving anomalies gets {careless:grade(true)}`)
+	equal(pcall(careless.close, careless, "x", "Vanished", 0), false, "unknown outcomes are errors")
+end)
+
+case("casting: gentle start, every tell turns up, never too many or too few anomalies", function()
+	local totals = { Normal = 0, Suspicious = 0, Anomalous = 0 }
+	for seed = 1, 400 do
+		local cast = CastList.new(AnomalyConfig, randomSource(seed))
+		local seen, inARow, quiet, first = {}, 0, 0, nil
+		for i = 1, 31 do -- about one solo shift
+			local case = cast:deal(i / 31)
+			totals[case.category] += 1
+			equal(case.tell ~= nil, case.category == "Anomalous")
+			equal(case.habit ~= nil, case.category == "Suspicious")
+			if case.category == "Anomalous" then
+				assert(i > AnomalyConfig.Casting.OpeningNormals, "too early")
+				first = first or case.tell
+				seen[case.tell] = (seen[case.tell] or 0) + 1
+				inARow += 1
+				quiet = 0
+			else
+				inARow = 0
+				quiet += 1
+			end
+			assert(inARow <= AnomalyConfig.Casting.MostInARow)
+			assert(quiet <= AnomalyConfig.Casting.LongestQuiet + AnomalyConfig.Casting.OpeningNormals)
+		end
+		assert(first ~= "WrongOnCamera", "the first anomaly can be spotted in person")
+		local fewest, most, kinds = math.huge, 0, 0
+		for _, count in seen do
+			kinds += 1
+			fewest, most = math.min(fewest, count), math.max(most, count)
+		end
+		assert(kinds < 4 or most - fewest <= 1, "tells are shared out evenly")
+	end
+	local share = totals.Anomalous / (400 * 31)
+	assert(share > 0.18 and share < 0.32, `{share} of customers are anomalies`)
+	assert(totals.Suspicious > 400, "suspicious people exist too")
+	local cast = CastList.new(AnomalyConfig, randomSource(1))
+	cast:force("WrongOnCamera")
+	equal(cast:deal(0).tell, "WrongOnCamera", "forced for testing")
+end)
+
+case("events: each has a warning, a counterplay and real conflicts", function()
+	for name, event in EventConfig.Events do
+		assert(#event.Warning.Text > 0 and event.Warning.Seconds >= 3, `{name} needs a warning`)
+		assert(#event.Counterplay > 0, `{name} needs a counterplay`)
+		assert(event.Cost > 0 and event.Weight > 0 and event.FromHour > 0, name)
+		for _, other in event.Conflicts do
+			assert(EventConfig.Events[other], `{name} conflicts with unknown {other}`)
+		end
+		assert(not event.MustHappenBy or event.MustHappenBy > event.FromHour + 0.5, name)
+	end
+end)
+
+case("director: 4000 simulated nights, no unfair overlaps, rising tension, quiet spells", function()
+	local D = EventConfig.Director
+	-- Tension is measured by what events cost, because later events are fewer but worse.
+	local perPlayers, early, late, quietest = {}, 0, 0, math.huge
+	for seed = 1, 4000 do
+		local players = seed % 4 + 1
+		local random = randomSource(seed)
+		local director = Director.new(EventConfig, random)
+		local length = if seed % 10 == 0 then 300 else 1080
+		-- Threat by the end of the night: from careful teams, who keep it at zero, to careless ones.
+		local threat = seed % 11
+		local running, lastEnd, lastMajorEnd = {}, -math.huge, -math.huge
+		local count, seen, longestQuiet, quietFrom = 0, {}, 0, 0
+		for now = 0, length do
+			local hour = now / length * 6
+			for name, endsAt in table.clone(running) do
+				if now >= endsAt then
+					running[name] = nil
+					director:finished(name, now)
+					lastEnd = now
+					quietFrom = now
+					if EventConfig.Events[name].Major then
+						lastMajorEnd = now
+					end
+				end
+			end
+			local name = director:update(now, {
+				hour = hour,
+				players = players,
+				threat = threat * now / length,
+				canRun = function(event)
+					return event ~= "DarkCar" or random() < 0.5
+				end,
+			})
+			if name then
+				local event = EventConfig.Events[name]
+				assert(hour >= event.FromHour, `{name} at {hour}`)
+				assert(hour < D.LastHour, `{name} just before dawn`)
+				assert(not running[name], `{name} twice at once`)
+				assert(now - lastEnd >= D.GapSeconds, "no gap")
+				assert(now - lastMajorEnd >= D.MajorGapSeconds, "no gap after a major event")
+				assert(not (running.Blackout and name == "Attendant"), "hunted in a blackout")
+				assert(not (running.Attendant and name == "Blackout"), "blackout while hunted")
+				local together = 1
+				for _ in running do
+					together += 1
+				end
+				assert(together <= D.MostAtOnce)
+				longestQuiet = math.max(longestQuiet, now - quietFrom)
+				running[name] = now + 10 + random() * 90
+				count += 1
+				seen[name] = true
+				if length == 1080 then
+					early += if hour < 3 then event.Cost else 0
+					late += if hour >= 3 then event.Cost else 0
+				end
+			end
+		end
+		if length == 1080 then
+			assert(seen.Attendant, `seed {seed}, threat {threat}: the Attendant never came`)
+			quietest = math.min(quietest, longestQuiet)
+			perPlayers[players] = perPlayers[players] or { sum = 0, nights = 0, least = math.huge, most = 0 }
+			local p = perPlayers[players]
+			p.sum += count
+			p.nights += 1
+			p.least = math.min(p.least, count)
+			p.most = math.max(p.most, count)
+		end
+	end
+	for players, p in perPlayers do
+		print(
+			`        ({players} players: {string.format("%.1f", p.sum / p.nights)} events a night, {p.least} to {p.most})`
+		)
+		assert(p.least >= 4 and p.most <= 16, "events per night")
+	end
+	print(string.format("        (%.0f%% of the danger comes after 3 AM)", 100 * late / (early + late)))
+	assert(late > early * 1.3, `{early} before 3 AM, {late} after`)
+	assert(quietest >= 40, `a night whose longest quiet spell was {quietest}s`)
+end)
+
+case("the Attendant: always warns before a chase, and always leaves", function()
+	local A = EntityConfig.Attendant
+	for seed = 1, 1500 do
+		local random = randomSource(seed)
+		local catches = seed % 4 + 1
+		local brain = HunterBrain.new(A, 0, catches)
+		local noticedFor, caught, was, visible = 0, 0, "Watching", nil
+		local left = nil
+		for i = 1, 3000 do
+			local now = i * 0.1
+			-- Players dart in and out of sight at random.
+			if random() < 0.06 then
+				visible = if random() < 0.5 then nil else math.floor(random() * 3) + 1
+			end
+			local seen = if brain.target and random() < 0.7 then brain.target else visible
+			local got = brain:update(now, seen, random() < 0.3)
+			if brain.state == "Chasing" and was ~= "Chasing" then
+				equal(was, "Noticing", "chases start with a stare")
+				assert(noticedFor >= A.NoticeSeconds - 0.11, `only {noticedFor}s of warning`)
+			end
+			if got then
+				equal(was, "Chasing", "only catches people it was chasing")
+				caught += 1
+			end
+			noticedFor = if brain.state == "Noticing" then noticedFor + 0.1 else noticedFor
+			noticedFor = if brain.state ~= "Noticing" and brain.state ~= "Chasing" then 0 else noticedFor
+			if now < A.WatchSeconds then
+				equal(brain.state, "Watching", "stands still first")
+			end
+			was = brain.state
+			if was == "Leaving" then
+				left = now
+				break
+			end
+		end
+		assert(left, "never left")
+		assert(
+			left <= A.WatchSeconds + A.HuntSeconds + A.LongestChase + A.NoticeSeconds + 1,
+			`left after {left}s`
+		)
+		assert(caught <= catches)
+	end
+	-- Someone who keeps out of sight is never chased.
+	local brain = HunterBrain.new(A, 0, 1)
+	for i = 1, 2000 do
+		equal(brain:update(i * 0.1, nil, true), nil)
+		assert(brain.state ~= "Noticing" and brain.state ~= "Chasing")
+	end
+end)
+
+case("crew: waking, reviving, second chance, and losing", function()
+	local C = EntityConfig.Crew
+	local function crew(...)
+		local c = CrewStatus.new(C)
+		for _, key in { ... } do
+			c:add(key)
+		end
+		return c
+	end
+	-- Two players: one down recovers alone, or with help.
+	local c = crew("a", "b")
+	equal(c:down("a", 0), true)
+	equal(c:down("a", 1), false, "already down")
+	equal(#c:update(C.WakeSeconds - 0.1), 0)
+	equal(c:update(C.WakeSeconds)[1], "a")
+	equal(c:down("a", C.WakeSeconds + 1), false, "a moment of safety")
+	local later = C.WakeSeconds + C.GraceSeconds + 1
+	equal(c:down("a", later), true)
+	equal(c:revive("a", later + 5), true)
+	equal(c:revive("a", later + 5), false, "already up")
+	-- Both down loses.
+	equal(c:down("b", later + 6), true)
+	c:update(later + 6)
+	equal(c.isLost, false)
+	equal(c:down("a", later + 20), true)
+	equal(#c:update(later + 20), 0)
+	equal(c.isLost, true)
+	-- Alone: one second chance, sooner.
+	c = crew("a")
+	c:down("a", 0)
+	c:update(0)
+	equal(c.isLost, false)
+	equal(c:update(C.SoloWakeSeconds - 0.1)[1], nil)
+	equal(c:update(C.SoloWakeSeconds)[1], "a")
+	c:down("a", 100)
+	c:update(100)
+	equal(c.isLost, true, "only one second chance")
+	-- The last one up leaves while the other is down: they get the second chance.
+	c = crew("a", "b")
+	c:down("a", 0)
+	c:update(0)
+	c:remove("b")
+	c:update(1)
+	equal(c.isLost, false)
+	equal(c:update(1 + C.SoloWakeSeconds)[1], "a")
+	-- A friend joining while someone is on their second chance helps; it does not hurt.
+	c = crew("a")
+	c:down("a", 0)
+	c:update(0)
+	c:add("b")
+	c:update(1)
+	equal(c.isLost, false)
+	-- Nobody at all is not a loss.
+	c = crew()
+	c:update(0)
+	equal(c.isLost, false)
 end)
 
 Check.finish()

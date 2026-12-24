@@ -70,6 +70,11 @@ case("expected number of key objects", function()
 			SupplyCrate = 1,
 			AutoDoor = 2,
 			Boundary = 4,
+			Handbook = 1,
+			RearDoor = 1,
+			EmergencyLight = 3,
+			HuntSpawn = 3,
+			HidingSpot = 3,
 		}
 	do
 		equal(#tagged[tag], count, tag)
@@ -298,6 +303,153 @@ case("vehicle lanes are complete and clear", function()
 				end
 			end
 		end
+	end
+end)
+
+---------------------------------------------------------------- Phase 3
+
+-- The same test the game makes with raycasts (server/Entities/HuntMap), done with plain geometry.
+local WALK_HEIGHT, HALF_WIDTH, LONGEST_LINK = 3.2, 1.1, 45
+local solids = {}
+for _, part in parts do
+	if part.CanCollide and not part:HasTag(MapTags.Boundary) and not part:HasTag(MapTags.Door) then
+		local half = part.Size / 2
+		if math.abs(part.CFrame.Position.Y - WALK_HEIGHT) < half.Magnitude then
+			table.insert(solids, part)
+		end
+	end
+end
+local function segmentHits(part, from, to): boolean
+	local a, b = part.CFrame:PointToObjectSpace(from), part.CFrame:PointToObjectSpace(to)
+	local half, enter, exit = part.Size / 2, 0, 1
+	for _, axis in { "X", "Y", "Z" } do
+		local start, delta, limit = a[axis], b[axis] - a[axis], half[axis]
+		if math.abs(delta) < 1e-6 then
+			if math.abs(start) > limit then
+				return false
+			end
+		else
+			local t1, t2 = (-limit - start) / delta, (limit - start) / delta
+			enter, exit = math.max(enter, math.min(t1, t2)), math.min(exit, math.max(t1, t2))
+		end
+	end
+	return enter <= exit
+end
+local function huntClear(from, to): (boolean, any)
+	local line = roblox.Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	if line.Magnitude < 0.1 then
+		return true
+	end
+	local side = roblox.Vector3.new(-line.Z, 0, line.X).Unit * HALF_WIDTH
+	for _, offset in { roblox.Vector3.zero, side, -side } do
+		local start = roblox.Vector3.new(from.X, WALK_HEIGHT, from.Z) + offset
+		for _, part in solids do
+			if segmentHits(part, start, start + line) then
+				return false, part
+			end
+		end
+	end
+	return true
+end
+local nodes = {}
+for _, part in tagged[MapTags.HuntNode] do
+	table.insert(nodes, { name = part.Name, at = part.CFrame.Position })
+end
+
+case("the Attendant can reach every point of its map, from every place it appears", function()
+	for _, node in nodes do
+		equal(node.at.Y, nodes[1].at.Y, `{node.name} height`)
+		local hit = blocker(node.at.X, 0.5, node.at.Z, HALF_WIDTH, true)
+		assert(not hit, `{node.name} is inside {hit and hit:GetFullName()}`)
+	end
+	local seen, stack = {}, { nodes[1] }
+	while #stack > 0 do
+		local node = table.remove(stack)
+		if not seen[node] then
+			seen[node] = true
+			for _, other in nodes do
+				if (other.at - node.at).Magnitude <= LONGEST_LINK and huntClear(node.at, other.at) then
+					table.insert(stack, other)
+				end
+			end
+		end
+	end
+	for _, node in nodes do
+		assert(seen[node], `{node.name} is cut off`)
+	end
+	for _, spawn in tagged[MapTags.HuntSpawn] do
+		assert(spawn:HasTag(MapTags.HuntNode), `{spawn.Name} must also be a HuntNode`)
+	end
+end)
+
+case("there is nowhere to stand that the Attendant cannot get to", function()
+	-- Every free spot inside the map edge has a node with a clear line to it.
+	local checked, lost = 0, {}
+	for x = -88, 80, 4 do
+		for z = -56, 112, 4 do
+			local spot = roblox.Vector3.new(x, WALK_HEIGHT, z)
+			if not blocker(x, 0.5, z, 1.3, true) then
+				checked += 1
+				local found = false
+				table.sort(nodes, function(a, b)
+					return (a.at - spot).Magnitude < (b.at - spot).Magnitude
+				end)
+				for _, node in nodes do
+					if huntClear(spot, node.at) then
+						found = true
+						break
+					end
+				end
+				if not found then
+					table.insert(lost, `({x}, {z})`)
+				end
+			end
+		end
+	end
+	assert(#lost == 0, `{#lost} of {checked} spots: {table.concat(lost, " ", 1, math.min(#lost, 60))}`)
+end)
+
+case("hiding places and jobs can be reached, and each hiding place is somewhere different", function()
+	local inside = {}
+	for _, spot in tagged[MapTags.HidingSpot] do
+		assert(#spot:GetAttribute("Label") > 0, `{spot.Name} needs a Label`)
+		local view = spot:GetAttribute("View")
+		assert(view and (view - spot.CFrame.Position).Magnitude > 8, `{spot.Name} needs a View`)
+		for _, other in inside do
+			assert((other.CFrame.Position - spot.CFrame.Position).Magnitude > 15, "hiding places too close")
+		end
+		table.insert(inside, spot)
+	end
+	-- Somewhere to stand within the prompt's range of each.
+	for tag, range in { HidingSpot = 8, Generator = 9, SecurityConsole = 9, Handbook = 8 } do
+		for _, part in tagged[tag] do
+			local at, ok = part.CFrame.Position, false
+			for angle = 0, 350, 10 do
+				for distance = 2, range - 1.5, 0.5 do
+					local x = at.X + math.cos(math.rad(angle)) * distance
+					local z = at.Z + math.sin(math.rad(angle)) * distance
+					ok = ok or not blocker(x, 0.5, z, 1.2, false)
+				end
+			end
+			assert(ok, `Nowhere to stand near {part.Name}`)
+		end
+	end
+end)
+
+case("a blackout turns off the station's lights and turns on the emergency ones", function()
+	local out = 0
+	for _, part in tagged[MapTags.PowerLight] do
+		local lights = 0
+		for _, instance in part:GetDescendants() do
+			lights += if instance:IsA("Light") then 1 else 0
+		end
+		assert(lights > 0, `{part:GetFullName()} has no light`)
+		assert(not part:FindFirstAncestor("Lobby"), "the lobby keeps its lights")
+		out += lights
+	end
+	assert(out >= 20, `only {out} lights go out`)
+	for _, part in tagged[MapTags.EmergencyLight] do
+		equal(part:FindFirstChildOfClass("PointLight").Enabled, false, `{part.Name} starts off`)
 	end
 end)
 

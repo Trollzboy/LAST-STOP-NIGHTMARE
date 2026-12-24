@@ -28,13 +28,15 @@ type Options = {
 	HoldSeconds: number?,
 	Range: number?,
 	Enabled: boolean?,
+	SecondKey: boolean?, -- F or gamepad Y, so it can show next to another prompt
 }
 type Changes = { ActionText: string?, ObjectText: string?, Enabled: boolean? }
 
 local InteractionService = {}
 
 local handlers: { [string]: Handler } = {}
-local entries: { [BasePart]: { prompt: ProximityPrompt, handler: Handler, enabled: boolean } } = {}
+type Entry = { prompt: ProximityPrompt, handler: Handler, enabled: boolean, destroying: RBXScriptConnection? }
+local entries: { [BasePart]: Entry } = {}
 
 function InteractionService.register(kind: string, handler: Handler)
 	assert(not handlers[kind], `Interaction "{kind}" registered twice`)
@@ -58,18 +60,42 @@ function InteractionService.attach(part: BasePart, options: Options)
 	prompt.HoldDuration = options.HoldSeconds or 0
 	prompt.MaxActivationDistance = range
 	prompt.RequiresLineOfSight = false
-	local entry = { prompt = prompt, handler = handler, enabled = options.Enabled ~= false }
+	if options.SecondKey then
+		prompt.KeyboardKeyCode = Enum.KeyCode.F
+		prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+		prompt.UIOffset = Vector2.new(0, 80)
+	end
+	local entry: Entry =
+		{ prompt = prompt, handler = handler, enabled = options.Enabled ~= false, destroying = nil }
 	entries[part] = entry
 	refresh(part)
 
 	local rule = { states = handler.states, needsAlive = true, maxDistance = range + RANGE_SLACK }
 	prompt.Triggered:Connect(function(player)
 		-- A prompt that was just switched off can still be triggered by a slow or hostile client.
-		if entry.enabled and Requests.allow(player, "Interact", NO_ARGS, rule, part) then
+		if
+			entries[part] == entry
+			and entry.enabled
+			and Requests.allow(player, "Interact", NO_ARGS, rule, part)
+		then
 			handler.action(player, part)
 		end
 	end)
 	prompt.Parent = part
+	-- Prompts on characters go when the character does.
+	entry.destroying = part.Destroying:Once(function()
+		entries[part] = nil
+	end)
+end
+
+-- Takes away a prompt added with attach().
+function InteractionService.detach(part: BasePart)
+	local entry = entries[part]
+	if entry then
+		entries[part] = nil
+		entry.destroying:Disconnect()
+		entry.prompt:Destroy()
+	end
 end
 
 function InteractionService.update(part: BasePart, changes: Changes)

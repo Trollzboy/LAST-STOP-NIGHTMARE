@@ -1,11 +1,13 @@
--- Runs every test file, with the slow one split up, side by side.   Run: lune run tests/all
+-- Runs every test file, with the slow ones split up, side by side.   Run: lune run tests/all
 local process = require("@lune/process")
 local task = require("@lune/task")
 
 local SHARDS = 4
 local jobs = { { "tests/logic" }, { "tests/map" } }
-for i = 1, SHARDS do
-	table.insert(jobs, { "tests/game", `{i}/{SHARDS}` })
+for _, file in { "tests/game", "tests/horror" } do
+	for i = 1, SHARDS do
+		table.insert(jobs, { file, `{i}/{SHARDS}` })
+	end
 end
 
 local left, failed = #jobs, false

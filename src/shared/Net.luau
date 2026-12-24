@@ -14,10 +14,21 @@ Net.Names = table.freeze({
 	RegisterScan = "RegisterScan", -- client -> server: (item number)
 	RegisterPay = "RegisterPay", -- client -> server: (option number)
 	RegisterClose = "RegisterClose", -- client -> server: ()
+	RegisterRefuse = "RegisterRefuse", -- client -> server: () refuses the customer being served
+	RegisterReport = "RegisterReport", -- client -> server: () asks to report the customer being served
+	ReportSubmit = "ReportSubmit", -- client -> server: (rule number, or 0 to cancel)
+	CameraSwitch = "CameraSwitch", -- client -> server: (1 for the next camera, -1 for the previous)
+	CameraClose = "CameraClose", -- client -> server: ()
+	HideLeave = "HideLeave", -- client -> server: () gets out of a hiding place
+	DebugRun = "DebugRun", -- client -> server: (command). Does nothing outside Studio.
 
 	ShiftResults = "ShiftResults", -- server -> client: (summary)
 	RegisterView = "RegisterView", -- server -> client: (what the register shows, or nil to close it)
-	Notice = "Notice", -- server -> client: (text, "Good" | "Bad" | "Info")
+	Notice = "Notice", -- server -> client: (text, "Good" | "Bad" | "Info" | "Warning")
+	ReportView = "ReportView", -- server -> client: (true to ask which rule was broken, false to close)
+	CameraView = "CameraView", -- server -> client: ({ camera, label, wrong } or nil to stop watching)
+	HandbookOpen = "HandbookOpen", -- server -> client: ()
+	Cue = "Cue", -- server -> client: (name of a sound in SoundConfig)
 })
 
 function Net.createRemotes()

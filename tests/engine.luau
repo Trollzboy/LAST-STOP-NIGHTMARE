@@ -2,7 +2,8 @@
 	A small stand-in for the Roblox engine, used to run the real scripts from a built place file.
 
 	What it does: instances with real class/property checking, attributes, tags, deferred events,
-	the task scheduler on a virtual clock, remotes, tweens, and characters that walk in straight lines.
+	the task scheduler on a virtual clock, remotes, tweens, raycasts against blocks, and characters that
+	walk in straight lines.
 	What it does NOT do: physics, rendering, real networking, streaming, or separate client/server worlds.
 	Passing here means the logic runs. It does not mean the game looks, moves or performs well.
 ]]
@@ -17,6 +18,7 @@ Engine.__index = Engine
 local EVENTS = {
 	Instance = { "ChildAdded", "ChildRemoved", "DescendantAdded", "Destroying" },
 	RunService = { "RenderStepped" },
+	UserInputService = { "JumpRequest" },
 	ProximityPrompt = { "Triggered" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	Humanoid = { "Died" },
@@ -34,6 +36,9 @@ local DEFAULTS = {
 	["Humanoid.WalkSpeed"] = 16,
 	["AnimationTrack.IsPlaying"] = false,
 	["GuiService.ReducedMotionEnabled"] = false,
+	["Humanoid.AutoRotate"] = true,
+	["ProximityPromptService.Enabled"] = true,
+	["Camera.CameraType"] = roblox.Enum.CameraType.Custom,
 	["Camera.ViewportSize"] = roblox.Vector2.new(1280, 720),
 }
 
@@ -84,6 +89,7 @@ function Engine.new(placePath: string)
 		_modules = {},
 		_signals = 0,
 		_walkers = {},
+		slid = {}, -- how far each body has moved without its walk animation
 		_tagged = {}, -- [tag] = set of instances in the game
 		_serial = 0,
 		walls = nil, -- set to a list of parts to record customers walking through them
@@ -146,6 +152,9 @@ function Engine:_frame()
 		local step = if remaining <= 0 then roblox.Vector3.zero else gap.Unit * math.min(reach, remaining)
 		if step.Magnitude > 0 and not self.frozen then
 			model:PivotTo(root.CFrame + step)
+			if not self:isStepping(model) then
+				self.slid[model] = (self.slid[model] or 0) + step.Magnitude
+			end
 		end
 		if self.walls then
 			local at = root.CFrame.Position
@@ -607,6 +616,10 @@ function Engine:_buildInstanceApi()
 			end
 		end,
 	}
+	Methods.Model.ScaleTo = function(self, scale)
+		assert(type(scale) == "number" and scale > 0)
+		dataOf[self].scale = scale
+	end
 	Methods.BasePart = {
 		SetNetworkOwner = function(self, player)
 			assert(isInGame(self), "Can only set network ownership of parts in the Workspace")
@@ -623,7 +636,10 @@ function Engine:_buildInstanceApi()
 		LoadAnimation = function(self, animation)
 			assert(isInGame(self), "LoadAnimation requires the Animator to be in the game")
 			assert(animation.ClassName == "Animation" and animation.AnimationId ~= "", "Needs an Animation")
-			return create("AnimationTrack")
+			local track = create("AnimationTrack")
+			dataOf[self].tracks = dataOf[self].tracks or {}
+			dataOf[self].tracks[animation.Name] = track
+			return track
 		end,
 	}
 	Methods.AnimationTrack = {
@@ -632,6 +648,9 @@ function Engine:_buildInstanceApi()
 		end,
 		Stop = function(self)
 			dataOf[self].values.IsPlaying = false
+		end,
+		AdjustSpeed = function(_, speed)
+			assert(type(speed) == "number")
 		end,
 	}
 	Methods.PhysicsService = {
@@ -663,6 +682,18 @@ function Engine:_buildInstanceApi()
 	Methods.Workspace = {
 		GetServerTimeNow = function()
 			return engine.time + 1.7e9
+		end,
+		-- Finds the first of the listed parts on the line. Every part counts as a block.
+		Raycast = function(_, origin, direction, params)
+			assert(params.FilterType == roblox.Enum.RaycastFilterType.Include, "Only Include is supported")
+			local best, bestPart = 1, nil
+			for _, part in params.FilterDescendantsInstances do
+				local at = engine:_rayHit(part, origin, direction)
+				if at and at <= best then
+					best, bestPart = at, part
+				end
+			end
+			return bestPart and { Instance = bestPart, Position = origin + direction * best }
 		end,
 	}
 	Methods.RunService = {
@@ -809,6 +840,48 @@ function Engine:_buildInstanceApi()
 	}
 end
 
+-- Where along the ray (0 to 1) it enters a part, or nil. Rays that start inside a part miss it, as in Roblox.
+function Engine:_rayHit(part, origin, direction): number?
+	local cframe = part.CFrame
+	self._boxes = self._boxes or {}
+	local box = self._boxes[part]
+	if not box or box.cframe ~= cframe then
+		local s = part.Size
+		box = { cframe = cframe, half = { s.X / 2, s.Y / 2, s.Z / 2 }, c = { cframe:GetComponents() } }
+		self._boxes[part] = box
+	end
+	local c, half = box.c, box.half
+	local dx, dy, dz = origin.X - c[1], origin.Y - c[2], origin.Z - c[3]
+	local vx, vy, vz = direction.X, direction.Y, direction.Z
+	local enter, exit = -math.huge, math.huge
+	for axis = 1, 3 do
+		-- The part's axes are the columns of its rotation.
+		local ax, ay, az = c[3 + axis], c[6 + axis], c[9 + axis]
+		local start = dx * ax + dy * ay + dz * az
+		local speed = vx * ax + vy * ay + vz * az
+		local limit = half[axis]
+		if math.abs(speed) < 1e-9 then
+			if math.abs(start) > limit then
+				return nil
+			end
+		else
+			local a, b = (-limit - start) / speed, (limit - start) / speed
+			enter, exit = math.max(enter, math.min(a, b)), math.min(exit, math.max(a, b))
+			if enter > exit then
+				return nil
+			end
+		end
+	end
+	return if enter >= 0 and enter <= 1 then enter else nil
+end
+
+-- Whether a character is playing its walk animation, which is something a player can see.
+function Engine:isStepping(model): boolean
+	local animator = model:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator")
+	local tracks = animator and self._data[animator].tracks
+	return tracks ~= nil and tracks.walk ~= nil and tracks.walk.IsPlaying
+end
+
 ---------------------------------------------------------------- script globals
 
 function Engine:_buildGlobals()
@@ -873,6 +946,11 @@ function Engine:_buildGlobals()
 			table.insert(engine.warnings, table.concat({ ... }, " "))
 		end,
 		Instance = { new = self.create },
+		RaycastParams = {
+			new = function()
+				return {}
+			end,
+		},
 		TweenInfo = {
 			new = function(time)
 				return { Time = time }
@@ -885,6 +963,7 @@ function Engine:_buildGlobals()
 			"Color3",
 			"Enum",
 			"Font",
+			"NumberSequence",
 			"UDim",
 			"UDim2",
 			"Vector2",

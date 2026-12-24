@@ -1,0 +1,155 @@
+--[[
+	Players who are caught: lying down, helped up by a teammate, waking in the backroom, or losing the shift.
+	The rules are in Logic/CrewStatus. A player's Downed attribute is the server time they wake by themselves.
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local EntityConfig = require(Shared.Config.EntityConfig)
+local CrewStatus = require(Shared.Logic.CrewStatus)
+local Notify = require(script.Parent.Parent.Notify)
+local InteractionService = require(script.Parent.InteractionService)
+local ShiftService = require(script.Parent.ShiftService)
+local SpawnService = require(script.Parent.SpawnService)
+
+local CHECK_SECONDS = 0.2
+local LYING_DROP = 2.3 -- how far the middle of the body drops when lying down
+
+local CrewService = {}
+
+local status = nil
+local lying: { [Player]: { root: BasePart, standing: CFrame } } = {}
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function lieDown(player: Player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or lying[player] then
+		return
+	end
+	-- Only the direction they face is kept: they may have been falling or tumbling.
+	local _, yaw = root.CFrame:ToOrientation()
+	local standing = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+	lying[player] = { root = root, standing = standing }
+	root.Anchored = true
+	character:PivotTo(standing * CFrame.new(0, -LYING_DROP, 0) * CFrame.Angles(math.rad(-90), 0, 0))
+	InteractionService.attach(root, {
+		Kind = "Revive",
+		ActionText = "Help up",
+		ObjectText = player.DisplayName,
+		HoldSeconds = EntityConfig.Crew.ReviveHoldSeconds,
+	})
+end
+
+local function standUp(player: Player)
+	local place = lying[player]
+	lying[player] = nil
+	player:SetAttribute("Downed", nil)
+	if place and place.root.Parent then
+		InteractionService.detach(place.root)
+		place.root.Parent:PivotTo(place.standing)
+		place.root.Anchored = false
+	end
+end
+
+-- Returns whether they were caught. False if they are already down or just got up.
+function CrewService.down(player: Player): boolean
+	if not status or not status:down(player, now()) then
+		return false
+	end
+	player:SetAttribute("Downed", status:wakesAt(player))
+	player:SetAttribute("Hunted", nil)
+	lieDown(player)
+	Notify.everyone(`{player.DisplayName} is down`, "Bad")
+	return true
+end
+
+-- Just got up, so cannot be hunted yet.
+function CrewService.isSafe(player: Player): boolean
+	return status ~= nil and status:isSafe(player, now())
+end
+
+local function update()
+	for _, player in status:update(now()) do
+		standUp(player)
+		SpawnService.bringBack(player)
+		Notify.player(player, "You wake up in the backroom", "Info")
+	end
+	for player in lying do
+		player:SetAttribute("Downed", status:wakesAt(player)) -- a second chance can shorten it
+	end
+end
+
+function CrewService.start()
+	InteractionService.register("Revive", {
+		states = { Shift = true },
+		action = function(helper, root)
+			for player, place in table.clone(lying) do
+				if place.root == root and status and status:revive(player, now()) then
+					standUp(player)
+					Notify.everyone(`{helper.DisplayName} helped {player.DisplayName} up`, "Good")
+				end
+			end
+		end,
+	})
+	ShiftService.failWhen(function()
+		if status and status.isLost then
+			return "Everyone was caught"
+		end
+		return nil
+	end)
+
+	ShiftService.onShift(function(cleanup)
+		status = CrewStatus.new(EntityConfig.Crew)
+		cleanup:add(function()
+			for player in table.clone(lying) do
+				standUp(player)
+			end
+			for _, player in Players:GetPlayers() do
+				player:SetAttribute("Downed", nil)
+			end
+			status = nil
+		end)
+		local function join(player: Player)
+			status:add(player)
+			-- Resetting the character is not a way out: they are down again when they come back.
+			local function watch(character: Model)
+				lying[player] = nil
+				local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+				character:WaitForChild("HumanoidRootPart")
+				cleanup:add(humanoid.Died:Connect(function()
+					if player:GetAttribute("Hunted") then
+						CrewService.down(player)
+					end
+				end))
+				if status and status:isDown(player) then
+					lieDown(player)
+				end
+			end
+			cleanup:add(player.CharacterAdded:Connect(watch))
+			if player.Character then
+				watch(player.Character)
+			end
+		end
+		for _, player in Players:GetPlayers() do
+			join(player)
+		end
+		cleanup:add(Players.PlayerAdded:Connect(join))
+		cleanup:add(Players.PlayerRemoving:Connect(function(player)
+			status:remove(player)
+			lying[player] = nil
+		end))
+		cleanup:add(task.spawn(function()
+			while true do
+				task.wait(CHECK_SECONDS)
+				update()
+			end
+		end))
+	end)
+end
+
+return CrewService

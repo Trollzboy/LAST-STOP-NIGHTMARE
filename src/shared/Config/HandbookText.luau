@@ -1,0 +1,32 @@
+-- The Employee Handbook, after the rules about customers (see AnomalyConfig.Rules).
+return table.freeze({
+	Intro = "Welcome to the night shift. Most customers are people. Some are not. Those break one of these rules:",
+	Sections = {
+		{
+			Title = "What to do",
+			Lines = {
+				"Breaks a rule? Report it and pick the rule. Use the register, or walk up and press Report.",
+				"Not sure which rule? Refuse service. Safe if you are right, rude if you are wrong.",
+				"Odd is not wrong. People get tired, nervous and rude. Report only a broken rule.",
+				"Serve one by mistake and the night gets worse.",
+			},
+		},
+		{
+			Title = "The station",
+			Lines = {
+				"Cars keep their headlights on. Never fuel a dark car. It will leave.",
+				"No power? Reset the generator in the backroom.",
+				"Camera trouble? Reset it at the security desk.",
+				"If the rear exit opens by itself, close it.",
+			},
+		},
+		{
+			Title = "If someone is standing outside",
+			Lines = {
+				"Hide before it sees you: the locker, the storage crates or the dumpster.",
+				"If it has seen you, run and get out of its sight. You are faster.",
+				"Help up anyone who is down.",
+			},
+		},
+	},
+})
