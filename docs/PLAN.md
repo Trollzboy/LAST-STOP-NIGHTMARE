@@ -1,0 +1,229 @@
+# LAST STOP: NIGHTMARE: architecture and MVP plan
+
+Status: **awaiting approval. No game code has been written.**
+
+## 1. Concept analysis
+
+The hook is not the chores and not the monster. It is one question asked over and over: **"Is this customer wrong, and am I sure enough to act?"** Everything else exists to put pressure on that question. Chores split your attention, CCTV gives partial evidence, and the clock forces a decision.
+
+### Gaps in the brief, and what I propose
+
+| Gap | Proposal |
+|---|---|
+| What does a player *do* about a suspicious customer? | Three verdicts: **Serve**, **Refuse**, or **Report**. A report names the customer *and* the rule they broke, so guessing is weak. |
+| How do players learn what "normal" is? | An in-store **Employee Handbook** lists the rules of normal behaviour. Every anomaly breaks one of them. It teaches the game, is fair, and can carry story later. |
+| What does a wrong call cost? | A wrong report costs reputation. Serving an anomaly raises hidden **Threat**, which the Night Director spends on worse events. |
+| What makes a shift fail? | Everyone is down at once, or station reputation reaches zero. |
+| What happens when a player is caught? | They are downed and a teammate can revive them. After 30 s they wake in the backroom. A solo player gets one second chance per shift. |
+| Can one player do four jobs? | Customer rate, patience and event overlap scale with player count. In solo, nothing requires being in two places at once. |
+
+### Change to the roadmap order
+
+Multiplayer is Phase 4 in the brief. **Server authority and state sync need to be in Phase 1**, because retrofitting them means rewriting every system. Phase 4 then becomes co-op *design and tuning*: scaling, shared objectives, revives, disconnects and load testing.
+
+## 2. Technical risks
+
+| Risk | Level | Mitigation |
+|---|---|---|
+| **Fun of the anomaly decision.** Too obvious is boring; too subtle feels random. | High | Build a small set first and playtest it before adding content. Every tell must be visible for a minimum time. |
+| **Horror pacing and fairness** | High | The Director is pure logic, so thousands of shifts can be simulated outside Roblox and checked for unfair overlaps. Every attack must pass through a warning state. |
+| **CCTV.** Roblox cannot render a live camera feed onto a screen in the world. | High | Using the monitor moves *that player's own camera* to the CCTV position with a static overlay. The in-world screens are decorative. |
+| **CCTV and streaming.** Distant areas may not be loaded for the viewer. | Medium | Keep the map compact and mark the station models persistent. Test on a phone early. |
+| **"Incorrect reflections."** Roblox has no real-time mirrors. | Medium | Fake it with a duplicate room behind glass. Not in the MVP. |
+| **NPC movement:** queues, blocked doors, stuck customers | Medium | Customers follow authored waypoints and queue slots. Only the hostile uses pathfinding. A stuck timer recovers any NPC. |
+| **Cheaters reading hidden data** | Medium | A customer's true category stays in server memory and is never put on the replicated model. The visible tell must replicate, so a determined cheater could still detect it. |
+| **Data loss or duplication** (Phase 5) | High | Session locking, versioned schema, retries, save on shutdown, and no saving over data that failed to load. |
+| **Mobile:** performance, and small text on the register and CCTV | Medium | Few shadow-casting lights, at most 8 live NPCs, large touch targets, device check in every phase. |
+| **Content rating** | Medium | Tension over gore. Keeps the audience broad and moderation simple. |
+| **Solo-developer scope.** Seven nights and three endings is a lot of content. | High | Nights, customers, events and dialogue are data files, so new content does not need new systems. |
+
+## 3. Architecture
+
+### Principles
+
+1. **The server decides, the client displays.** Clients send intentions ("I used this prompt"), never results ("I earned 50 coins").
+2. **Rules are separate from Roblox.** Clock, scoring, verdicts, Director and economy are plain Luau modules that can be tested without Studio.
+3. **Content is data.** A new customer is one new config entry. New code is needed only for a brand-new *behaviour*.
+4. **Each shift cleans up after itself.** Everything created during a shift belongs to one cleanup object, so replaying does not leak.
+
+### Project layout
+
+```
+default.project.json        Rojo mapping
+src/
+  shared/                   -> ReplicatedStorage.Shared
+    Config/                 Shift, Products, Customers, Tells, Events, Nights
+    Logic/                  pure, tested: Clock, Scoring, Verdict, Director, Checkout
+    Net.luau                the only place remotes are defined
+    Types.luau, Cleanup.luau
+  server/                   -> ServerScriptService
+    Main.server.luau        starts services in a fixed order
+    Services/               one module per service
+    Behaviours/             customer and entity behaviour modules
+  client/                   -> StarterPlayerScripts
+    Main.client.luau
+    Controllers/            HUD, Interaction, Register, CCTV, Report, Audio, Effects
+    UI/                     reusable UI components
+assets/                     map and models (.rbxm)
+tools/                      greybox map generator
+tests/                      automated tests
+docs/
+```
+
+**Difference from the brief:** UI is built in client code instead of placed in StarterGui, so it is versioned and reviewable. It can move to StarterGui if you would rather edit it visually.
+
+### Services
+
+| Service | Owns | Arrives |
+|---|---|---|
+| GameService | Lobby / Intermission / Shift / Results state, players joining and leaving | Phase 1 |
+| ShiftService | Clock, objectives, win and fail | Phase 1 |
+| InteractionService | Every world interaction, with distance, state and rate checks | Phase 1 |
+| CustomerService | Spawning, queues, movement, patience | Phase 2 |
+| StationService *(added)* | Shelves, stock, register, pumps, power | Phase 2 |
+| EconomyService | Shift earnings, later coins and XP | Phase 2 |
+| AnomalyService | Hidden categories, tells, verdicts | Phase 3 |
+| CCTVService | Who is viewing which camera, camera-only sightings | Phase 3 |
+| NightDirectorService | Threat budget and event scheduling | Phase 3 |
+| EntityService *(added)* | Hostile AI, downed and revive | Phase 3 |
+| DataService | Persistence | Phase 5 |
+| StoryService | Nights, documents, endings | Phase 5 |
+| PurchaseService | Receipts and cosmetics | Phase 6 |
+
+Two services are added so that CustomerService and AnomalyService do not grow into catch-all scripts. Later services are **not** created as empty stubs.
+
+### State sync
+
+- **Shared state** (clock, power, reputation, objectives) is stored as attributes on one replicated folder. Late joiners receive it automatically.
+- **Moments** (a scare, a sound, a verdict result) are sent as remote events.
+- **Client requests** pass through one gate: type check, rate limit, alive and in shift, distance, target state, then action.
+
+### Customer model
+
+```
+Customer = Archetype (looks, shopping list, patience, dialogue)
+         + Category  (Normal | Suspicious | Anomalous | Hostile | Special)  server only
+         + Tells     (0..n, each breaking one Handbook rule)
+Arrive -> Browse or Pump -> Queue -> Transaction -> Leave
+             a verdict or lost patience can end any step
+```
+
+Suspicious customers have odd habits but break **no** Handbook rule. That is where the uncertainty comes from, and it keeps every mistake explainable.
+
+### Night Director
+
+It holds a budget that grows with the hour, player count and Threat. Every few seconds it picks an affordable event by weight. Hard limits:
+
+- No hostile before a configured hour.
+- A minimum gap after every major event.
+- Never a blackout and a hostile spawn together, unless a night explicitly scripts it.
+- Every event declares its **warning** and its **counterplay**. An event missing either fails the automated tests.
+
+## 4. MVP scope
+
+**Goal: one replayable night that proves the core decision is fun, for 1-4 players, on PC and mobile.**
+
+| Included | Amount |
+|---|---|
+| Station | Store, backroom, security room, 2 pumps, parking lot, roadside, lobby area |
+| Shift | 12 AM to 6 AM in 18 real minutes (configurable) |
+| Chores | Scan and take payment, refuel, restock, reset the generator |
+| Products | 10 |
+| Customers | 4 normal archetypes, 2 suspicious habits, 4 anomaly tells |
+| CCTV | 4 cameras, including one tell visible *only* on camera |
+| Investigation | Handbook, Serve / Refuse / Report |
+| Events | Blackout, CCTV interference, unlocked door, missing stock, unknown vehicle |
+| Hostile | 1, with warning, chase and hiding counterplay |
+| Results | Shift summary with grade and earnings |
+
+**Not in the MVP:** saving, upgrades, achievements, shop, story, endings, nights 2-7, mirrors, special customers, final art and sound. The results screen will say earnings are not saved yet.
+
+**Ready for full production when:** testers finish a shift and choose to play another, can explain why each wrong call was wrong, and never report being caught without warning.
+
+## 5. Studio objects and assets
+
+| Item | MVP source | Final source |
+|---|---|---|
+| Map | Greybox generated from code | Built in Studio, or licensed models |
+| Spawns, waypoints, queue slots, cameras, hiding spots | Tagged parts in the greybox | Same tags, moved in Studio |
+| Customers | Standard R15 rigs with varied clothing colours | Original outfits and faces |
+| Hostile | Modified R15 silhouette | Custom model and animations |
+| Vehicles | 2 simple block models that slide along a path | Detailed models |
+| Animations | Roblox defaults | Custom: stare, twitch, scan, revive |
+| Audio | Licensed sounds from the Creator Store, **chosen and checked by you** | Same, or original recordings |
+| UI | Built in code | Same, restyled |
+
+Scripts find objects by **CollectionService tag and attribute**, not by name or path. You can rearrange the map without breaking code.
+
+Studio settings needed: enable Studio API access (Phase 5 only) and set max players to 4.
+
+## 6. Tasks and tests
+
+**Auto** = run before every hand-off. **Studio** = needs you.
+
+### Phase 1: Foundation
+
+| # | Task | Auto | Studio |
+|---|---|---|---|
+| 1.1 | Project, tooling, service startup | Place file builds and loads; tests, format and lint pass | Opens and plays with no red output |
+| 1.2 | Greybox map and tags | Every required tag exists; no unanchored parts | Walk everywhere, no gaps, scale feels right, dark but readable |
+| 1.3 | Request gate and interaction | Rejects wrong types, spam, bad state, distance | Prompts work by keyboard and by touch emulator |
+| 1.4 | Lobby, ready-up, spawning | State transitions, including everyone leaving | 2-player test: both ready, both spawn in the station |
+| 1.5 | Shift clock, start and end | Hours correct at any duration; ends exactly once | HUD reaches 6 AM on a 2-minute test shift |
+| 1.6 | Results and return to lobby | Second shift starts from clean state | Play 3 shifts in a row; join and leave mid-shift |
+
+### Phase 2: Business simulation
+
+| # | Task | Auto | Studio |
+|---|---|---|---|
+| 2.1 | Customer spawning and movement | Arrival schedule by player count | 20 customers in a row, none stuck |
+| 2.2 | Queue and patience | Slots never double-booked; gaps close | Queue looks natural; impatient customers leave |
+| 2.3 | Register and payment | Totals correct; no double payment | Comfortable on a phone screen |
+| 2.4 | Shelves and restocking | Stock never negative; carry limits | Empty shelf is noticed and refilled |
+| 2.5 | Vehicles and fuel | Fuel stops at the requested amount | Two pumps used at once by two players |
+| 2.6 | Reputation and earnings | Each transaction rewarded once | Summary matches what happened |
+
+### Phase 3: Horror slice
+
+| # | Task | Auto | Studio |
+|---|---|---|---|
+| 3.1 | Categories and tells | Every tell maps to a rule; category never replicated | Each tell can be noticed, but is not blatant |
+| 3.2 | Handbook and verdicts | All verdict and category outcomes | A new player understands it unaided |
+| 3.3 | CCTV | One viewer state per player; released on leave or down | Switch, exit, and get interrupted while viewing |
+| 3.4 | Night Director | Thousands of simulated shifts, zero fairness violations | Tension rises, with quiet spells |
+| 3.5 | Five events | Each has warning, counterplay and cleanup | Trigger each one from the debug menu |
+| 3.6 | Hostile, downed, revive | Must warn before chase; all-down fails once | Escapable on mobile; solo second chance works |
+
+### MVP release check
+
+- Full 18-minute shifts with 1, 2 and 4 players.
+- A player disconnects while scanning, on CCTV, downed, and as the last one standing.
+- Five shifts in one server with no growing memory or leftover NPCs.
+- Phone and tablet: steady frame rate, no overlapping buttons.
+- Hostile client test: every remote sent bad data, spam and out-of-range targets.
+
+Phases 4-7 follow the brief. Each gets its own task table once the MVP has been playtested, because that feedback should shape them.
+
+## 7. How we work
+
+1. I write one phase on the branch and run the Auto tests.
+2. You get a built place file to open in Studio, or sync live with Rojo.
+3. You run the Studio column and tell me what broke or felt wrong.
+4. I fix it. The next phase starts only when you approve.
+
+**Map ownership:** I generate the greybox during Phase 1. Once you approve it, the map becomes *yours*: you edit it in Studio and save it to `assets/`, and the generator is never run over it again.
+
+### What is verified so far
+
+A small trial in the development environment generated a map model from code, built a Roblox place file, read it back correctly, and ran a unit test and format check. Versions: Rojo 7.8.1, Lune 0.11.2, StyLua 2.7.0, selene 0.33.0.
+
+**Known limits:** I cannot run Roblox Studio, so physics, animation, UI appearance, sound, performance and *feel* depend on your testing. The linter's Roblox rule set also needs a download that is blocked here, so I will use a hand-written one, which catches less.
+
+## 8. Decisions needed
+
+| # | Decision | Recommendation |
+|---|---|---|
+| 1 | One place, or separate lobby and shift places? | **One place, 4-player servers**, with the lobby as an area in the map. Simplest to build and test. The cost is no large social lobby or matchmaking; splitting later affects mainly GameService. |
+| 2 | Verdict system (Serve / Refuse / Report with a named rule)? | **Yes.** It is the core of the game, so change it now if it does not match your vision. |
+| 3 | Downed and revive rules in section 1? | **Yes.** |
+| 4 | Rojo live sync, or open built place files? | **Rojo**, if you are comfortable installing it. Built files work too. |
