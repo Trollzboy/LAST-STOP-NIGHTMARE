@@ -10,10 +10,10 @@ return table.freeze({
 		  Marks   also marks the nearest customer, unless the player is down or hiding
 	]]
 	CallOuts = {
-		{ Button = "Help!", Text = "I need help" },
-		{ Button = "Watch this one", Text = "Watch this customer", Marks = true },
-		{ Button = "On my way", Text = "On my way" },
-		{ Button = "Hide!", Text = "It is close. Hide!" },
+		{ Button = "Help!", Text = "I need help", Pose = "CallHelp" },
+		{ Button = "Watch this one", Text = "Watch this customer", Marks = true, Pose = "CallWatch" },
+		{ Button = "On my way", Text = "On my way", Pose = "CallComing" },
+		{ Button = "Hide!", Text = "It is close. Hide!", Pose = "CallHide" },
 	},
 	MarkRange = 22, -- how near a customer must be for "Watch this one"
 

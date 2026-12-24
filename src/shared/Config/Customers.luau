@@ -29,6 +29,7 @@ return table.freeze({
 			Pants = skin(54, 62, 84),
 			Height = 1.05,
 			Width = 1.0,
+			Build = 0.25,
 		},
 		Lines = {
 			Greeting = { "Long haul tonight.", "Just these.", "Still nine hours to go." },
@@ -51,6 +52,7 @@ return table.freeze({
 			Pants = skin(84, 74, 64),
 			Height = 0.97,
 			Width = 0.95,
+			Build = 0.4,
 		},
 		Lines = {
 			Greeting = { "Evening.", "You're new here.", "Couldn't sleep." },
@@ -73,6 +75,7 @@ return table.freeze({
 			Pants = skin(120, 110, 96),
 			Height = 1.0,
 			Width = 0.9,
+			Build = 0.5,
 		},
 		Lines = {
 			Greeting = {
@@ -101,6 +104,7 @@ return table.freeze({
 			Pants = skin(70, 66, 60),
 			Height = 0.96,
 			Width = 0.95,
+			Build = 0.35,
 		},
 		Story = {
 			"Evening. Walt not in tonight?",
@@ -130,6 +134,7 @@ return table.freeze({
 			Pants = skin(58, 60, 68),
 			Height = 1.0,
 			Width = 0.88,
+			Build = 0.45,
 		},
 		Story = {
 			"I am going to put these on the counter.",

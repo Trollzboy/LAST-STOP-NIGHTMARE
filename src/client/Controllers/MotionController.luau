@@ -1,0 +1,157 @@
+--[[
+	Makes bodies move well: customers and the Attendant (Motion/Walker) and players (Motion/Person).
+	Everything here is for looks and only on this device. If it stopped, everyone would still play the simple
+	animations the server and Roblox start, and the game would be the same.
+]]
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage.Shared
+local MotionConfig = require(Shared.Config.MotionConfig)
+local RuntimeTags = require(Shared.Config.RuntimeTags)
+local TeamConfig = require(Shared.Config.TeamConfig)
+local Motion = script.Parent.Parent.Motion
+local Person = require(Motion.Person)
+local Walker = require(Motion.Walker)
+
+local BESIDE_VIEW = 0.35 -- as a share of the distance. Further to the side than this nothing can be seen
+local ALWAYS = 14 -- studs. This close, a body is moved even when it is behind the camera, for its shadow
+
+local MotionController = {}
+
+local walkers: { [Model]: any } = {}
+local persons: { [Player]: any } = {}
+
+-- How much of our movement a body gets: all when near, none when far away or behind the camera.
+local function weightOf(root: BasePart?, eye: CFrame): number
+	if not root then
+		return 1 -- not found yet; it decides by itself
+	end
+	local gap = root.Position - eye.Position
+	local distance = gap.Magnitude
+	if distance < ALWAYS then
+		return 1
+	elseif gap:Dot(eye.LookVector) < BESIDE_VIEW * distance then
+		return 0
+	end
+	return math.clamp((MotionConfig.Far - distance) / (MotionConfig.Far - MotionConfig.Near), 0, 1)
+end
+
+local function rootOf(mover: any): BasePart?
+	return mover.body and mover.body.root
+end
+
+local function step(dt: number)
+	local camera = workspace.CurrentCamera
+	if not camera or dt <= 0 then
+		return
+	end
+	local eye = camera.CFrame
+	-- Whom players look at: each other, customers and the Attendant.
+	local heads: { BasePart } = {}
+	for _, mover in walkers do
+		if mover.body then
+			table.insert(heads, mover.body.head)
+		end
+	end
+	for player, mover in persons do
+		if mover.body and not player:GetAttribute("Hiding") then
+			table.insert(heads, mover.body.head)
+		end
+	end
+	for _, mover in walkers do
+		mover:update(dt, weightOf(rootOf(mover), eye))
+	end
+	for _, mover in persons do
+		mover:update(dt, weightOf(rootOf(mover), eye), heads)
+	end
+end
+
+--[[
+	Someone sends a quick message: they also show it. TeamConfig.CallOuts names the pose; one that points
+	at a customer points at the nearest one.
+]]
+function MotionController.callOut(player: Player, number: number)
+	local person = persons[player]
+	local callOut = TeamConfig.CallOuts[number]
+	if not person or not person.body or player:GetAttribute("Downed") then
+		return
+	end
+	local at = nil
+	if callOut.Marks then
+		local best = TeamConfig.MarkRange
+		for _, mover in walkers do
+			local head = mover.body and mover.body.head
+			local distance = head and (head.Position - person.body.root.Position).Magnitude or math.huge
+			if distance < best then
+				best, at = distance, head.Position
+			end
+		end
+	end
+	person:play(callOut.Pose, at)
+end
+
+function MotionController.start()
+	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant } do
+		local function add(model: Instance)
+			-- A car is a customer too, but it has no Style.
+			if model:IsA("Model") and model:GetAttribute("Style") and not walkers[model] then
+				walkers[model] = Walker.new(model)
+			end
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(model: Instance)
+			local walker = walkers[model :: Model]
+			if walker then
+				walkers[model :: Model] = nil
+				walker:destroy()
+			end
+		end)
+		for _, model in CollectionService:GetTagged(tag) do
+			add(model)
+		end
+	end
+
+	local function join(player: Player)
+		persons[player] = persons[player] or Person.new(player)
+	end
+	Players.PlayerAdded:Connect(join)
+	Players.PlayerRemoving:Connect(function(player)
+		if persons[player] then
+			persons[player]:destroy()
+			persons[player] = nil
+		end
+	end)
+	for _, player in Players:GetPlayers() do
+		join(player)
+	end
+
+	-- Our own hands move at once, before the server knows.
+	local localPlayer = Players.LocalPlayer
+	local function thingOf(prompt: ProximityPrompt): BasePart?
+		local part = prompt.Parent
+		return if part and part:IsA("BasePart") then part else nil
+	end
+	ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt, player)
+		local part = thingOf(prompt)
+		if part and (player == nil or player == localPlayer) then
+			persons[localPlayer]:begin(prompt:GetAttribute("Pose") or "FuelPump", part.Position)
+		end
+	end)
+	ProximityPromptService.PromptButtonHoldEnded:Connect(function()
+		persons[localPlayer]:finish()
+	end)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt)
+		local part = thingOf(prompt)
+		if part and prompt.HoldDuration == 0 then
+			persons[localPlayer]:play("Use", part.Position)
+		end
+	end)
+
+	RunService.PreSimulation:Connect(step)
+end
+
+return MotionController

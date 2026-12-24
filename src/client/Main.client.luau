@@ -28,6 +28,7 @@ for _, name in
 		"StockController",
 		"PumpController",
 		"CustomerController",
+		"MotionController",
 		"VehicleController",
 		"AutoDoorController",
 		"LightsController",

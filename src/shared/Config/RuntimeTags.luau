@@ -7,6 +7,11 @@ return table.freeze({
 		  Patience      0 to 1 while waiting for service, otherwise nil
 		  VisitId       a number clients use to say which customer they mean (walking customers only)
 		  MarkedBy      names of the players who marked them, or nil
+		These are for looks only, and walking customers and the Attendant have them:
+		  Style         whose clothes and movement: a name in MotionConfig.Styles
+		  Moving        true while its legs walk, otherwise nil
+		  Act, ActAt, ActSerial, Doing, DoingAt   what its hands do. See server/Acts
+		  Goods, GoodsAt   what it has picked. See client/Motion/Goods
 	]]
 	Customer = "Customer",
 	-- The Attendant's body.

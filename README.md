@@ -2,7 +2,7 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, and the light and fog redone. All of it waits for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, and [docs/STORY.md](docs/STORY.md) for the story (it gives everything away).
+**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, and new characters and movement. All of it waits for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, and [docs/STORY.md](docs/STORY.md) for the story (it gives everything away).
 
 **The detailed props are imported in Studio, not in this folder.** A place built from here shows the simple blocks until the two imports are saved here too: see [docs/PROPS.md](docs/PROPS.md).
 
@@ -23,6 +23,8 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | Length of a full night, countdown, respawn time | `src/shared/Config/ShiftConfig.luau` |
 | Products and prices | `src/shared/Config/Products.luau` |
 | Customers: patience, dialogue, looks, how common | `src/shared/Config/Customers.luau` |
+| How everybody walks, waits and uses their hands | `src/shared/Config/MotionConfig.luau` |
+| Clothes, hair and faces of customers | `src/shared/Config/OutfitConfig.luau` |
 | Night look: darkness, fog, colour by hour | `src/shared/Config/MoodConfig.luau` |
 | How places and events change that look | `src/shared/Config/LookConfig.luau` |
 | Mist, dust, light in the fog, the most particles | `src/shared/Config/EffectConfig.luau` |
@@ -61,6 +63,7 @@ lune run tests/story     # only the campaign: nights, pages, special customers, 
 lune run tests/props     # only the detailed props: finding the import, and covering the blocks exactly
 lune run tests/title     # only the loading screen, the title screen and the curtain
 lune run tests/ui        # only the interface: every screen on every device, windows, keys, prompts
+lune run tests/motion    # only how bodies move, what they wear and hold, and that it changes nothing else
 lune run tests/light     # only the light: can everything be seen, does nothing flash, what does it cost
 stylua --check src tests tools
 selene src

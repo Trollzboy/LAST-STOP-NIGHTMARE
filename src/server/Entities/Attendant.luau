@@ -15,6 +15,7 @@ local RuntimeTags = require(Shared.Config.RuntimeTags)
 local HunterBrain = require(Shared.Logic.HunterBrain)
 local SharedState = require(Shared.SharedState)
 local Server = script.Parent.Parent
+local Acts = require(Server.Acts)
 local Collisions = require(Server.Collisions)
 local Rig = require(Server.Customers.Rig)
 local HuntMap = require(script.Parent.HuntMap)
@@ -116,6 +117,12 @@ local function wear(prop: string, limb: BasePart, at: Vector3, scale: number)
 	part.Parent = limb.Parent
 end
 
+-- Some heads are a wide block with a smaller mesh in it. Then the place for a face tells how deep it is.
+local function headDepth(head: BasePart): number
+	local face = head:FindFirstChild("FaceFrontAttachment") :: Attachment?
+	return if face and face.Position.Z < -0.1 then -2 * face.Position.Z else head.Size.Z
+end
+
 -- Makes a body from the "Attendant" rig look like him: tall, no face, only eyes. The old uniform had a cap.
 function Attendant.dress(model: Model)
 	local head = model:FindFirstChild("Head")
@@ -131,7 +138,7 @@ function Attendant.dress(model: Model)
 	eyes.CanCollide = false
 	eyes.CanQuery = false
 	eyes.Massless = true
-	eyes.CFrame = head.CFrame * CFrame.new(0, 0.1, -0.6)
+	eyes.CFrame = head.CFrame * CFrame.new(0, 0.1, -headDepth(head) / 2)
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = head
 	weld.Part1 = eyes
@@ -146,6 +153,7 @@ end
 -- He may go home: the eyes go out, and he is only a man in an old uniform.
 function Attendant.free(model: Model)
 	Rig.paint(model, FREE_SKIN, LOOK.Shirt[1], LOOK.Pants)
+	model:SetAttribute("Style", "Freed")
 	local eyes = model:FindFirstChild("Eyes")
 	if eyes then
 		eyes:Destroy()
@@ -211,6 +219,7 @@ function Attendant:_stand(facing: Vector3?)
 	self._goal = nil
 	if self._walk.IsPlaying then
 		self._walk:Stop()
+		self._model:SetAttribute("Moving", nil)
 	end
 	local position = self._root.Position
 	self._humanoid:MoveTo(position)
@@ -239,6 +248,7 @@ function Attendant:_follow(speed: number, now: number): boolean
 			self._humanoid:MoveTo(position)
 		elseif now - self._doorSince >= UpgradeService.value("Doors") then
 			DoorService.open(door)
+			Acts.play(self._model, "Reach", door.Position)
 		end
 		self._goal, self._movedAt = nil, now
 		return false
@@ -260,6 +270,7 @@ function Attendant:_follow(speed: number, now: number): boolean
 	end
 	if not self._walk.IsPlaying then
 		self._walk:Play()
+		self._model:SetAttribute("Moving", true)
 	end
 	self._walk:AdjustSpeed(speed / 12)
 	return false
@@ -373,6 +384,7 @@ function Attendant.run(cleanup: any)
 		now = os.clock()
 		local caught = self._brain:update(now, self:_look())
 		if caught and CrewService.down(caught) then
+			Acts.play(model, "Catch", self._lastSeen)
 			Notify.cue("Caught")
 		end
 		if self._brain.state ~= state then

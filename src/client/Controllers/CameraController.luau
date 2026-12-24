@@ -31,6 +31,14 @@ local BLACK = Color3.new(0, 0, 0)
 local CameraController = {}
 
 local painted: { [BasePart]: { color: Color3, material: Enum.Material } } = {}
+local watching: { RBXScriptConnection } = {} -- for what these bodies put on or pick up meanwhile
+
+local function blacken(part: Instance)
+	if part:IsA("BasePart") and not painted[part] then
+		painted[part] = { color = part.Color, material = part.Material }
+		part.Color, part.Material = BLACK, Enum.Material.Neon -- black Neon reflects nothing
+	end
+end
 
 -- Makes these bodies solid black, and puts back any that no longer are.
 local function paint(models: { Model })
@@ -38,13 +46,15 @@ local function paint(models: { Model })
 		part.Color, part.Material = look.color, look.material
 	end
 	table.clear(painted)
+	for _, connection in watching do
+		connection:Disconnect()
+	end
+	table.clear(watching)
 	for _, model in models do
 		for _, part in model:GetDescendants() do
-			if part:IsA("BasePart") then
-				painted[part] = { color = part.Color, material = part.Material }
-				part.Color, part.Material = BLACK, Enum.Material.Neon -- black Neon reflects nothing
-			end
+			blacken(part)
 		end
+		table.insert(watching, model.DescendantAdded:Connect(blacken))
 	end
 end
 

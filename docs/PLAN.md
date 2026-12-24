@@ -464,3 +464,15 @@ The design system itself is in [UI.md](UI.md).
 | Saved progress is now version 3 | It holds the options. Everything earned before stays. An older place file leaves newer progress alone and does not save. |
 | Particles have one budget, and phones get half | The cost is known before anyone sees it on a real phone. |
 | Pictures for mist and light come with Roblox for now | Nothing to upload. Softer ones of my own are ready in `assets/effects`. |
+
+### Characters and movement (after the second lighting pass)
+
+| Choice | Reason |
+|---|---|
+| No uploaded animations: poses are worked out from numbers, on each player's device | Nothing to upload or get approved, steps fit every speed, and every kind of person can move differently. |
+| Looks only. The server says what someone does, and never reads it back | Speeds, controls and rules stay as they were, and there is nothing to cheat with. |
+| The old standard animations stay underneath | Far away, behind the camera, or if this ever fails, everybody still walks. |
+| Legs move only while the server says that a customer walks | "Nobody slides across the floor" is a rule players must be able to trust. |
+| Players keep the walk of their own avatar | They may have paid for it, and the controls feel the same. |
+| Clothes and faces are simple parts, built on each player's device when someone can see them | Original, no uploads, no traffic, and nothing to pay for customers nobody sees. |
+| Both kinds of joints work | Roblox replaces the joints of player bodies in February 2027. |

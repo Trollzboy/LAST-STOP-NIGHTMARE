@@ -17,6 +17,8 @@ local StockService = require(Services.StockService)
 local TELL_SECONDS = 8 -- how often something said is repeated, so nobody misses it
 local HABIT_SECONDS = 13
 local STORY_SECONDS = 4.5 -- for each thing a guest says at the counter
+local ITEM_HEIGHT = 2.6 -- studs above the floor marks, where a hand reaches
+local REACH_SECONDS = 0.35 -- from starting to reach until the hand is there
 
 local Shopper = {}
 
@@ -32,12 +34,14 @@ end
 local function browse(customer, list): { any }
 	local basket = {}
 	customer.visit:add(function()
+		customer:busy(nil)
 		if not customer.hasPaid then
 			local ids = {}
 			for _, product in basket do
 				table.insert(ids, product.Id)
 			end
 			StockService.putBack(ids)
+			customer:carry({})
 		end
 	end)
 	local habit = customer.habit
@@ -47,14 +51,22 @@ local function browse(customer, list): { any }
 		customer:travel(Routes.nearest(spot))
 		customer:walkTo(spot)
 		customer:face(display.Position)
-		task.wait(1 + math.random())
+		-- About chest height, right in front.
+		local item = Vector3.new(display.Position.X, spot.Y + ITEM_HEIGHT, spot.Z)
+		customer:busy("Browse", item)
+		task.wait(1 - REACH_SECONDS + math.random())
 		if habit and (i == 1 or habit.ExtraBrowseSeconds) then
 			customer:speak(habit.Lines[math.random(#habit.Lines)])
 			local extra = habit.ExtraBrowseSeconds
 			task.wait(if extra then extra[1] + math.random() * (extra[2] - extra[1]) else 1)
 		end
+		customer:busy(nil)
+		local isThere = StockService.count(product.Id) > 0
+		customer:act(if isThere then "Reach" else "Shrug", item)
+		task.wait(REACH_SECONDS)
 		if StockService.take(product.Id) then
 			table.insert(basket, product)
+			customer:carry(basket)
 		else
 			customer:say("SoldOut", { product = product.Name })
 			EconomyService.note("SoldOut", `Sold out of {product.Name}`)
@@ -104,6 +116,9 @@ local function buy(customer, basket): boolean
 	end
 	local method = if math.random() < customer.archetype.CardChance then "Card" else "Cash"
 	local checkout = RegisterService.present(customer, items, method)
+	local counter = RegisterService.counter(customer:position())
+	customer:act("Put", counter)
+	customer:carry(basket, counter)
 	local talk = mutter
 	if customer.tell == "KnowsName" then
 		talk = customer:chatter(AnomalyConfig.KnowingLines, TELL_SECONDS, RegisterService.staffName)
@@ -128,6 +143,7 @@ function Shopper.run(customer)
 	if #basket > 0 then
 		if buy(customer, basket) then
 			customer.hasPaid = true
+			customer:carry(basket)
 			customer:say("Thanks")
 		else
 			customer:say("WalkOut")
@@ -151,6 +167,7 @@ function Shopper.dismissed(customer, player: Player)
 		task.wait(2)
 	else
 		customer:say("Refused")
+		customer:act("Shrug")
 		task.wait(1)
 	end
 	customer:travel(Routes.randomSpawn())

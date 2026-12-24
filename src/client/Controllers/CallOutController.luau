@@ -1,6 +1,6 @@
 --[[
 	Quick messages for players who cannot type or talk, and the marks players put on customers.
-	A message shows as a notice and above the head of whoever sent it.
+	A message shows as a notice and above the head of whoever sent it, who also makes a gesture.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -11,6 +11,7 @@ local RuntimeTags = require(Shared.Config.RuntimeTags)
 local TeamConfig = require(Shared.Config.TeamConfig)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
+local MotionController = require(script.Parent.MotionController)
 local NoticeController = require(script.Parent.NoticeController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
@@ -33,6 +34,7 @@ local function onCalledOut(userId: number, number: number)
 			continue
 		end
 		NoticeController.show(`{shortName(player.DisplayName)}: {callOut.Text}`, "Call")
+		MotionController.callOut(player, number)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		-- Someone hiding is under the floor, and their own message needs no marker.
 		if root and player ~= Players.LocalPlayer and not player:GetAttribute("Hiding") then

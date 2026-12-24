@@ -20,10 +20,15 @@ Engine.__index = Engine
 
 local EVENTS = {
 	Instance = { "ChildAdded", "ChildRemoved", "DescendantAdded", "Destroying" },
-	RunService = { "RenderStepped" },
+	RunService = { "RenderStepped", "PreSimulation" },
 	UserInputService = { "JumpRequest", "InputBegan", "TouchTap" },
 	ProximityPrompt = { "Triggered", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded" },
-	ProximityPromptService = { "PromptShown" },
+	ProximityPromptService = {
+		"PromptShown",
+		"PromptTriggered",
+		"PromptButtonHoldBegan",
+		"PromptButtonHoldEnded",
+	},
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	Humanoid = { "Died" },
 	Players = { "PlayerAdded", "PlayerRemoving" },
@@ -48,6 +53,11 @@ local DEFAULTS = {
 	["UserInputService.KeyboardEnabled"] = true,
 	["Camera.FieldOfView"] = 70,
 	["Humanoid.AutoRotate"] = true,
+	["Humanoid.FloorMaterial"] = roblox.Enum.Material.Plastic,
+	["Motor6D.Transform"] = roblox.CFrame.identity,
+	["AnimationConstraint.Transform"] = roblox.CFrame.identity,
+	["Part.AssemblyLinearVelocity"] = roblox.Vector3.zero,
+	["MeshPart.AssemblyLinearVelocity"] = roblox.Vector3.zero,
 	["Part.LocalTransparencyModifier"] = 0,
 	["MeshPart.LocalTransparencyModifier"] = 0,
 	["ProximityPromptService.Enabled"] = true,
@@ -127,6 +137,8 @@ function Engine.new(placePath: string)
 		_serial = 0,
 		walls = nil, -- set to a list of parts to record customers walking through them
 		collisions = {},
+		frame = 0.1, -- seconds between two frames
+		draws = false, -- set to true to move the limbs of bodies as well, which takes time
 	}, Engine)
 	self:_buildInstanceApi()
 	self:_buildGlobals()
@@ -162,7 +174,6 @@ function Engine:_thread(fn, owner)
 	return thread
 end
 
-local FRAME = 0.1
 local STOPS_SHORT = 1.1 -- characters may stop this far from where they were sent
 local MOVE_TIMEOUT = 8 -- Humanoid:MoveTo gives up after this long
 
@@ -181,7 +192,7 @@ function Engine:_follow()
 	end
 end
 
--- Moves walking characters and fires RenderStepped.
+-- Moves walking characters and fires the events of a frame.
 function Engine:_frame()
 	for humanoid, order in self._walkers do
 		local model = humanoid.Parent
@@ -192,7 +203,7 @@ function Engine:_frame()
 		end
 		local from = root.CFrame.Position
 		local gap = roblox.Vector3.new(order.target.X - from.X, 0, order.target.Z - from.Z)
-		local reach = humanoid.WalkSpeed * FRAME
+		local reach = humanoid.WalkSpeed * self.frame
 		local remaining = gap.Magnitude - STOPS_SHORT
 		if remaining <= reach then
 			self._walkers[humanoid] = nil
@@ -220,9 +231,11 @@ function Engine:_frame()
 		end
 	end
 	self:_follow()
-	local renderStepped = self.game and self.signal(self.game:GetService("RunService"), "RenderStepped")
-	if renderStepped and next(renderStepped.connections) then
-		renderStepped:fire(nil, FRAME)
+	for _, name in { "RenderStepped", "PreSimulation" } do
+		local event = self.game and self.signal(self.game:GetService("RunService"), name)
+		if event and next(event.connections) and (name == "RenderStepped" or self.draws) then
+			event:fire(nil, self.frame)
+		end
 	end
 end
 
@@ -230,7 +243,7 @@ end
 function Engine:run(seconds: number)
 	local finish = self.time + seconds
 	while self.time < finish - 1e-9 do
-		self:_runUntil(math.min(finish, self.time + FRAME))
+		self:_runUntil(math.min(finish, self.time + self.frame))
 		self:_frame()
 	end
 	self:_runUntil(finish)
@@ -393,6 +406,37 @@ function Engine:_buildInstanceApi()
 		signal(service, (if added then "Added:" else "Removed:") .. tag):fire(nil, instance)
 	end
 
+	--[[
+		A part that hangs on another through a joint or a weld is where that puts it. It is worked out when
+		someone asks, so moving a body only moves its root.
+	]]
+	local HANGS = { Motor6D = true, AnimationConstraint = true, Weld = true, WeldConstraint = true }
+	local function hang(joint)
+		local data = dataOf[joint]
+		local first, second = data.values.Part0, data.values.Part1
+		if first and second then
+			if data.class == "WeldConstraint" then
+				data.offset = first.CFrame:Inverse() * second.CFrame
+			end
+			dataOf[second].hang = joint
+		end
+	end
+	local function placeOf(part)
+		local joint = dataOf[part].hang
+		local data = joint and dataOf[joint]
+		if not data or data.destroyed or not data.values.Part0 then
+			return nil
+		end
+		local from = data.values.Part0.CFrame
+		if data.class == "WeldConstraint" then
+			return from * data.offset
+		end
+		local turn = data.values.Transform
+		local at = from * joint.C0
+		return (if turn then at * turn else at) * joint.C1:Inverse()
+	end
+	self.hang, self.placeOf = hang, placeOf
+
 	local function setParent(instance, parent)
 		local data = dataOf[instance]
 		assert(not data.destroyed or parent == nil, "The Parent property is locked: instance was destroyed")
@@ -478,6 +522,12 @@ function Engine:_buildInstanceApi()
 		local data = dataOf[instance]
 		if key == "Parent" then
 			return data.parent
+		elseif key == "CFrame" and data.hang then
+			local place = placeOf(instance)
+			if place then
+				return place
+			end
+			data.hang = nil
 		elseif key == "ClassName" then
 			return data.class
 		elseif key == "Position" and isA(data.class, "BasePart") then
@@ -538,6 +588,13 @@ function Engine:_buildInstanceApi()
 		end
 		local before = data.values[key]
 		data.values[key] = value
+		if HANGS[data.class] and (key == "Part0" or key == "Part1") then
+			hang(instance)
+		elseif key == "CFrame" and data.hang then
+			local joint = data.hang
+			assert(joint.ClassName == "WeldConstraint", "This would move the whole body, not only this part")
+			dataOf[joint].offset = joint.Part0.CFrame:Inverse() * value
+		end
 		if before ~= value then
 			if data.signals["Property:" .. key] then
 				data.signals["Property:" .. key]:fire()
@@ -602,7 +659,15 @@ function Engine:_buildInstanceApi()
 				local target = dataOf[clone]
 				copies[node] = clone
 				for key, value in data.values do
-					clone[key] = value
+					if
+						not (HANGS[data.class] and (key == "Part0" or key == "Part1" or key == "Transform"))
+					then
+						if key == "CFrame" then
+							target.values.CFrame = node.CFrame
+						else
+							clone[key] = value
+						end
+					end
 				end
 				target.attributes = table.clone(data.attributes)
 				target.tags = table.clone(data.tags)
@@ -612,11 +677,17 @@ function Engine:_buildInstanceApi()
 				return clone
 			end
 			local root = copy(self)
-			for _, clone in copies do
-				for key, value in dataOf[clone].values do
-					if type(value) == "table" and copies[value] then
-						dataOf[clone].values[key] = copies[value]
+			for original, clone in copies do
+				local isJoint = HANGS[clone.ClassName]
+				for key, value in dataOf[original].values do
+					if type(value) == "table" and dataOf[value] then
+						-- A copy of a joint holds the copies of its parts.
+						dataOf[clone].values[key] = copies[value] or (if isJoint then nil else value)
 					end
+				end
+				if isJoint and clone.Part0 and clone.Part1 then
+					dataOf[clone].offset = dataOf[original].offset
+					dataOf[clone.Part1].hang = clone
 				end
 			end
 			return root
@@ -707,7 +778,7 @@ function Engine:_buildInstanceApi()
 			assert(pivot, "This stand-in can only pivot models with a PrimaryPart or HumanoidRootPart")
 			local change = cframe * pivot.CFrame:Inverse()
 			for _, part in self:GetDescendants() do
-				if part:IsA("BasePart") then
+				if part:IsA("BasePart") and not placeOf(part) then
 					part.CFrame = change * part.CFrame
 				end
 			end
@@ -736,12 +807,20 @@ function Engine:_buildInstanceApi()
 			return `rbxasset://textures/{key}.png`
 		end,
 	}
+	-- A client holds or lets go of a prompt: the server and that client hear it, with the player.
+	local function hold(prompt, event: string)
+		local player = engine.owner
+		signal(prompt, event):fire(nil, player)
+		signal(engine.game:GetService("ProximityPromptService"), event):fire(function(owner)
+			return owner == player
+		end, prompt, player)
+	end
 	Methods.ProximityPrompt = {
 		InputHoldBegin = function(self)
-			signal(self, "PromptButtonHoldBegan"):fire()
+			hold(self, "PromptButtonHoldBegan")
 		end,
 		InputHoldEnd = function(self)
-			signal(self, "PromptButtonHoldEnded"):fire()
+			hold(self, "PromptButtonHoldEnded")
 		end,
 	}
 	Methods.PVInstance = {
@@ -819,7 +898,21 @@ function Engine:_buildInstanceApi()
 	}
 	Methods.Model.ScaleTo = function(self, scale)
 		assert(type(scale) == "number" and scale > 0)
+		local ratio = scale / (dataOf[self].scale or 1)
 		dataOf[self].scale = scale
+		for _, item in self:GetDescendants() do
+			local data = dataOf[item]
+			if item:IsA("BasePart") then
+				item.Size *= ratio
+			elseif data.class == "WeldConstraint" and data.offset then
+				data.offset += data.offset.Position * (ratio - 1)
+			elseif HANGS[data.class] then
+				item.C0 += item.C0.Position * (ratio - 1)
+				item.C1 += item.C1.Position * (ratio - 1)
+			elseif data.class == "Humanoid" then
+				item.HipHeight *= ratio
+			end
+		end
 	end
 	Methods.BasePart = {
 		SetNetworkOwner = function(self, player)
@@ -920,7 +1013,7 @@ function Engine:_buildInstanceApi()
 		GetPlayers = function(self)
 			return self:GetChildren()
 		end,
-		-- A cut-down R15 body, with the parts and scripts our code touches.
+		-- A standard R15 body, with the scripts our code touches.
 		CreateHumanoidModelFromDescriptionAsync = function(_, description, rigType)
 			assert(
 				description.ClassName == "HumanoidDescription" and rigType == roblox.Enum.HumanoidRigType.R15
@@ -931,26 +1024,19 @@ function Engine:_buildInstanceApi()
 				error("HTTP 429")
 			end
 			local model = create("Model")
+			engine:_addBody(model, {
+				width = description.WidthScale,
+				height = description.HeightScale,
+				depth = description.DepthScale,
+				build = description.BodyTypeScale,
+			})
+			model.HumanoidRootPart.CFrame = roblox.CFrame.new(0, 3, 0)
 			local function add(class, name, parent)
 				local instance = create(class)
 				instance.Name = name
 				instance.Parent = parent
 				return instance
 			end
-			local root = add("Part", "HumanoidRootPart", model)
-			root.CFrame = roblox.CFrame.new(0, 3, 0)
-			model.PrimaryPart = root
-			for i, name in
-				{ "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftHand", "LeftUpperLeg", "LeftFoot" }
-			do
-				local limb = add("MeshPart", name, model)
-				limb.CFrame = roblox.CFrame.new(0, 5 - i * 0.6, 0)
-				limb.Size = if name == "Head"
-					then roblox.Vector3.new(1.2, 1.2, 1.2)
-					elseif name == "UpperTorso" then roblox.Vector3.new(2, 1.6, 1)
-					else limb.Size
-			end
-			add("Animator", "Animator", add("Humanoid", "Humanoid", model))
 			add("BodyColors", "Body Colors", model)
 			local animate = add("LocalScript", "Animate", model)
 			for name, id in { walk = "rbxassetid://1", idle = "rbxassetid://2" } do
@@ -1018,14 +1104,8 @@ function Engine:_buildInstanceApi()
 			local character = create("Model")
 			character.Name = self.Name
 			character.Archivable = false -- as in the real one, so it cannot be cloned as it is
-			local root = create("Part")
-			root.Name = "HumanoidRootPart"
-			root.Size = roblox.Vector3.new(2, 2, 1)
-			root.CFrame = spawnLocation.CFrame + roblox.Vector3.new(0, 3, 0)
-			root.Parent = character
-			local humanoid = create("Humanoid")
-			humanoid.HipHeight = 2
-			humanoid.Parent = character
+			engine:_addBody(character, {})
+			character.HumanoidRootPart.CFrame = spawnLocation.CFrame + roblox.Vector3.new(0, 3, 0)
 			character.Parent = engine.workspace
 			self.Character = character
 			signal(self, "CharacterAdded"):fire(nil, character)
@@ -1060,6 +1140,71 @@ function Engine:_buildInstanceApi()
 			signal(self, "Completed"):fire(nil, roblox.Enum.PlaybackState.Cancelled)
 		end,
 	}
+end
+
+--[[
+	The joints of the standard blocky R15 body: the part before it, where the joint is in that part and in its
+	own, and the size of its own. Left limbs mirror these.
+]]
+local BODY = {
+	{ "Root", "HumanoidRootPart", "LowerTorso", { 0, -1, 0 }, { 0, -0.2, 0 }, { 2, 0.4, 1 } },
+	{ "Waist", "LowerTorso", "UpperTorso", { 0, 0.2, 0 }, { 0, -0.8, 0 }, { 2, 1.6, 1 } },
+	{ "Neck", "UpperTorso", "Head", { 0, 0.8, 0 }, { 0, -0.5, 0 }, { 1.2, 1.2, 1.2 } },
+	{ "Shoulder", "UpperTorso", "UpperArm", { 1, 0.563, 0 }, { -0.5, 0.394, 0 }, { 1, 1.169, 1 } },
+	{ "Elbow", "UpperArm", "LowerArm", { 0, -0.334, 0 }, { 0, 0.259, 0 }, { 1, 1.052, 1 } },
+	{ "Wrist", "LowerArm", "Hand", { 0, -0.501, 0 }, { 0, 0.125, 0 }, { 1, 0.3, 1 } },
+	{ "Hip", "LowerTorso", "UpperLeg", { 0.5, -0.2, 0 }, { 0, 0.421, 0 }, { 1, 1.217, 1 } },
+	{ "Knee", "UpperLeg", "LowerLeg", { 0, -0.401, 0 }, { 0, 0.379, 0 }, { 1, 1.193, 1 } },
+	{ "Ankle", "LowerLeg", "Foot", { 0, -0.547, 0 }, { 0, 0.1, 0 }, { 1, 0.3, 1 } },
+}
+
+-- `look.build` (BodyTypeScale) is only roughly what Roblox does: narrower, with longer arms and legs.
+function Engine:_addBody(model, look)
+	local v = roblox.Vector3.new
+	local build = look.build or 0
+	local wide = v(
+		(look.width or 1) * (1 - 0.28 * build),
+		(look.height or 1) * (1 + 0.16 * build),
+		(look.depth or 1) * (1 - 0.28 * build)
+	)
+	local function part(name: string, size)
+		local limb = self.create(if name == "HumanoidRootPart" then "Part" else "MeshPart")
+		limb.Name = name
+		limb.Size = size
+		limb.Parent = model
+		return limb
+	end
+	local root = part("HumanoidRootPart", v(2, 2, 1) * wide)
+	model.PrimaryPart = root
+	local function join(name: string, before: string, own: string, side: number, row)
+		local limb = part(own, if name == "Neck" then v(1.2, 1.2, 1.2) else v(table.unpack(row[6])) * wide)
+		local joint = self.create(self.jointClass or "Motor6D")
+		joint.Name = name
+		local mirror = v(side, 1, 1)
+		joint.C0 = roblox.CFrame.new(v(table.unpack(row[4])) * wide * mirror)
+		joint.C1 = roblox.CFrame.new(
+			v(table.unpack(row[5])) * (if name == "Neck" then v(1, 1, 1) else wide) * mirror
+		)
+		joint.Part0 = model:FindFirstChild(before)
+		joint.Part1 = limb
+		joint.Parent = limb
+	end
+	for _, row in BODY do
+		local name, before, own = row[1], row[2], row[3]
+		if row[4][1] == 0 and not before:find("Arm") and not before:find("Leg") then
+			join(name, before, own, 1, row)
+		else
+			for side, word in { [-1] = "Left", [1] = "Right" } do
+				local from = if before:find("Torso") then before else word .. before
+				join(word .. name, from, word .. own, side, row)
+			end
+		end
+	end
+	local humanoid = self.create("Humanoid")
+	humanoid.HipHeight = 2 * wide.Y
+	humanoid.Parent = model
+	local animator = self.create("Animator")
+	animator.Parent = humanoid
 end
 
 -- Where along the ray (0 to 1) it enters a part, or nil. Rays that start inside a part miss it, as in Roblox.

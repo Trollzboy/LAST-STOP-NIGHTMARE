@@ -13,6 +13,7 @@ local Checkout = require(Shared.Logic.Checkout)
 local QueueLine = require(Shared.Logic.QueueLine)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
+local Acts = require(script.Parent.Parent.Acts)
 local Notify = require(script.Parent.Parent.Notify)
 local Requests = require(script.Parent.Parent.Requests)
 local AnomalyService = require(script.Parent.AnomalyService)
@@ -23,6 +24,7 @@ local ShiftService = require(script.Parent.ShiftService)
 
 local SHIFT_ONLY = { Shift = true }
 local PROMPT_RANGE = 8
+local COUNTER_EDGE = 0.35 -- studs from the register to where things are put down
 local WORKING_RANGE = 13 -- further than this and you have left the register
 local CHECK_SECONDS = 0.3
 local TAKEOVER_SECONDS = 12 -- someone who has not touched the register for this long can be relieved
@@ -100,6 +102,10 @@ local function onScan(player: Player, index: number)
 	if player == operator and sale and PowerService.isOn() and sale.checkout:scan(index) then
 		sale.lastActionAt = os.clock()
 		operatedAt = os.clock()
+		Acts.play(player, "Key", registerPart.Position)
+		if sale.checkout.phase == "Payment" then
+			sale.customer:act("Pay", registerPart.Position)
+		end
 		sendView()
 	end
 end
@@ -114,6 +120,7 @@ local function onPay(player: Player, option: number)
 	end
 	sale.lastActionAt = os.clock()
 	operatedAt = os.clock()
+	Acts.play(player, "Key", registerPart.Position)
 	if result == "Paid" then
 		AnomalyService.decide(sale.customer, "Serve", nil, sale.checkout.total, player)
 	else
@@ -156,6 +163,13 @@ end
 -- Where the register is, for customers to look at.
 function RegisterService.position(): Vector3
 	return registerPart.Position
+end
+
+-- The edge of the counter nearest to someone, at the height of its top.
+function RegisterService.counter(from: Vector3): Vector3
+	local middle, size = registerPart.Position, registerPart.Size
+	local way = Vector3.new(from.X - middle.X, 0, from.Z - middle.Z)
+	return middle + way.Unit * (size.X / 2 + COUNTER_EDGE) - Vector3.new(0, size.Y / 2, 0)
 end
 
 -- Where this customer should stand, and their position in the queue.

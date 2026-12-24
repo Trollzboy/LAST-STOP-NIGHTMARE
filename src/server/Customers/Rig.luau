@@ -25,6 +25,7 @@ local function build(look): Model
 	description.HeightScale = look.Height
 	description.WidthScale = look.Width
 	description.DepthScale = look.Width
+	description.BodyTypeScale = look.Build or 0 -- from a block (0) to the proportions of a person (1)
 	return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 end
 
@@ -110,6 +111,7 @@ function Rig.create(name: string): Model
 	local look = looks[name]
 	local model = templates[name]:Clone()
 	model.Name = "Customer"
+	model:SetAttribute("Style", name)
 	Rig.paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
 	return model
 end

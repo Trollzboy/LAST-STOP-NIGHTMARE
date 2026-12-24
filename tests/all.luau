@@ -10,6 +10,7 @@ for _, file in
 		"tests/game",
 		"tests/horror",
 		"tests/light",
+		"tests/motion",
 		"tests/team",
 		"tests/progress",
 		"tests/props",

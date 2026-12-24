@@ -1,0 +1,200 @@
+--[[
+	Moves the body of a customer or of the Attendant. What it does comes from attributes the server sets
+	(see RuntimeTags); how it does it is in MotionConfig.
+
+	One rule of the game is about legs: "Customers walk. Nobody slides across the floor." So the legs move only
+	while the server says so. A body that is carried along without that never takes a step.
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local MotionConfig = require(Shared.Config.MotionConfig)
+local Figure = require(Shared.Logic.Figure)
+local Body = require(script.Parent.Body)
+local Goods = require(script.Parent.Goods)
+local Wardrobe = require(script.Parent.Wardrobe)
+
+local LOOK_AGAIN = 0.3 -- seconds between choosing whom to look at
+local CHECK_BODY = 1
+
+local Walker = {}
+Walker.__index = Walker
+
+function Walker.new(model: Model): any
+	local self = setmetatable({
+		model = model,
+		body = nil :: any,
+		figure = nil :: any,
+		_goods = Goods.new(model),
+		_clothes = Wardrobe.new(model),
+		_checkAt = 0,
+		_lookAt = 0,
+		_target = nil :: BasePart?,
+		_wasSeen = false,
+		_isDressed = false, -- not before someone can see it: most customers come from far away
+		_stoppedAt = -math.huge,
+		_slid = 0,
+		_slides = false,
+		_last = nil :: Vector3?,
+		_connections = {} :: { RBXScriptConnection },
+	}, Walker)
+	local function on(attribute: string, react: () -> ())
+		table.insert(self._connections, model:GetAttributeChangedSignal(attribute):Connect(react))
+	end
+	on("Moving", function()
+		if not model:GetAttribute("Moving") then
+			self._stoppedAt = os.clock()
+		end
+	end)
+	on("SpeechSerial", function()
+		local text = model:GetAttribute("Speech")
+		if self.figure and text ~= "..." then
+			self.figure:talk()
+		end
+		self._clothes:talk(text)
+	end)
+	on("ActSerial", function()
+		if self.figure then
+			self.figure.layers:play(model:GetAttribute("Act"), model:GetAttribute("ActAt"))
+		end
+	end)
+	on("Style", function()
+		if self.figure then
+			self.figure:setStyle(self:_style())
+		end
+		if self._isDressed then
+			self._clothes:dress()
+		end
+	end)
+	return self
+end
+
+function Walker:_style(): any
+	local styles = MotionConfig.Styles
+	return styles[self.model:GetAttribute("Style")] or styles.Base
+end
+
+function Walker:_findBody(now: number)
+	if now < self._checkAt then
+		return
+	end
+	self._checkAt = now + CHECK_BODY
+	if self.body and not self.body:isOld() then
+		return
+	end
+	self.body = Body.find(self.model)
+	if self.body then
+		local seed = self.model:GetAttribute("VisitId") or 1
+		self.figure = Figure.new(self.body.skeleton, self:_style(), MotionConfig, seed * 7919)
+	end
+end
+
+local function headOf(player: Player): BasePart?
+	if player:GetAttribute("Hiding") then
+		return nil
+	end
+	return player.Character and player.Character:FindFirstChild("Head") :: BasePart?
+end
+
+-- Whom it looks at: who serves it, or who is close.
+function Walker:_chooseTarget(isWaiting: boolean)
+	local style = self.figure.style
+	local best, target = style.LookRange, nil
+	for _, player in Players:GetPlayers() do
+		local head = headOf(player)
+		if head then
+			local distance = (head.Position - self.body.root.Position).Magnitude
+			if isWaiting and player:GetAttribute("Job") == "Register" then
+				distance *= 0.3
+			end
+			if distance < best then
+				best, target = distance, head
+			end
+		end
+	end
+	self._target = target
+end
+
+-- Whether its legs may move now. See the rule at the top.
+function Walker:_mode(now: number): string
+	local position = self.body.root.Position
+	local moved = if self._last then (position - self._last) * Vector3.new(1, 0, 1) else Vector3.zero
+	self._last = position
+	if self.model:GetAttribute("Moving") then
+		self._slid, self._slides = 0, false
+		return "Step"
+	end
+	if now - self._stoppedAt < MotionConfig.StopSeconds then
+		return "Step" -- the last bit of its way is still arriving here
+	end
+	if moved.Magnitude < 4 then -- not put somewhere else
+		self._slid += moved.Magnitude
+	end
+	if self._slid > MotionConfig.SlideStuds then
+		self._slides = true
+	end
+	return if self._slides then "Slide" else "Stand"
+end
+
+-- `weight` is how much of this is shown: 0 when it is far away or out of sight.
+function Walker:update(dt: number, weight: number)
+	local now = os.clock()
+	self:_findBody(now)
+	local body, figure = self.body, self.figure
+	if not body then
+		return
+	end
+	local mode = self:_mode(now)
+	if weight <= 0 then
+		self._wasSeen = false
+		return
+	end
+	if not self._wasSeen then
+		self._wasSeen = true
+		figure:reset()
+	end
+	if not self._isDressed then
+		self._isDressed = true
+		self._clothes:dress()
+	end
+	local model = self.model
+	local patience = model:GetAttribute("Patience")
+	local doing, at = model:GetAttribute("Doing"), model:GetAttribute("DoingAt")
+	if self._doing and self._doing ~= doing then
+		figure.layers:release(self._doing)
+	end
+	self._doing = doing
+	if doing then
+		figure.layers:hold(doing, at)
+	end
+	local hasGoods = self._goods:isInHand()
+	figure.layers:set("Cradle", hasGoods)
+	if now >= self._lookAt then
+		self._lookAt = now + LOOK_AGAIN
+		self:_chooseTarget(patience ~= nil)
+	end
+	local target = self._target
+	local look = if at then at elseif target and target.Parent then target.Position else nil
+	body:write(
+		figure:walk(body.root.CFrame, {
+			mode = mode,
+			look = look,
+			mustLook = at ~= nil or patience ~= nil,
+			patience = patience,
+			isBusy = doing ~= nil or hasGoods,
+		}, dt),
+		weight
+	)
+	self._clothes:update(now)
+end
+
+function Walker:destroy()
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	self._goods:destroy()
+	self._clothes:destroy()
+end
+
+return Walker

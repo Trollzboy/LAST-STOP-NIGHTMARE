@@ -83,9 +83,17 @@ case("nothing on a customer's body says what they are", function()
 	local function describe(model): string
 		local facts = {}
 		for name in engine._data[model].attributes do
-			table.insert(facts, name)
+			-- What its hands do now and then is the same for all of them. See tests/motion for "Moving".
+			if name:sub(1, 3) ~= "Act" and name:sub(1, 5) ~= "Doing" and name ~= "Moving" then
+				table.insert(facts, name)
+			end
 		end
 		for _, instance in model:GetDescendants() do
+			-- Each device draws clothes and shopping by itself. The server knows nothing about them.
+			local where = instance:GetFullName()
+			if where:find("%.Outfit") or where:find("%.Goods") then
+				continue
+			end
 			table.insert(facts, instance.ClassName .. " " .. instance.Name)
 			for name in engine._data[instance].attributes do
 				table.insert(facts, `{instance.Name}.{name}`)

@@ -11,7 +11,6 @@ local Check = require("./check")
 local Engine = require("./engine")
 local Play = require("./play")
 local PropFit = require("./load")("src/shared/Logic/PropFit")
-local EntityConfig = require("./load")("src/shared/Config/EntityConfig")
 local Manifest = require("./load")("src/shared/Config/PropManifest")
 local PageConfig = require("./load")("src/shared/Config/PageConfig")
 local Products = require("./load")("src/shared/Config/Products")
@@ -618,7 +617,6 @@ case("pages: each kind has its own paper, flat on its spot", function()
 end)
 
 case("the Attendant: a cap and a name tag that fit and move with him", function()
-	local SCALE = EntityConfig.Attendant.Scale
 	local engine, players = Play.boot({ "Ann" }, nil, 3, import)
 	Play.place(players[1], -30, -18)
 	Play.command(engine, players[1], "Event:Attendant")
@@ -634,11 +632,11 @@ case("the Attendant: a cap and a name tag that fit and move with him", function(
 		local mesh = meshesIn(part)[1]
 		assert(mesh, `{name} is not drawn`)
 
-		-- Where it sits on him, as a share of the limb: the whole body is made larger afterwards.
+		-- Where it sits on him, as a share of the limb.
 		local half = body[limb].Size / 2
 		local at = body[limb].CFrame:PointToObjectSpace(part.Position)
 		local low, high = reachIn(part, mesh)
-		low, high = (at + low / SCALE) / half, (at + high / SCALE) / half
+		low, high = (at + low) / half, (at + high) / half
 		if name == "AttendantCap" then
 			assert(low.Y > 0.1 and low.Y < 0.5, `the cap starts at {low.Y} of his head`)
 			assert(high.Y > 1.1, "his head comes through the cap")

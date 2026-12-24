@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Cleanup = require(Shared.Cleanup)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
+local Acts = require(script.Parent.Parent.Acts)
 local Collisions = require(script.Parent.Parent.Collisions)
 local Rig = require(script.Parent.Rig)
 local Routes = require(script.Parent.Routes)
@@ -135,8 +136,11 @@ function Customer:walkTo(target: Vector3, keepWalking: boolean?)
 	local progressAt, orderedAt = os.clock(), os.clock()
 	humanoid.AutoRotate = true
 	humanoid:MoveTo(target)
-	if not self._walk.IsPlaying and self.tell ~= "NoSteps" then
-		self._walk:Play()
+	if self.tell ~= "NoSteps" then
+		if not self._walk.IsPlaying then
+			self._walk:Play()
+		end
+		self.model:SetAttribute("Moving", true)
 	end
 	while true do
 		task.wait(STEP_SECONDS)
@@ -165,6 +169,7 @@ end
 function Customer:halt()
 	self._humanoid:MoveTo(self._root.Position)
 	self._walk:Stop()
+	self.model:SetAttribute("Moving", nil)
 end
 
 -- Follows the waypoints to one of them.
@@ -173,6 +178,10 @@ function Customer:travel(waypointId: string)
 		self:walkTo(position, true)
 	end
 	self:halt()
+end
+
+function Customer:position(): Vector3
+	return self._root.Position
 end
 
 function Customer:face(target: Vector3)
@@ -189,6 +198,32 @@ end
 function Customer:standAt(position: Vector3, facing: Vector3)
 	self.model:PivotTo(CFrame.new(position.X, self._root.Position.Y, position.Z))
 	self:face(facing)
+end
+
+---------------------------------------------------------------- hands
+
+-- Does something once with its hands, to a thing if `at` says where. See MotionConfig.Poses.
+function Customer:act(pose: string, at: Vector3?)
+	Acts.play(self.model, pose, at)
+end
+
+-- Keeps doing something, until called without a pose.
+function Customer:busy(pose: string?, at: Vector3?)
+	if pose then
+		Acts.start(self.model, pose, at)
+	else
+		Acts.stop(self.model)
+	end
+end
+
+-- Shows these products in its arm, or on the counter at `place`.
+function Customer:carry(products: { any }, place: Vector3?)
+	local ids = {}
+	for i, product in products do
+		ids[i] = product.Id
+	end
+	self.model:SetAttribute("GoodsAt", place)
+	self.model:SetAttribute("Goods", if #ids > 0 then table.concat(ids, ",") else nil)
 end
 
 ---------------------------------------------------------------- waiting

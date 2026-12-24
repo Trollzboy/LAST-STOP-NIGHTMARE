@@ -8,17 +8,27 @@
 	Services call register(kind, ...) first, then attach() or update().
 ]]
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
 local SharedState = require(Shared.SharedState)
+local Acts = require(script.Parent.Parent.Acts)
 local Requests = require(script.Parent.Parent.Requests)
 
 local DEFAULT_RANGE = 9
 -- Players keep moving while the request travels, so allow a little more than the prompt's range.
 local RANGE_SLACK = 5
 local NO_ARGS = table.freeze({ n = 0 })
+-- What someone looks like while they hold the button: poses in MotionConfig. Anything else is one hand.
+local HOLDS = table.freeze({
+	Generator = "Generator",
+	Revive = "Revive",
+	Shelf = "Shelf",
+	SupplyCrate = "SupplyCrate",
+})
+local OTHER_HOLD = "FuelPump"
 
 type Handler = { states: { [string]: boolean }, action: (Player, BasePart) -> () }
 type Options = {
@@ -36,7 +46,13 @@ type Changes = { ActionText: string?, ObjectText: string?, Enabled: boolean? }
 local InteractionService = {}
 
 local handlers: { [string]: Handler } = {}
-type Entry = { prompt: ProximityPrompt, handler: Handler, enabled: boolean, destroying: RBXScriptConnection? }
+type Entry = {
+	prompt: ProximityPrompt,
+	handler: Handler,
+	enabled: boolean,
+	holders: { [Player]: boolean }, -- who holds the button now
+	destroying: RBXScriptConnection?,
+}
 local entries: { [BasePart]: Entry } = {}
 
 function InteractionService.register(kind: string, handler: Handler)
@@ -47,6 +63,19 @@ end
 local function refresh(part: BasePart)
 	local entry = entries[part]
 	entry.prompt.Enabled = entry.enabled and entry.handler.states[SharedState.get("State")] == true
+end
+
+local function letGo(entry: Entry, player: Player)
+	if entry.holders[player] then
+		entry.holders[player] = nil
+		Acts.stop(player)
+	end
+end
+
+local function letAllGo(entry: Entry)
+	for player in table.clone(entry.holders) do
+		letGo(entry, player)
+	end
 end
 
 function InteractionService.attach(part: BasePart, options: Options)
@@ -66,12 +95,29 @@ function InteractionService.attach(part: BasePart, options: Options)
 		prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 		prompt.UIOffset = Vector2.new(0, 80)
 	end
-	local entry: Entry =
-		{ prompt = prompt, handler = handler, enabled = options.Enabled ~= false, destroying = nil }
+	local pose = HOLDS[options.Kind] or OTHER_HOLD
+	prompt:SetAttribute("Pose", pose)
+	local entry: Entry = {
+		prompt = prompt,
+		handler = handler,
+		enabled = options.Enabled ~= false,
+		holders = {},
+		destroying = nil,
+	}
 	entries[part] = entry
 	refresh(part)
 
 	local rule = { states = handler.states, needsAlive = true, maxDistance = range + RANGE_SLACK }
+	-- Only so that others see it. Whether it counts is decided when the button has been held long enough.
+	prompt.PromptButtonHoldBegan:Connect(function(player)
+		if entry.enabled and Requests.isAble(player) then
+			entry.holders[player] = true
+			Acts.start(player, pose, part.Position)
+		end
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(player)
+		letGo(entry, player)
+	end)
 	prompt.Triggered:Connect(function(player)
 		-- A prompt that was just switched off can still be triggered by a slow or hostile client.
 		if
@@ -79,6 +125,10 @@ function InteractionService.attach(part: BasePart, options: Options)
 			and entry.enabled
 			and Requests.allow(player, "Interact", NO_ARGS, rule, part)
 		then
+			letGo(entry, player)
+			if prompt.HoldDuration == 0 then
+				Acts.play(player, "Use", part.Position)
+			end
 			handler.action(player, part)
 		end
 	end)
@@ -86,6 +136,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 	-- Prompts on characters go when the character does.
 	entry.destroying = part.Destroying:Once(function()
 		entries[part] = nil
+		letAllGo(entry)
 	end)
 end
 
@@ -94,6 +145,7 @@ function InteractionService.detach(part: BasePart)
 	local entry = entries[part]
 	if entry then
 		entries[part] = nil
+		letAllGo(entry)
 		entry.destroying:Disconnect()
 		entry.prompt:Destroy()
 	end
@@ -134,6 +186,11 @@ function InteractionService.start()
 	SharedState.changed("State"):Connect(function()
 		for part in entries do
 			refresh(part)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		for _, entry in entries do
+			letGo(entry, player)
 		end
 	end)
 end
