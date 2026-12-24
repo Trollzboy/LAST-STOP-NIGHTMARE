@@ -12,6 +12,7 @@ local Presence = require(script.Parent.Parent.Presence)
 local Requests = require(script.Parent.Parent.Requests)
 local DoorService = require(script.Parent.DoorService)
 local InteractionService = require(script.Parent.InteractionService)
+local NightService = require(script.Parent.NightService)
 local ProgressService = require(script.Parent.ProgressService)
 local ShiftService = require(script.Parent.ShiftService)
 local SpawnService = require(script.Parent.SpawnService)
@@ -32,15 +33,20 @@ local function publishReady(player: Player)
 end
 
 local function onShiftFinished(summary)
+	summary.night, summary.worth = NightService.number(), NightService.worth()
 	ProgressService.settle(summary)
+	if summary.outcome == "Survived" then
+		NightService.moveOn(summary.night)
+	end
 	Net.remote(Net.Names.ShiftResults):FireAllClients(summary)
-	flow:finishShift(serverNow())
+	flow:finishShift(serverNow(), if summary.finale then ShiftConfig.EndingSeconds else nil)
 end
 
 local function onStateChanged(state: GameFlow.State, previous: GameFlow.State)
 	if state == "Shift" then
 		DoorService.closeAll()
-		ShiftService.begin(Players:GetPlayers(), serverNow(), onShiftFinished)
+		local length = NightService.current().Minutes * 60
+		ShiftService.begin(Players:GetPlayers(), serverNow(), length, onShiftFinished)
 		SpawnService.setArea("Station")
 	elseif state == "Lobby" then
 		if previous == "Shift" then
@@ -101,6 +107,12 @@ end
 
 function GameService.start()
 	flow = GameFlow.new(ShiftConfig, onStateChanged)
+	NightService.onChosen(function()
+		flow:clearReady()
+		for _, player in Players:GetPlayers() do
+			publishReady(player)
+		end
+	end)
 
 	Requests.listen(Net.Names.SetReady, { args = { "boolean" }, states = READY_STATES }, setReady)
 	InteractionService.register("TimeClock", {

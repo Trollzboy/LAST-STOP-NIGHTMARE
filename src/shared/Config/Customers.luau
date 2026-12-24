@@ -6,6 +6,10 @@
 	Weight     how common, compared with others using the same Behaviour
 	Patience   seconds of waiting before walking out
 	Lines      one is picked at random. {product} is replaced where noted.
+
+	Guests come only when NightConfig says so, never by chance. They also have
+	Case       what they are: { category = "Normal" } or { category = "Anomalous" }, which then breaks no rule
+	Story      what they say at the counter, in order, before they put anything on it
 ]]
 local function skin(r, g, b)
 	return Color3.fromRGB(r, g, b)
@@ -80,6 +84,64 @@ return table.freeze({
 			Thanks = { "Thank you so much.", "Great. Back to it." },
 			WalkOut = { "We have to get going.", "Is anyone even here?" },
 			Refused = { "Excuse me? What did I do wrong?", "Okay, wow. We're leaving." },
+		},
+	},
+	-- Night 4. An ordinary old man who has not noticed how much time has passed.
+	Earl = {
+		Behaviour = "Shopper",
+		Weight = 0,
+		Patience = 150,
+		WalkSpeed = 7,
+		Items = { 2, 3 },
+		CardChance = 0,
+		Case = { category = "Normal" },
+		Look = {
+			Skin = { skin(226, 190, 164) },
+			Shirt = { skin(112, 96, 70) },
+			Pants = skin(70, 66, 60),
+			Height = 0.96,
+			Width = 0.95,
+		},
+		Story = {
+			"Evening. Walt not in tonight?",
+			"They are closing the highway, did you hear?",
+			"I asked him, Walt, who will stop here then?",
+			"The lost ones, Earl, he said. The lost ones will.",
+		},
+		Lines = {
+			SoldOut = { "No {product}? Walt always has {product}." },
+			Thanks = { "Tell Walt that Earl came by." },
+			WalkOut = { "I will come back when Walt is in." },
+			Refused = { "Walt will hear about this." },
+		},
+	},
+	-- Night 6. Breaks no rule, and asks not to be served. Refusing is right.
+	Stranger = {
+		Behaviour = "Shopper",
+		Weight = 0,
+		Patience = 150,
+		WalkSpeed = 8,
+		Items = { 1, 2 },
+		CardChance = 0,
+		Case = { category = "Anomalous" },
+		Look = {
+			Skin = { skin(206, 186, 172) },
+			Shirt = { skin(86, 92, 104) },
+			Pants = skin(58, 60, 68),
+			Height = 1.0,
+			Width = 0.88,
+		},
+		Story = {
+			"I am going to put these on the counter.",
+			"Please do not sell them to me.",
+			"If you do, I can drive on to the town.",
+			"Please.",
+		},
+		Lines = {
+			SoldOut = { "Good. That is good." },
+			Thanks = { "Oh. Oh no." },
+			WalkOut = { "Good. Nobody came." },
+			Refused = { "Thank you." },
 		},
 	},
 	Motorist = {

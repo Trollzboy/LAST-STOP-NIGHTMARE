@@ -5,7 +5,8 @@ local AchievementConfig = require("../Config/AchievementConfig")
 local Progress = {}
 
 export type Night = {
-	share: number, -- how much of a whole night this player was there, 0 to 1
+	share: number, -- how much of the night this player was there, 0 to 1
+	worth: number, -- the length of the night, compared with a full one
 	survived: boolean,
 	grade: string,
 	coins: number,
@@ -52,7 +53,7 @@ function Progress.nightXp(night: Night): number
 		+ (if night.survived then config.Survived else 0)
 		+ night.goalsDone * config.PerGoal
 		+ night.stopped * config.PerStopped
-	return math.floor(math.clamp(night.share, 0, 1) * whole + 0.5)
+	return math.floor(math.clamp(night.share, 0, 1) * night.worth * whole + 0.5)
 end
 
 local function add(profile, stat: string, amount: number)

@@ -4,7 +4,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local AnomalyConfig = require(Shared.Config.AnomalyConfig)
+local NightConfig = require(Shared.Config.NightConfig)
 local Net = require(Shared.Net)
+local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
@@ -37,8 +39,9 @@ function ReportController.start()
 		gui.Enabled = false
 		submit:FireServer(number)
 	end
+	local buttons = {}
 	for i, rule in AnomalyConfig.Rules do
-		Create.button({
+		buttons[i] = Create.button({
 			Name = `Rule{i}`,
 			LayoutOrder = i,
 			Text = `{i}. {rule.Title}`,
@@ -47,10 +50,10 @@ function ReportController.start()
 			TextColor3 = Theme.OnAccent,
 			Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
 			Parent = panel,
-		}).Activated
-			:Connect(function()
-				choose(i)
-			end)
+		})
+		buttons[i].Activated:Connect(function()
+			choose(i)
+		end)
 	end
 	Create.button({
 		Name = "Cancel",
@@ -65,6 +68,9 @@ function ReportController.start()
 		end)
 
 	Net.remote(Net.Names.ReportView).OnClientEvent:Connect(function(isOpen: boolean)
+		for i, button in buttons do
+			button.Visible = i <= NightConfig[SharedState.get("Night")].Rules
+		end
 		gui.Enabled = isOpen
 	end)
 	Responsive.track(scale)

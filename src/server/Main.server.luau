@@ -14,6 +14,7 @@ require(script.Parent.Presence).start()
 require(Services.SpawnService).start()
 require(Services.DoorService).start()
 require(Services.DataService).start()
+require(Services.NightService).start() -- before the services that ask what tonight is like
 require(Services.UpgradeService).start() -- before the services that use its numbers
 require(Services.ProgressService).start()
 require(Services.TeamService).start()
@@ -29,8 +30,10 @@ require(Services.ReportService).start()
 require(Services.CCTVService).start()
 -- After the services its customers use, so that at the end of a shift customers go first.
 require(Services.CustomerService).start()
+require(Services.PageService).start()
 require(Services.CallOutService).start()
 require(Services.NightDirectorService).start()
+require(Services.FinaleService).start()
 require(Services.DebugService).start()
 require(Services.GameService).start()
 require(Services.InteractionService).start() -- after every register() call

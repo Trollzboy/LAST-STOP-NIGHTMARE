@@ -54,6 +54,14 @@ function ShiftSession:removeWorker(key: any, now: number)
 	end
 end
 
+-- Moves the clock forward, as if this much time had been worked.
+function ShiftSession:skip(seconds: number)
+	self.startedAt -= seconds
+	for _, worker in self._workers do
+		worker.joinedAt = worker.joinedAt and worker.joinedAt - seconds
+	end
+end
+
 function ShiftSession:isTimeUp(now: number): boolean
 	return Clock.isOver(now - self.startedAt, self.length)
 end

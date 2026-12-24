@@ -1,11 +1,16 @@
--- The Employee Handbook: always one button away, and also a book on the counter.
+--[[
+	The Employee Handbook: always one button away, and also a book on the counter.
+	It has only the rules and advice for the chosen night.
+]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local AnomalyConfig = require(Shared.Config.AnomalyConfig)
 local HandbookText = require(Shared.Config.HandbookText)
+local NightConfig = require(Shared.Config.NightConfig)
 local Net = require(Shared.Net)
+local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
@@ -14,6 +19,13 @@ local Theme = require(UI.Theme)
 local HandbookController = {}
 
 local function writePages(parent: Instance)
+	for _, child in parent:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	local number = SharedState.get("Night")
+	local rules = NightConfig[number].Rules
 	local order = 0
 	local function write(text: string, properties: { [string]: any }?)
 		order += 1
@@ -36,13 +48,20 @@ local function writePages(parent: Instance)
 	local heading = { FontFace = Theme.FontBold, TextColor3 = Theme.Accent, TextSize = 18 }
 	write(HandbookText.Intro)
 	for i, rule in AnomalyConfig.Rules do
-		write(`{i}. {rule.Title}`, heading)
-		write(rule.Detail)
+		if i <= rules then
+			write(`{i}. {rule.Title}`, heading)
+			write(rule.Detail)
+		end
+	end
+	if rules < #AnomalyConfig.Rules then
+		write(HandbookText.Torn, { TextColor3 = Theme.Muted })
 	end
 	for _, section in HandbookText.Sections do
-		write(section.Title, heading)
-		for _, line in section.Lines do
-			write(`-  {line}`)
+		if number >= (section.FromNight or 1) then
+			write(section.Title, heading)
+			for _, line in section.Lines do
+				write(`-  {line}`)
+			end
 		end
 	end
 end
@@ -84,6 +103,9 @@ function HandbookController.start()
 		Size = UDim2.new(1, 0, 0, 290),
 		Parent = panel,
 	})
+	SharedState.changed("Night"):Connect(function()
+		writePages(pages)
+	end)
 	writePages(pages)
 
 	local function setOpen(isOpen: boolean)

@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.Shared
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local Clock = require(Shared.Logic.Clock)
 local Money = require(Shared.Logic.Money)
+local Story = require(Shared.Logic.Story)
 local SharedState = require(Shared.SharedState)
 local ShiftClock = require(script.Parent.ShiftClock)
 local UI = script.Parent.Parent.UI
@@ -117,8 +118,8 @@ function HudController.start()
 			gui.Enabled = hour ~= nil
 			if hour then
 				timeLabel.Text = Clock.format(hour)
-				shiftLabel.Text =
-					`Shift {SharedState.get("ShiftNumber")}  |  Ends {Clock.format(ShiftConfig.EndHour)}`
+				local night = Story.shortName(SharedState.get("Night"))
+				shiftLabel.Text = `{night}  |  Ends {Clock.format(ShiftConfig.EndHour)}`
 			end
 			task.wait(UPDATE_SECONDS)
 		end

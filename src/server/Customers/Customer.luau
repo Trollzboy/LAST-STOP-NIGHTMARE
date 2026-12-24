@@ -105,6 +105,19 @@ function Customer:chatter(lines: { string }, everySeconds: number, name: (() -> 
 	end
 end
 
+-- Like chatter(), but in order and each line once.
+function Customer:recite(lines: { string }, everySeconds: number): () -> ()
+	local nextAt, i = -math.huge, 1
+	return function()
+		local now = os.clock()
+		if now >= nextAt and lines[i] then
+			nextAt = now + everySeconds
+			self:speak(lines[i])
+			i += 1
+		end
+	end
+end
+
 ---------------------------------------------------------------- moving
 
 local function flatDistance(a: Vector3, b: Vector3): number
@@ -170,6 +183,12 @@ function Customer:face(target: Vector3)
 		self._humanoid.AutoRotate = false
 		self.model:PivotTo(CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z)))
 	end
+end
+
+-- Puts them somewhere at once, for when nobody can see it.
+function Customer:standAt(position: Vector3, facing: Vector3)
+	self.model:PivotTo(CFrame.new(position.X, self._root.Position.Y, position.Z))
+	self:face(facing)
 end
 
 ---------------------------------------------------------------- waiting

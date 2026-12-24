@@ -1,6 +1,8 @@
 -- The Employee Handbook, after the rules about customers (see AnomalyConfig.Rules).
+-- FromNight: the first night of NightConfig whose handbook has the section.
 return table.freeze({
 	Intro = "Welcome to the night shift. Most customers are people. Some are not. Those break one of these rules:",
+	Torn = "The next pages have been torn out.", -- while not all the rules are in force
 	Sections = {
 		{
 			Title = "What to do",
@@ -33,6 +35,7 @@ return table.freeze({
 		},
 		{
 			Title = "If someone is standing outside",
+			FromNight = 3,
 			Lines = {
 				"Hide before it sees you: the locker, the storage crates or the dumpster.",
 				"If it has seen you, run and get out of its sight. You are faster.",

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local Progress = require(Shared.Logic.Progress)
+local Story = require(Shared.Logic.Story)
 local Upgrades = require(Shared.Logic.Upgrades)
 local Net = require(Shared.Net)
 local Notify = require(script.Parent.Parent.Notify)
@@ -34,7 +35,8 @@ end
 --[[
 	Pays everyone who is still here for the shift that just ended, and adds to each row of summary.crew:
 	  left     true if they are gone. They are not paid: their progress is already saved and closed
-	  earned   see Logic/Progress. Missing if their progress is still loading; it is added once it has loaded
+	  earned   see Logic/Progress. Missing if their progress is still loading; it is added once it has loaded.
+	           Also has `unlocked`, the night this one unlocked for them, and `ending`, if the story ended
 ]]
 function ProgressService.settle(summary)
 	local night = ShiftConfig.EndHour - ShiftConfig.StartHour
@@ -55,10 +57,26 @@ function ProgressService.settle(summary)
 			worker.pay = 0
 			continue
 		end
+		local share, survived = worker.hours / night, summary.outcome == "Survived"
 		DataService.change(player, function(profile)
-			worker.earned = Progress.addNight(profile, {
-				share = worker.hours / night,
-				survived = summary.outcome == "Survived",
+			local unlocked = Story.addNight(profile, {
+				number = summary.night,
+				survived = survived,
+				share = share,
+				met = summary.anomalies.met,
+				served = summary.anomalies.served,
+			})
+			-- Before the achievements are looked at, so that an ending counts right away.
+			local ending = nil
+			if summary.finale and survived then
+				ending = Story.ending(profile, summary.finale.clockedOut)
+				local stat = `Ending{ending}`
+				profile.stats[stat] = (profile.stats[stat] or 0) + 1
+			end
+			local earned = Progress.addNight(profile, {
+				share = share,
+				worth = summary.worth,
+				survived = survived,
 				grade = summary.station.grade,
 				coins = worker.pay,
 				goalsDone = summary.team.done,
@@ -67,7 +85,9 @@ function ProgressService.settle(summary)
 				stopped = summary.anomalies.stopped,
 				crew = crew,
 				work = worker.work,
-			})
+			}) :: any
+			earned.unlocked, earned.ending = unlocked, ending
+			worker.earned = earned
 		end)
 	end
 end

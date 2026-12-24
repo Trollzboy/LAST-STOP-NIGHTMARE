@@ -5,11 +5,13 @@
 	FromHour    never before this in-game hour
 	Weight      how often it is chosen, compared with the others
 	Major       followed by a longer quiet spell
+	MustHappenBy  the latest hour for it, unless something is in the way. A list: the first time, the second...
+	MostTimes   how often it can happen in one night. Without it: any number
 	Conflicts   never at the same time as these
 	Warning     shown to everyone for Seconds before anything happens
 	Counterplay what players can do about it. The tests fail if either is missing.
 
-	The code for each is the module of the same name in server/Events.
+	The code for each is the module of the same name in server/Events. NightConfig says which nights have which.
 ]]
 return table.freeze({
 	Events = {

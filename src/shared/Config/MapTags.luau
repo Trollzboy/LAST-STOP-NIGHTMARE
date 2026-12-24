@@ -25,6 +25,7 @@ return table.freeze({
 	CCTVCamera = "CCTVCamera",
 	Handbook = "Handbook",
 	HidingSpot = "HidingSpot",
+	PageSpot = "PageSpot", -- where a page may lie, as the part is turned; Area is "Store", "Back" or "Outside"
 	HuntNode = "HuntNode", -- somewhere the Attendant can walk to; links are worked out by the game
 	Prop = "Prop", -- drawn as a detailed prop; see Controllers/PropController
 	PropCover = "PropCover", -- hidden once the prop named in its CoveredBy attribute is there

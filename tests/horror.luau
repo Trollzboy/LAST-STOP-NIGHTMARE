@@ -679,7 +679,7 @@ case("caught alone: one second chance, then the shift is lost, once", function()
 	command(engine, p, "Down")
 	engine:run(0.6)
 	equal(state(engine, "State"), "Results")
-	equal(gui(p, "Results").Panel.Title.Text, "Shift failed")
+	equal(gui(p, "Results").Panel.Title.Text, "Night failed")
 	equal(root(p).Anchored, false, "free again")
 	engine:run(ShiftConfig.ResultsSeconds + 1)
 	equal(state(engine, "State"), "Lobby")
@@ -844,7 +844,7 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 	remote(engine, "ShiftResults"):FireAllClients({
 		outcome = "Failed",
 		endedHour = 5.5,
-		shiftNumber = 3,
+		night = 6,
 		reason = "The station lost its reputation",
 		crew = {
 			{
@@ -859,6 +859,7 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 					xp = 1,
 					level = 2,
 					isNewLevel = true,
+					unlocked = 7,
 					achievements = { "a", "b", "c", "d" },
 				},
 			},

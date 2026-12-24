@@ -10,7 +10,7 @@ local Check = require("./check")
 local Engine = require("./engine")
 local Play = require("./play")
 local case, equal = Check.case, Check.equal
-local gui, press, state = Play.gui, Play.press, Play.state
+local gui, press, state, given = Play.gui, Play.press, Play.state, Play.given
 
 local SAVE = ProgressConfig.Save
 
@@ -34,17 +34,6 @@ end
 local function stored(cloud, userId: number, isStudio: boolean?)
 	local json = cloud.values[`{if isStudio then SAVE.StudioStore else SAVE.Store}/Player_{userId}`]
 	return json and serde.decode("json", json)
-end
--- Puts progress in the cloud, as an earlier visit would have left it.
-local function given(cloud, userId: number, changes)
-	local profile = { version = 1, coins = 0, xp = 0, upgrades = {}, achievements = {}, stats = {} }
-	for name, value in changes do
-		(profile :: any)[name] = value
-	end
-	local json = serde.encode("json", { profile = profile })
-	cloud.values[`{SAVE.Store}/Player_{userId}`] = json
-	cloud.values[`{SAVE.StudioStore}/Player_{userId}`] = json
-	return cloud
 end
 -- What the player reads in the lobby.
 local function standing(player): string
@@ -393,7 +382,8 @@ case("earning: a shift is paid once, and matches what the results say", function
 		local text = results(player)
 		local coins, xp = text:match("You earned (%d+) coins and (%d+) XP")
 		assert(text:find("Achieved: First night", 1, true), text)
-		assert(tonumber(coins) > 25 and tonumber(xp) > 100, text)
+		assert(tonumber(coins) > 25 and tonumber(xp) > 80, text)
+		assert(text:find("Night 2: Small things is unlocked", 1, true), text)
 		said[i] = { coins = tonumber(coins), xp = tonumber(xp) }
 	end
 	Play.waitUntil(engine, 30, "the lobby", function()

@@ -90,6 +90,13 @@ function HuntMap.canSee(eye: Vector3, target: Vector3): boolean
 	return workspace:Raycast(eye, target - eye, blinds) == nil
 end
 
+-- The ground under a point.
+function HuntMap.floor(position: Vector3): Vector3
+	build()
+	local hit = workspace:Raycast(position, Vector3.new(0, -20, 0), blinds)
+	return if hit then hit.Position else position
+end
+
 -- The closest node it can walk straight to from here.
 local function nodeFrom(position: Vector3): string
 	local best, bestDistance = nil, math.huge

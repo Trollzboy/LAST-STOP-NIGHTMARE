@@ -1,7 +1,8 @@
 --[[
 	Achievements, in the order players see them. Each is one number reaching Need.
 
-	Stat   what is counted. The first group is counted by Logic/Progress at the end of a night;
+	Stat   what is counted. The first group is counted by Logic/Progress at the end of a night, and the
+	       endings and pages by ProgressService and Logic/Story;
 	       the others are the kinds of work TeamService.credit is given
 	Coins  given once
 ]]
@@ -69,6 +70,38 @@ return table.freeze({
 		Stat = "FullCrewNights",
 		Need = 1,
 		Coins = 50,
+	},
+	{
+		Id = "Escape",
+		Title = "Drove away",
+		Detail = "Finish Night 7 and leave it all behind",
+		Stat = "EndingEscape",
+		Need = 1,
+		Coins = 100,
+	},
+	{
+		Id = "Truth",
+		Title = "Clocked out",
+		Detail = "Finish Night 7 and let someone go home",
+		Stat = "EndingTruth",
+		Need = 1,
+		Coins = 200,
+	},
+	{
+		Id = "Bad",
+		Title = "Home, more or less",
+		Detail = "Finish Night 7 and find out who you served",
+		Stat = "EndingBad",
+		Need = 1,
+		Coins = 50,
+	},
+	{
+		Id = "AllPages",
+		Title = "The whole story",
+		Detail = "Find every page",
+		Stat = "Pages",
+		Need = 18,
+		Coins = 150,
 	},
 	{
 		Id = "Reporter",

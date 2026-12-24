@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Clock = require(Shared.Logic.Clock)
 local Money = require(Shared.Logic.Money)
+local Story = require(Shared.Logic.Story)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local ProgressView = require(script.Parent.Parent.ProgressView)
@@ -107,6 +108,9 @@ function ResultsController.start()
 			end
 			line(left, `You earned {earned.coins} coins and {earned.xp} XP`, Theme.Accent).FontFace =
 				Theme.FontBold
+			if earned.unlocked then
+				line(left, `{Story.nightName(earned.unlocked)} is unlocked`, Theme.Good)
+			end
 			if earned.isNewLevel then
 				line(left, `You reached level {earned.level}`, Theme.Good)
 			end
@@ -162,9 +166,9 @@ function ResultsController.start()
 	local function show(summary)
 		clear()
 		local survived = summary.outcome == "Survived"
-		title.Text = if survived then "Shift survived" else "Shift failed"
+		title.Text = if survived then "Night survived" else "Night failed"
 		title.TextColor3 = if survived then Theme.Good else Theme.Bad
-		detail.Text = `Shift {summary.shiftNumber} ended at {Clock.format(summary.endedHour)}`
+		detail.Text = `{Story.nightName(summary.night)} ended at {Clock.format(summary.endedHour)}`
 		showEarned(summary)
 		showStation(summary)
 		showCrew(summary)

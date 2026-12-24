@@ -121,6 +121,7 @@ function RegisterController.start()
 	local function draw(view)
 		gui.Enabled = view ~= nil
 		if not view then
+			setButtons(1, {})
 			return
 		end
 		decide.Visible = view.phase == "Scanning" or view.phase == "Payment"
@@ -133,12 +134,12 @@ function RegisterController.start()
 			total.Text = ""
 			setButtons(1, {})
 		elseif view.phase == "Scanning" then
-			title.Text = "Tap each item to scan it"
+			title.Text = if view.words then view.words.title else "Tap each item to scan it"
 			total.Text = `Total {Money.format(view.total)}`
 			local list = {}
 			for i, item in view.items do
 				list[i] = {
-					text = `{item.name}  {Money.format(item.price)}`,
+					text = if view.words then item.name else `{item.name}  {Money.format(item.price)}`,
 					color = if item.scanned then Theme.Button else nil,
 					textColor = if item.scanned then Theme.Good else nil,
 					press = if item.scanned
@@ -153,9 +154,9 @@ function RegisterController.start()
 			total.Text = `Total {Money.format(view.total)}`
 			local list = {}
 			if view.method == "Card" then
-				title.Text = "Paying by card"
+				title.Text = if view.words then view.words.title else "Paying by card"
 				list[1] = {
-					text = `Charge {Money.format(view.total)}`,
+					text = if view.words then view.words.button else `Charge {Money.format(view.total)}`,
 					press = function()
 						pay:FireServer(1)
 					end,

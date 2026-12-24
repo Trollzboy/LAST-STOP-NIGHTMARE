@@ -55,7 +55,7 @@ local function tidy(model: Model)
 	end
 end
 
-local function paint(model: Model, skin: Color3, shirt: Color3, pants: Color3)
+function Rig.paint(model: Model, skin: Color3, shirt: Color3, pants: Color3)
 	for _, part in model:GetChildren() do
 		if not part:IsA("BasePart") then
 			continue
@@ -110,7 +110,7 @@ function Rig.create(name: string): Model
 	local look = looks[name]
 	local model = templates[name]:Clone()
 	model.Name = "Customer"
-	paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
+	Rig.paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
 	return model
 end
 

@@ -5,6 +5,7 @@ local Check = require("./check")
 local MapTags = require("../src/shared/Config/MapTags")
 local Flicker = require("../src/shared/Logic/Flicker")
 local ShelfLayout = require("../src/shared/Logic/ShelfLayout")
+local PageConfig = require("../src/shared/Config/PageConfig")
 local Products = require("./load")("src/shared/Config/Products")
 local case, equal = Check.case, Check.equal
 
@@ -75,6 +76,7 @@ case("expected number of key objects", function()
 			EmergencyLight = 3,
 			HuntSpawn = 3,
 			HidingSpot = 3,
+			PageSpot = 14,
 		}
 	do
 		equal(#tagged[tag], count, tag)
@@ -303,6 +305,71 @@ case("vehicle lanes are complete and clear", function()
 				end
 			end
 		end
+	end
+end)
+
+---------------------------------------------------------------- the campaign
+
+case("pages: enough spots of each kind, on something, within reach and apart from other prompts", function()
+	local perArea, spots = {}, tagged[MapTags.PageSpot]
+	for _, spot in spots do
+		local area = spot:GetAttribute("Area")
+		perArea[area] = (perArea[area] or 0) + 1
+		assert(spot.Transparency == 1 and not (spot.CanCollide or spot.CanQuery or spot.CanTouch), spot.Name)
+
+		-- A sheet of paper there is not inside anything, and what holds it is right behind it.
+		local at, up = spot.CFrame.Position, spot.CFrame.UpVector
+		local behind, inside = false, nil
+		for _, part in parts do
+			if part.CanCollide and part.Transparency < 1 then
+				inside = inside or (contains(part, at + up * 0.03, 0, 0) and part)
+				behind = behind or contains(part, at - up * 0.1, 0, 0)
+			end
+		end
+		assert(not inside, `{spot.Name} is inside {inside and inside:GetFullName()}`)
+		assert(behind, `{spot.Name} hangs in the air`)
+
+		-- Somewhere to stand in front of it.
+		local front = if math.abs(up.Y) > 0.5 then nil else at + up * 2.5
+		local canReach = false
+		for angle = 0, 345, 15 do
+			local a = math.rad(angle)
+			local x = if front then front.X else at.X + math.cos(a) * 3
+			local z = if front then front.Z else at.Z + math.sin(a) * 3
+			canReach = canReach or blocker(x, 0.5, z, 1.2, false) == nil
+		end
+		assert(canReach, `nobody can stand at {spot.Name}`)
+
+		-- Only one prompt for the same key is offered at a time, so they must not be on top of each other.
+		for _, tag in
+			{
+				"Interactable",
+				"Register",
+				"Handbook",
+				"SecurityConsole",
+				"Generator",
+				"SupplyCrate",
+				"HidingSpot",
+			}
+		do
+			for _, other in tagged[MapTags[tag]] do
+				local gap = (other.CFrame.Position - at).Magnitude
+				assert(gap > 4, `{spot.Name} is {gap} from {other.Name}`)
+			end
+		end
+		for _, other in spots do
+			assert(
+				other == spot or (other.CFrame.Position - at).Magnitude > 4,
+				`{spot.Name} and {other.Name}`
+			)
+		end
+	end
+	for _, page in PageConfig do
+		local sameNight = 0
+		for _, other in PageConfig do
+			sameNight += if other.Night == page.Night and other.Area == page.Area then 1 else 0
+		end
+		assert((perArea[page.Area] or 0) >= sameNight + 2, `{page.Id}: too few spots of kind {page.Area}`)
 	end
 end)
 

@@ -3,13 +3,48 @@
 	Used by tests/horror and tests/team.
 ]]
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local NightConfig = require("../src/shared/Config/NightConfig")
+local ProgressConfig = require("../src/shared/Config/ProgressConfig")
 local ShiftConfig = require("../src/shared/Config/ShiftConfig")
 local Bot = require("./bot")
 local Engine = require("./engine")
 
 local v = roblox.Vector3.new
+local ENDLESS = #NightConfig -- the night that has everything
 
--- `night` picks one full random night. Without it, nothing happens by itself.
+-- Puts progress in the cloud, as an earlier visit would have left it.
+local function given(cloud, userId: number, changes)
+	local profile = {
+		version = 2,
+		coins = 0,
+		xp = 0,
+		upgrades = {},
+		achievements = {},
+		stats = {},
+		story = {},
+		pages = {},
+	}
+	for name, value in changes do
+		(profile :: any)[name] = value
+	end
+	local json = serde.encode("json", { profile = profile })
+	local save = ProgressConfig.Save
+	cloud.values[`{save.Store}/Player_{userId}`] = json
+	cloud.values[`{save.StudioStore}/Player_{userId}`] = json
+	return cloud
+end
+
+-- The first players to come have finished the story, so the live game offers them the endless night.
+local function giveEveryNight(cloud)
+	for userId = 1, 8 do
+		given(cloud, userId, { story = { Unlocked = ENDLESS } })
+	end
+	return cloud
+end
+
+-- `night` picks one full random night. Without it, nothing happens by itself. The crew plays the endless night;
+-- `prepare` can change that with the TestNight attribute.
 -- `prepare` changes the place before the server starts, as work in Studio would.
 local function boot(names: { string }, length: number?, night: number?, prepare: ((any) -> ())?)
 	math.randomseed(night or 99)
@@ -17,6 +52,7 @@ local function boot(names: { string }, length: number?, night: number?, prepare:
 	engine.studio = true
 	engine.workspace:SetAttribute("TestShiftSeconds", length or 1080)
 	engine.workspace:SetAttribute("TestCalm", night == nil)
+	engine.workspace:SetAttribute("TestNight", ENDLESS)
 	if prepare then
 		prepare(engine)
 	end
@@ -195,6 +231,9 @@ local function customerAtCounter(engine, player, tell: string?)
 end
 return {
 	boot = boot,
+	given = given,
+	giveEveryNight = giveEveryNight,
+	ENDLESS = ENDLESS,
 	state = state,
 	tagged = tagged,
 	remote = remote,

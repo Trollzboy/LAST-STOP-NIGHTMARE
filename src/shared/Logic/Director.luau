@@ -4,6 +4,8 @@
 
 	Fair means: not before its hour, not with something it conflicts with, not too many at once,
 	never straight after another, and nothing new just before dawn.
+
+	A night can have only some of the events, with changes: Events and Budget in NightConfig.
 ]]
 local Director = {}
 Director.__index = Director
@@ -15,23 +17,35 @@ type Facts = {
 	canRun: ((name: string) -> boolean)?, -- e.g. a car needs a free pump
 }
 
-function Director.new(config: any, random: () -> number)
+type Night = { Events: { [string]: any }?, Budget: number? }
+
+function Director.new(config: any, random: () -> number, night: Night?)
+	local only = night and night.Events
 	local self = setmetatable({
 		budget = 0,
 		plan = nil :: string?,
 		active = {} :: { [string]: boolean },
-		_events = config.Events,
+		_events = table.clone(config.Events),
 		_config = config.Director,
 		_random = random,
-		_names = {} :: { string },
+		_budget = night and night.Budget or 1,
+		_names = {} :: { string }, -- what may happen by itself. Any event can still be started by hand
 		_quietUntil = -math.huge,
-		_happened = {} :: { [string]: boolean },
+		_happened = {} :: { [string]: number },
 		_last = nil :: string?,
 		_plannedAt = 0,
 		_hour = 0,
 	}, Director)
-	for name in self._events do
-		table.insert(self._names, name)
+	for name, event in config.Events do
+		local changes = if only then only[name] else {}
+		if changes then
+			local changed = table.clone(event)
+			for key, value in changes do
+				changed[key] = value
+			end
+			self._events[name] = changed
+			table.insert(self._names, name)
+		end
 	end
 	table.sort(self._names) -- so the same random numbers always give the same night
 	return self
@@ -65,11 +79,21 @@ function Director:_isFair(name: string, now: number, hour: number): boolean
 	return count < self._config.MostAtOnce
 end
 
+function Director:_isUsedUp(name: string): boolean
+	return (self._happened[name] or 0) >= (self._events[name].MostTimes or math.huge)
+end
+
 -- An event that has to happen tonight and is running late.
 function Director:_overdue(hour: number): string?
 	for _, name in self._names do
 		local by = self._events[name].MustHappenBy
-		if by and hour >= by and not self._happened[name] then
+		local happened = self._happened[name] or 0
+		if type(by) == "table" then
+			by = by[happened + 1]
+		elseif happened > 0 then
+			by = nil
+		end
+		if by and hour >= by then
 			return name
 		end
 	end
@@ -80,7 +104,8 @@ function Director:_choose(hour: number, except: string?): string?
 	local total, options = 0, {}
 	for _, name in self._names do
 		-- Not the same thing twice in a row.
-		if hour >= self._events[name].FromHour and name ~= self._last and name ~= except then
+		local isNew = name ~= self._last and name ~= except and not self:_isUsedUp(name)
+		if isNew and hour >= self._events[name].FromHour then
 			table.insert(options, name)
 			total += self._events[name].Weight
 		end
@@ -99,7 +124,7 @@ end
 function Director:update(now: number, facts: Facts): string?
 	local hours = math.max(0, facts.hour - self._hour)
 	self._hour = facts.hour
-	self.budget += hours * Director.rate(self._config, facts.hour, facts.players, facts.threat)
+	self.budget += hours * self._budget * Director.rate(self._config, facts.hour, facts.players, facts.threat)
 
 	-- An overdue event goes next even if there is not enough budget. The debt makes it quiet afterwards.
 	local overdue = self:_overdue(facts.hour)
@@ -128,7 +153,7 @@ end
 -- Marks an event as running. update() does this itself; call it for events started by hand.
 function Director:began(name: string)
 	self.active[name] = true
-	self._happened[name] = true
+	self._happened[name] = (self._happened[name] or 0) + 1
 	self._last = name
 end
 

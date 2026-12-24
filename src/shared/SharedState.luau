@@ -6,6 +6,8 @@
 	State          "Lobby" | "Intermission" | "Shift" | "Results"
 	StateEndsAt    server time the state ends, or nil
 	ShiftNumber    shifts started on this server
+	Night          number in NightConfig: the night chosen, or being played
+	Unlocked       the highest night the crew may choose
 	ShiftStartedAt server time the shift began, or nil
 	ShiftLength    shift length in seconds, or nil
 	Reputation     0 to 100, or nil when no shift is running

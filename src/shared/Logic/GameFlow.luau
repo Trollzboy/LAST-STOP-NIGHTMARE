@@ -26,9 +26,7 @@ function GameFlow:_enter(state: State, endsAt: number?)
 	self.state = state
 	self.endsAt = endsAt
 	if state == "Shift" or state == "Lobby" and previous ~= "Intermission" then
-		for key in self._ready do
-			self._ready[key] = false
-		end
+		self:clearReady()
 	end
 	self._onChanged(state, previous)
 end
@@ -56,6 +54,13 @@ function GameFlow:setReady(key: any, ready: boolean): boolean
 	end
 	self._ready[key] = ready
 	return true
+end
+
+-- What everyone agreed to has changed, so they are asked again.
+function GameFlow:clearReady()
+	for key in self._ready do
+		self._ready[key] = false
+	end
 end
 
 function GameFlow:isReady(key: any): boolean
@@ -98,9 +103,10 @@ function GameFlow:update(now: number)
 	end
 end
 
-function GameFlow:finishShift(now: number)
+-- `seconds` is how long the results stay, if not as long as usual.
+function GameFlow:finishShift(now: number, seconds: number?)
 	if self.state == "Shift" then
-		self:_enter("Results", now + self._config.ResultsSeconds)
+		self:_enter("Results", now + (seconds or self._config.ResultsSeconds))
 	end
 end
 

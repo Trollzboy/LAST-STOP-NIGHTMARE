@@ -6,7 +6,7 @@
 ]]
 local Profile = {}
 
-local VERSION = 1
+local VERSION = 2
 local MOST = 1e9 -- no number in a profile may be larger
 
 export type Profile = {
@@ -16,12 +16,29 @@ export type Profile = {
 	upgrades: { [string]: number }, -- level by id in UpgradeConfig
 	achievements: { [string]: number }, -- 1 by id in AchievementConfig, once reached
 	stats: { [string]: number },
+	story: { [string]: number }, -- see Logic/Story
+	pages: { [string]: number }, -- 1 by id in PageConfig, once found
 }
 
-local MIGRATIONS: { [number]: (any) -> any } = {}
+local MIGRATIONS: { [number]: (any) -> any } = {
+	-- The campaign was added.
+	[1] = function(data)
+		data.story, data.pages = {}, {}
+		return data
+	end,
+}
 
 function Profile.new(): Profile
-	return { version = VERSION, coins = 0, xp = 0, upgrades = {}, achievements = {}, stats = {} }
+	return {
+		version = VERSION,
+		coins = 0,
+		xp = 0,
+		upgrades = {},
+		achievements = {},
+		stats = {},
+		story = {},
+		pages = {},
+	}
 end
 
 local function number(value: any): number
@@ -51,6 +68,8 @@ function Profile.copy(profile: any): Profile
 		upgrades = numbers(profile.upgrades),
 		achievements = numbers(profile.achievements),
 		stats = numbers(profile.stats),
+		story = numbers(profile.story),
+		pages = numbers(profile.pages),
 	}
 end
 

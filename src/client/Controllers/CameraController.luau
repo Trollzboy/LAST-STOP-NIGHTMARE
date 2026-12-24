@@ -2,6 +2,7 @@
 	The security cameras. Watching one moves this player's own camera to it.
 	Tapping a customer on the picture marks them for the whole crew.
 	The server says which customers look wrong on camera, only while watching; they are painted black here.
+	It can also say where this player seems to be standing. That is a copy of their character, only here.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -41,6 +42,44 @@ local function paint(models: { Model })
 			end
 		end
 	end
+end
+
+local double: Model? = nil
+local doubleAt: CFrame? = nil
+
+-- Shows a copy of this player's own character with its feet at `place`, or takes it away.
+local function showDouble(place: CFrame?)
+	if place == doubleAt then
+		return
+	end
+	doubleAt = place
+	if double then
+		double:Destroy()
+		double = nil
+	end
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not place or not humanoid or not root then
+		return
+	end
+	local wasArchivable = character.Archivable
+	character.Archivable = true -- characters cannot be copied otherwise
+	local copy = character:Clone()
+	character.Archivable = wasArchivable
+	for _, item in copy:GetDescendants() do
+		if item:IsA("LuaSourceContainer") or item:IsA("ProximityPrompt") or item:IsA("BillboardGui") then
+			item:Destroy()
+		elseif item:IsA("BasePart") then
+			item.Anchored = true
+			item.CanCollide, item.CanQuery, item.CanTouch = false, false, false
+		end
+	end
+	copy.Name = "Double"
+	copy:FindFirstChildOfClass("Humanoid").DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	copy:PivotTo(place * CFrame.new(0, humanoid.HipHeight + root.Size.Y / 2, 0))
+	copy.Parent = workspace
+	double = copy
 end
 
 -- The customer drawn nearest to this place on the screen.
@@ -161,6 +200,7 @@ function CameraController.start()
 			tint.BackgroundTransparency = if hasSignal then 0.86 else 0
 		end
 		paint(if view and hasSignal then view.wrong else {})
+		showDouble(if view and hasSignal then view.double else nil)
 		ViewPoint.set(view and view.cframe)
 	end
 	Net.remote(Net.Names.CameraView).OnClientEvent:Connect(function(newView)

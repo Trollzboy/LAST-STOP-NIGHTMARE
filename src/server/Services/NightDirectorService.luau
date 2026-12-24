@@ -16,6 +16,7 @@ local Notify = require(Server.Notify)
 local Presence = require(Server.Presence)
 local TestMode = require(Server.TestMode)
 local Threat = require(Server.Threat)
+local NightService = require(script.Parent.NightService)
 local ShiftService = require(script.Parent.ShiftService)
 
 local CHECK_SECONDS = 1
@@ -68,21 +69,26 @@ function NightDirectorService.force(name: string): boolean
 	return true
 end
 
+-- Ends everything that is happening now. The shift goes on, and new events may still start before LastHour.
+function NightDirectorService.stopAll()
+	for _, entry in table.clone(running) do
+		if entry.thread and coroutine.status(entry.thread) ~= "dead" then
+			task.cancel(entry.thread)
+		end
+		entry.cleanup:clean()
+	end
+	table.clear(running)
+end
+
 function NightDirectorService.start()
 	for name in EventConfig.Events do
 		events[name] = require(Server.Events[name])
 	end
 
 	ShiftService.onShift(function(cleanup)
-		director = Director.new(EventConfig, math.random)
+		director = Director.new(EventConfig, math.random, NightService.current())
 		cleanup:add(function()
-			for _, entry in table.clone(running) do
-				if entry.thread and coroutine.status(entry.thread) ~= "dead" then
-					task.cancel(entry.thread)
-				end
-				entry.cleanup:clean()
-			end
-			table.clear(running)
+			NightDirectorService.stopAll()
 			director = nil
 		end)
 		if TestMode.isCalm() then

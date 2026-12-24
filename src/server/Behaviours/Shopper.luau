@@ -16,6 +16,7 @@ local StockService = require(Services.StockService)
 
 local TELL_SECONDS = 8 -- how often something said is repeated, so nobody misses it
 local HABIT_SECONDS = 13
+local STORY_SECONDS = 4.5 -- for each thing a guest says at the counter
 
 local Shopper = {}
 
@@ -88,6 +89,15 @@ local function buy(customer, basket): boolean
 		return false
 	end
 
+	-- A guest says what they came to say first, so that nobody serves them before hearing it.
+	local story = customer.archetype.Story
+	for i, line in story or {} do
+		customer:speak(line)
+		if i < #story then
+			task.wait(STORY_SECONDS)
+		end
+	end
+
 	local items = {}
 	for _, product in basket do
 		table.insert(items, { id = product.Id, name = product.Name, price = product.Price })
@@ -98,7 +108,7 @@ local function buy(customer, basket): boolean
 	if customer.tell == "KnowsName" then
 		talk = customer:chatter(AnomalyConfig.KnowingLines, TELL_SECONDS, RegisterService.staffName)
 		talk()
-	else
+	elseif not story then
 		customer:say("Greeting")
 	end
 	return customer:waitFor(function()

@@ -15,6 +15,7 @@ local Notify = require(script.Parent.Parent.Notify)
 local Requests = require(script.Parent.Parent.Requests)
 local AnomalyService = require(script.Parent.AnomalyService)
 local InteractionService = require(script.Parent.InteractionService)
+local NightService = require(script.Parent.NightService)
 local RegisterService = require(script.Parent.RegisterService)
 
 local SHIFT_ONLY = { Shift = true }
@@ -108,7 +109,7 @@ function ReportService.start()
 	end)
 	Requests.listen(Net.Names.ReportSubmit, { args = { "number" } }, function(player, number)
 		local customer = asking[player]
-		local rule = AnomalyConfig.Rules[number]
+		local rule = number <= NightService.current().Rules and AnomalyConfig.Rules[number]
 		stopAsking(player)
 		if customer and rule and Requests.isAble(player) then
 			decide(player, customer, "Report", rule.Id)

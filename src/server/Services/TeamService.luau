@@ -19,6 +19,7 @@ local Notify = require(Server.Notify)
 local Presence = require(Server.Presence)
 local TestMode = require(Server.TestMode)
 local EconomyService = require(script.Parent.EconomyService)
+local NightService = require(script.Parent.NightService)
 local ShiftService = require(script.Parent.ShiftService)
 
 -- How each way a visit can end counts. A player who serves an anomaly gets the same credit as for anyone
@@ -82,7 +83,8 @@ local function settle(summary)
 	local night = ShiftConfig.EndHour - ShiftConfig.StartHour
 	local done = goals:countDone()
 	for _, worker in summary.crew do
-		worker.pay = WorkLog.pay(TeamConfig.Pay, worker.hours, night, summary.station.grade, done)
+		local pay = WorkLog.pay(TeamConfig.Pay, worker.hours, night, summary.station.grade, done)
+		worker.pay = math.floor(pay * NightService.worth() + 0.5)
 		worker.title = titles[worker.key]
 		worker.work = log:counts(worker.key)
 	end

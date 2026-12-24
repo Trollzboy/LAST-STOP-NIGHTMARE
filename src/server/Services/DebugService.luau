@@ -4,17 +4,26 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local AnomalyConfig = require(Shared.Config.AnomalyConfig)
+local Customers = require(Shared.Config.Customers)
+local NightConfig = require(Shared.Config.NightConfig)
+local PageConfig = require(Shared.Config.PageConfig)
+local Story = require(Shared.Logic.Story)
 local Net = require(Shared.Net)
+local SharedState = require(Shared.SharedState)
 local Notify = require(script.Parent.Parent.Notify)
 local Requests = require(script.Parent.Parent.Requests)
 local AnomalyService = require(script.Parent.AnomalyService)
 local CrewService = require(script.Parent.CrewService)
+local CustomerService = require(script.Parent.CustomerService)
 local DataService = require(script.Parent.DataService)
 local NightDirectorService = require(script.Parent.NightDirectorService)
+local ShiftService = require(script.Parent.ShiftService)
+
+local DAWN_IN_SECONDS = 5
 
 local DebugService = {}
 
--- "Event:Blackout", "Tell:NoSteps", "Down" or "Coins"
+-- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Down", "Coins", "Nights", "Pages" or "Dawn"
 local function execute(player: Player, command: string)
 	local kind, name = command:match("^(%a+):?(%a*)$")
 	if kind == "Event" then
@@ -27,6 +36,25 @@ local function execute(player: Player, command: string)
 				Notify.player(player, `Test: the next customer is {name}`, "Info")
 			end
 		end
+	elseif kind == "Guest" then
+		if Customers[name] and Customers[name].Case and SharedState.get("State") == "Shift" then
+			CustomerService.invite(name)
+			Notify.player(player, `Test: {name} is coming`, "Info")
+		end
+	elseif kind == "Nights" then
+		DataService.change(player, function(profile)
+			profile.story.Unlocked = #NightConfig
+		end)
+		Notify.player(player, "Test: every night is unlocked", "Info")
+	elseif kind == "Pages" then
+		DataService.change(player, function(profile)
+			for _, page in PageConfig do
+				Story.addPage(profile, page.Id)
+			end
+		end)
+		Notify.player(player, "Test: every page is found", "Info")
+	elseif kind == "Dawn" then
+		ShiftService.skipToDawn(DAWN_IN_SECONDS, workspace:GetServerTimeNow())
 	elseif kind == "Down" then
 		CrewService.down(player)
 	elseif kind == "Coins" then

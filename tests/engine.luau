@@ -534,6 +534,9 @@ function Engine:_buildInstanceApi()
 			return nil
 		end,
 		Clone = function(self)
+			if dataOf[self].values.Archivable == false then
+				return nil
+			end
 			local copies = {}
 			local function copy(node)
 				local data = dataOf[node]
@@ -905,11 +908,14 @@ function Engine:_buildInstanceApi()
 			end
 			local character = create("Model")
 			character.Name = self.Name
+			character.Archivable = false -- as in the real one, so it cannot be cloned as it is
 			local root = create("Part")
 			root.Name = "HumanoidRootPart"
+			root.Size = roblox.Vector3.new(2, 2, 1)
 			root.CFrame = spawnLocation.CFrame + roblox.Vector3.new(0, 3, 0)
 			root.Parent = character
 			local humanoid = create("Humanoid")
+			humanoid.HipHeight = 2
 			humanoid.Parent = character
 			character.Parent = engine.workspace
 			self.Character = character

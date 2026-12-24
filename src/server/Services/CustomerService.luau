@@ -10,8 +10,10 @@ local Customer = require(Server.Customers.Customer)
 local Rig = require(Server.Customers.Rig)
 local Routes = require(Server.Customers.Routes)
 local Presence = require(Server.Presence)
+local TestMode = require(Server.TestMode)
 local AnomalyService = require(script.Parent.AnomalyService)
 local FuelService = require(script.Parent.FuelService)
+local NightService = require(script.Parent.NightService)
 local ShiftService = require(script.Parent.ShiftService)
 
 local CHECK_SECONDS = 0.5
@@ -21,11 +23,12 @@ local CustomerService = {}
 local behaviours = {}
 local live: { [any]: { behaviour: string, thread: thread?, isDismissed: boolean } } = {}
 
--- Picks an archetype for a behaviour, by weight. nil if none has a body yet.
+-- Picks an archetype for a behaviour, by weight. nil if none has a body yet. Guests are never picked.
 local function chooseArchetype(behaviour: string): string?
 	local choices, total = {}, 0
 	for name, archetype in Archetypes do
-		if archetype.Behaviour == behaviour and (not archetype.Look or Rig.isReady(name)) then
+		local isPossible = archetype.Behaviour == behaviour and not archetype.Case
+		if isPossible and (not archetype.Look or Rig.isReady(name)) then
 			table.insert(choices, name)
 			total += archetype.Weight
 		end
@@ -66,16 +69,13 @@ local function perform(customer, script: (...any) -> (), ...)
 	end, ...)
 end
 
-local function admit(behaviour: string)
-	local name = chooseArchetype(behaviour)
-	if not name then
-		return
-	end
-	local customer = Customer.new(name, Archetypes[name])
-	local module = behaviours[behaviour]
-	live[customer] = { behaviour = behaviour, thread = nil, isDismissed = false }
+local function admit(name: string)
+	local archetype = Archetypes[name]
+	local customer = Customer.new(name, archetype)
+	local module = behaviours[archetype.Behaviour]
+	live[customer] = { behaviour = archetype.Behaviour, thread = nil, isDismissed = false }
 	if module.dismissed then
-		AnomalyService.deal(customer)
+		AnomalyService.deal(customer, archetype.Case)
 	end
 	-- A player refused or reported them: whatever they were doing stops, and they leave.
 	customer.dismiss = function(player: Player)
@@ -125,6 +125,40 @@ local function countShoppers(): number
 	return count
 end
 
+-- Everyone is gone at once, without a word.
+function CustomerService.clear()
+	for customer, entry in table.clone(live) do
+		stop(entry)
+		remove(customer)
+	end
+end
+
+-- Brings in a guest now. Returns false if their body has not loaded yet.
+function CustomerService.invite(name: string): boolean
+	local isReady = Rig.isReady(name)
+	if isReady then
+		admit(name)
+	end
+	return isReady
+end
+
+-- Tonight's guests, each at their own time, once there is room for them.
+local function expectGuests(): (number) -> ()
+	local coming = if TestMode.isCalm() then {} else table.clone(NightService.current().Guests or {})
+	return function(progress: number)
+		local guest = coming[1]
+		local most = ArrivalSchedule.maxShoppers(StationConfig.Arrivals, Presence.activeCount())
+		if
+			guest
+			and progress >= guest.At
+			and countShoppers() < most
+			and CustomerService.invite(guest.Name)
+		then
+			table.remove(coming, 1)
+		end
+	end
+end
+
 function CustomerService.start()
 	Routes.start()
 	Rig.start()
@@ -133,25 +167,23 @@ function CustomerService.start()
 	end
 
 	ShiftService.onShift(function(cleanup)
-		cleanup:add(function()
-			for customer, entry in table.clone(live) do
-				stop(entry)
-				remove(customer)
-			end
-		end)
+		cleanup:add(CustomerService.clear)
 		local schedule =
 			ArrivalSchedule.new(StationConfig.Arrivals, workspace:GetServerTimeNow(), math.random)
+		local welcome = expectGuests()
 		cleanup:add(task.spawn(function()
 			while true do
 				task.wait(CHECK_SECONDS)
 				local now = workspace:GetServerTimeNow()
+				welcome(ShiftService.progress(now))
 				local kind = schedule:poll(now, ShiftService.progress(now), {
 					players = Presence.activeCount(),
 					shoppers = countShoppers(),
 					freePumps = FuelService.freePumps(),
 				})
-				if kind then
-					admit(kind)
+				local name = kind and chooseArchetype(kind)
+				if name then
+					admit(name)
 				end
 			end
 		end))

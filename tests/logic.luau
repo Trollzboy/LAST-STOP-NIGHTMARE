@@ -268,12 +268,17 @@ case("config: products and customers are complete", function()
 	local shoppers = 0
 	for name, c in Customers do
 		assert(c.Behaviour == "Shopper" or c.Behaviour == "Driver", name)
-		assert(c.Patience > 20 and c.Weight > 0, name)
+		local isGuest = c.Case ~= nil
+		assert(c.Patience > 20 and (c.Weight == 0) == isGuest, name)
 		for _, kind in { "Greeting", "Thanks", "WalkOut" } do
-			assert(#c.Lines[kind] > 0, `{name} has no {kind} line`)
+			if kind == "Greeting" and isGuest then
+				assert(#c.Story > 0, `{name} has nothing to say`)
+			else
+				assert(#c.Lines[kind] > 0, `{name} has no {kind} line`)
+			end
 		end
 		if c.Behaviour == "Shopper" then
-			shoppers += 1
+			shoppers += if isGuest then 0 else 1
 			assert(c.Look and c.WalkSpeed and c.CardChance and #c.Lines.SoldOut > 0, name)
 			assert(c.Items[1] >= 1 and c.Items[2] <= 4, `{name} items`)
 		end
@@ -1067,6 +1072,7 @@ end)
 local function night(changes)
 	local base = {
 		share = 1,
+		worth = 1,
 		survived = true,
 		grade = "B",
 		coins = 60,
@@ -1178,6 +1184,7 @@ case("a night: paid by the time you were there, and each achievement once", func
 
 	equal(Progress.addNight(Profile.new(), night({ share = 0.5 })).xp, 98)
 	equal(Progress.addNight(Profile.new(), night({ share = 0 })).xp, 0)
+	equal(Progress.addNight(Profile.new(), night({ worth = 10 / 18 })).xp, 108, "a short night is worth less")
 end)
 
 case("a night: what counts for the achievements about nights", function()
@@ -1206,6 +1213,7 @@ end)
 case("achievements: every one can be reached, and none is left out by a typing mistake", function()
 	local known = { Nights = true, PerfectNights = true, TopNights = true, UntouchedNights = true }
 	known.FlawlessNights, known.FullCrewNights = true, true
+	known.EndingTruth, known.EndingBad, known.EndingEscape, known.Pages = true, true, true, true
 	for _, title in TeamConfig.Titles do
 		known[title.Kind] = true
 	end

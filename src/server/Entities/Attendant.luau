@@ -34,6 +34,7 @@ local LOOK = table.freeze({
 	Width = 0.8,
 })
 local EYES = Color3.fromRGB(236, 232, 210)
+local FREE_SKIN = Color3.fromRGB(206, 166, 138)
 local STEP_SECONDS = 0.1
 local REPLAN_SECONDS = 0.6
 local ARRIVED = 1.8
@@ -92,9 +93,8 @@ local function chooseSpawn(): Vector3
 	return if #far > 0 then far[math.random(#far)] else furthest
 end
 
-local function buildBody(): Model
-	local model = Rig.create("Attendant")
-	model.Name = "Attendant"
+-- Makes a body from the "Attendant" rig look like him: tall, no face, only eyes.
+function Attendant.dress(model: Model)
 	local head = model:FindFirstChild("Head")
 	local face = head:FindFirstChildOfClass("Decal")
 	if face then
@@ -115,6 +115,21 @@ local function buildBody(): Model
 	weld.Parent = eyes
 	eyes.Parent = model
 	model:ScaleTo(CONFIG.Scale)
+end
+
+-- He may go home: the eyes go out, and he is only a man in an old uniform.
+function Attendant.free(model: Model)
+	Rig.paint(model, FREE_SKIN, LOOK.Shirt[1], LOOK.Pants)
+	local eyes = model:FindFirstChild("Eyes")
+	if eyes then
+		eyes:Destroy()
+	end
+end
+
+local function buildBody(): Model
+	local model = Rig.create("Attendant")
+	model.Name = "Attendant"
+	Attendant.dress(model)
 	Collisions.apply(model, "Customers") -- so it cannot push players, or be blocked by them
 	CollectionService:AddTag(model, RuntimeTags.Attendant)
 	return model

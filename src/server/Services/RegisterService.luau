@@ -36,7 +36,7 @@ local queue = QueueLine.new()
 local isOpen = false -- during a shift
 local operator: Player? = nil
 local operatedAt = 0 -- when the operator last pressed something
-local sale: { customer: any, checkout: any, lastActionAt: number }? = nil
+local sale: { customer: any, checkout: any, lastActionAt: number, words: any }? = nil
 
 local function sendView()
 	SharedState.set("Queue", if isOpen then queue:length() else nil)
@@ -47,6 +47,7 @@ local function sendView()
 	if sale then
 		local checkout = sale.checkout
 		view.phase = checkout.phase
+		view.words = sale.words
 		view.method = checkout.method
 		view.total = checkout.scannedTotal
 		view.items = {}
@@ -168,11 +169,19 @@ function RegisterService.place(customer: any): (Vector3, number)
 	return back + Vector3.new(-1.5, 0, (position - #slots) * 2 - 3), position
 end
 
--- Puts a customer's items on the counter. Only the customer at the front may do this.
-function RegisterService.present(customer: any, items: { Checkout.Item }, method: "Card" | "Cash")
+--[[
+	Puts a customer's items on the counter. Only the customer at the front may do this.
+	`words` is for something that is not really a sale: the title and button shown instead of the payment.
+]]
+function RegisterService.present(
+	customer: any,
+	items: { Checkout.Item },
+	method: "Card" | "Cash",
+	words: { title: string, button: string }?
+)
 	assert(queue:first() == customer, "Only the first customer in line can be served")
 	local checkout = Checkout.new(items, method, math.random)
-	sale = { customer = customer, checkout = checkout, lastActionAt = -math.huge }
+	sale = { customer = customer, checkout = checkout, lastActionAt = -math.huge, words = words }
 	sendView()
 	return checkout
 end

@@ -7,6 +7,7 @@ local roblox = require("@lune/roblox")
 local Check = require("./check")
 local Bot = require("./bot")
 local Engine = require("./engine")
+local Play = require("./play")
 local ShiftConfig = require("../src/shared/Config/ShiftConfig")
 local StationConfig = require("../src/shared/Config/StationConfig")
 local Customers = require("./load")("src/shared/Config/Customers")
@@ -17,11 +18,13 @@ local case, equal, near = Check.case, Check.equal, Check.near
 
 local PLACE = "build/LastStop.rbxl"
 
--- `studioLength` runs a short Studio test shift; without it the shift is the real 18 minutes.
+-- `studioLength` runs a short Studio test shift; without it the shift is the real 18 minutes. Either way it is the
+-- endless night, which has everything.
 local function boot(studioLength: number?)
 	math.randomseed(1234) -- the same customers every run
 	local engine = Engine.new(PLACE)
 	engine.studio = studioLength ~= nil
+	Play.giveEveryNight(engine.cloud)
 	if studioLength then
 		engine.workspace:SetAttribute("TestShiftSeconds", studioLength)
 	end
@@ -112,8 +115,8 @@ case("solo: full 18-minute shift, lobby to lobby", function()
 	engine:run(0.5)
 	equal(gui(p, "HUD").Enabled, false)
 	equal(gui(p, "Results").Enabled, true)
-	equal(gui(p, "Results").Panel.Title.Text, "Shift survived")
-	equal(gui(p, "Results").Panel.Detail.Text, "Shift 1 ended at 6:00 AM")
+	equal(gui(p, "Results").Panel.Title.Text, "Night survived")
+	equal(gui(p, "Results").Panel.Detail.Text, "Endless night ended at 6:00 AM")
 	local lines = Bot.results(p)
 	assert(table.concat(lines, "; "):find("Solo  6.0 hours  %d+ coins"), "paid for the whole night")
 	print("        (" .. table.concat(lines, "; ") .. ")")
@@ -496,7 +499,7 @@ for _, size in { 1, 2, 4 } do
 			return state(engine) ~= "Shift"
 		end)
 		engine:run(0.5)
-		equal(gui(players[1], "Results").Panel.Title.Text, "Shift survived", `team of {size}`)
+		equal(gui(players[1], "Results").Panel.Title.Text, "Night survived", `team of {size}`)
 		local wall = next(engine.collisions)
 		assert(not wall, `A customer walked through {wall}`)
 		assert(most <= 7, `{most} shoppers at once`)
@@ -518,7 +521,7 @@ case("an ignored station fails, once, before morning", function()
 	local minutes = (engine.time - began) / 60
 	print(string.format("        (failed after %.1f minutes)", minutes))
 	assert(minutes > 4, "there is time to learn")
-	equal(gui(p, "Results").Panel.Title.Text, "Shift failed")
+	equal(gui(p, "Results").Panel.Title.Text, "Night failed")
 	equal(#tagged(engine, "Customer"), 0)
 	engine:run(20)
 	equal(state(engine), "Lobby")

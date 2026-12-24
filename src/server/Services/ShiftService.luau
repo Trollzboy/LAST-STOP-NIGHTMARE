@@ -22,6 +22,7 @@ local session = nil
 local onFinished: ((any) -> ())? = nil
 local starters: { (any) -> () } = {}
 local dangers: { () -> string? } = {}
+local holds: { () -> boolean } = {}
 local summaries: { [string]: (any) -> any } = {}
 
 -- `starter` runs at the start of every shift with that shift's cleanup object.
@@ -34,6 +35,11 @@ function ShiftService.failWhen(check: () -> string?)
 	table.insert(dangers, check)
 end
 
+-- While `check` returns true at 6 AM, the shift goes on. The clock stands still and nobody is paid for it.
+function ShiftService.holdWhile(check: () -> boolean)
+	table.insert(holds, check)
+end
+
 -- Adds the result of `getter` to the end-of-shift summary, under `key`. It is given the summary so far.
 function ShiftService.addToSummary(key: string, getter: (any) -> any)
 	summaries[key] = getter
@@ -44,19 +50,20 @@ function ShiftService.progress(now: number): number
 	return if session then math.clamp((now - session.startedAt) / session.length, 0, 1) else 0
 end
 
-local function shiftLength(): number
+local function shiftLength(night: number): number
 	if RunService:IsStudio() then
 		local test = workspace:GetAttribute(ShiftConfig.TestLengthAttribute)
 		if type(test) == "number" and test > 0 then
 			return test
 		end
 	end
-	return ShiftConfig.LengthSeconds
+	return night
 end
 
-function ShiftService.begin(players: { Player }, now: number, finished: (any) -> ())
+-- `night` is its length in seconds.
+function ShiftService.begin(players: { Player }, now: number, night: number, finished: (any) -> ())
 	assert(not session, "A shift is already running")
-	local length = shiftLength()
+	local length = shiftLength(night)
 	session = ShiftSession.new({
 		startedAt = now,
 		length = length,
@@ -98,7 +105,6 @@ local function finish(outcome: ShiftSession.Outcome, now: number, reason: string
 		return
 	end
 	local summary = session:summary()
-	summary.shiftNumber = SharedState.get("ShiftNumber")
 	summary.reason = reason
 	summary.station = EconomyService.summary(outcome == "Survived")
 	for key, getter in summaries do
@@ -108,6 +114,24 @@ local function finish(outcome: ShiftSession.Outcome, now: number, reason: string
 	ShiftService.close()
 	if callback then
 		callback(summary)
+	end
+end
+
+local function isHeld(): boolean
+	for _, check in holds do
+		if check() then
+			return true
+		end
+	end
+	return false
+end
+
+-- Moves the clock to `secondsLeft` before 6 AM. For testing in Studio.
+function ShiftService.skipToDawn(secondsLeft: number, now: number)
+	local skipped = if session then session.startedAt + session.length - secondsLeft - now else 0
+	if skipped > 0 then
+		session:skip(skipped)
+		SharedState.set("ShiftStartedAt", session.startedAt)
 	end
 end
 
@@ -124,7 +148,7 @@ function ShiftService.update(now: number)
 	end
 	if EconomyService.isRuined() then
 		finish("Failed", now, "The station lost its reputation")
-	elseif session:isTimeUp(now) then
+	elseif session:isTimeUp(now) and not isHeld() then
 		finish("Survived", now)
 	end
 end

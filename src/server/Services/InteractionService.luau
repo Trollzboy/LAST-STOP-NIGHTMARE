@@ -29,6 +29,7 @@ type Options = {
 	Range: number?,
 	Enabled: boolean?,
 	SecondKey: boolean?, -- F or gamepad Y, so it can show next to another prompt
+	NeedsSight: boolean?, -- not offered through a wall
 }
 type Changes = { ActionText: string?, ObjectText: string?, Enabled: boolean? }
 
@@ -59,7 +60,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 	prompt.ObjectText = options.ObjectText or ""
 	prompt.HoldDuration = options.HoldSeconds or 0
 	prompt.MaxActivationDistance = range
-	prompt.RequiresLineOfSight = false
+	prompt.RequiresLineOfSight = options.NeedsSight == true
 	if options.SecondKey then
 		prompt.KeyboardKeyCode = Enum.KeyCode.F
 		prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
