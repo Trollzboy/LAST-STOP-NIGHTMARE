@@ -15,6 +15,8 @@ for _, file in
 		"tests/progress",
 		"tests/props",
 		"tests/scenes",
+		"tests/feedback",
+		"tests/monkey",
 		"tests/sound",
 		"tests/story",
 		"tests/title",

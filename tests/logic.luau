@@ -31,6 +31,8 @@ local Keyframes = require("../src/shared/Logic/Keyframes")
 local LanePath = require("../src/shared/Logic/LanePath")
 local Ledger = require("../src/shared/Logic/Ledger")
 local Money = require("../src/shared/Logic/Money")
+local Objectives = require("../src/shared/Logic/Objectives")
+local PromptHints = require("../src/shared/Logic/PromptHints")
 local QueueLine = require("../src/shared/Logic/QueueLine")
 local Verdict = require("../src/shared/Logic/Verdict")
 local WaypointGraph = require("../src/shared/Logic/WaypointGraph")
@@ -1320,6 +1322,128 @@ case("team: messages and titles are complete", function()
 		assert(not kinds[title.Kind])
 		kinds[title.Kind] = true
 	end
+end)
+
+---------------------------------------------------------------- what the player is told
+
+case("prompt hints: what depends on the player, and never more than fits", function()
+	local function facts(changes)
+		local all = { box = nil, capacity = 12, stock = 2, shelfCapacity = 6, cashier = nil }
+		for key, value in changes or {} do
+			all[key] = value
+		end
+		return all
+	end
+	local function shelf(box: number?, stock: number): string
+		return PromptHints.of("Shelf", facts({ box = box, stock = stock })).action
+	end
+	equal(shelf(nil, 0), "Bring a box first")
+	equal(PromptHints.of("Shelf", facts()).isBlocked, true)
+	equal(shelf(12, 0), "Add 6 items")
+	equal(shelf(3, 0), "Add 3 items", "not more than there is")
+	equal(shelf(12, 5), "Add 1 item")
+	equal(shelf(12, 7), "Add 0 items", "never less than nothing")
+	equal(PromptHints.of("Shelf", facts({ box = 1 })).isBlocked, nil)
+
+	equal(PromptHints.of("SupplyCrate", facts()).object, "Supplies, 12 items")
+	equal(PromptHints.of("SupplyCrate", facts()).action, nil, "the server's own words")
+	equal(PromptHints.of("SupplyCrate", facts({ box = 3 })).object, "3 of 12 in it")
+	for _, box in { 12, 18 } do -- 18 after someone with a bigger box left
+		equal(PromptHints.of("SupplyCrate", facts({ box = box })).isBlocked, true)
+	end
+	equal(PromptHints.of("Register", facts()), nil)
+	equal(PromptHints.of("Register", facts({ cashier = "Robin" })).object, "Used by Robin")
+	equal(PromptHints.of("Customer", facts({ cashier = "Robin" })), nil, "nothing about customers")
+	equal(PromptHints.of(nil, facts()), nil)
+end)
+
+case("objectives: the most urgent first, each with what it needs", function()
+	local function facts(changes)
+		local all = {
+			hasPower = true,
+			isRearDoorOpen = false,
+			queue = 0,
+			hasCashier = false,
+			cars = 0,
+			areCamerasDown = false,
+			emptyShelves = 0,
+			lowShelves = 0,
+			pagesLeft = 0,
+			pages = 3,
+		}
+		for key, value in changes or {} do
+			all[key] = value
+		end
+		return all
+	end
+	local function ids(changes): string
+		local names = {}
+		for _, objective in Objectives.list(facts(changes)) do
+			table.insert(names, objective.id)
+		end
+		return table.concat(names, " ")
+	end
+	equal(ids(), "")
+	local everything = {
+		hasPower = false,
+		isRearDoorOpen = true,
+		queue = 2,
+		cars = 1,
+		areCamerasDown = true,
+		emptyShelves = 2,
+		lowShelves = 3,
+		pagesLeft = 2,
+	}
+	equal(ids(everything), "Power RearDoor Register Pumps Cameras Shelves Pages")
+	equal(Objectives.countUrgent(Objectives.list(facts(everything))), 4)
+	everything.hasCashier = true
+	equal(Objectives.countUrgent(Objectives.list(facts(everything))), 3, "someone is at the register")
+	local seen = {}
+	for _, objective in Objectives.list(facts(everything)) do
+		assert(not seen[objective.id])
+		seen[objective.id] = true
+		assert(objective.text ~= "" and objective.icon ~= "")
+		assert(not objective.alert or objective.isUrgent, "an alert is always urgent")
+	end
+	local function text(changes): string
+		local objective = Objectives.list(facts(changes))[1]
+		return `{objective.text}/{objective.value or ""}`
+	end
+	equal(text({ emptyShelves = 1, lowShelves = 4 }), "1 empty shelf/")
+	equal(text({ emptyShelves = 2 }), "2 empty shelves/")
+	equal(text({ lowShelves = 1 }), "1 shelf is nearly empty/")
+	equal(text({ lowShelves = 4 }), "4 shelves nearly empty/")
+	equal(text({ pagesLeft = 1 }), "Find tonight's pages/2 of 3")
+end)
+
+case("progress: how far to the next level, up to the highest", function()
+	local function standing(xp: number): string
+		local level, share, left = Progress.standing(xp)
+		return string.format("%d %.2f %s", level, share, tostring(left))
+	end
+	equal(standing(0), "1 0.00 100")
+	equal(standing(25), "1 0.25 75")
+	equal(standing(100), "2 0.00 150")
+	equal(
+		standing(Progress.xpFor(ProgressConfig.MaxLevel) - 1):match("^%d+"),
+		tostring(ProgressConfig.MaxLevel - 1)
+	)
+	equal(standing(Progress.xpFor(ProgressConfig.MaxLevel)), `{ProgressConfig.MaxLevel} 1.00 nil`)
+	equal(standing(1e9), `{ProgressConfig.MaxLevel} 1.00 nil`)
+end)
+
+case("upgrades: how many can be bought now", function()
+	local function count(coins: number, xp: number, upgrades): number
+		return Upgrades.countAffordable({ coins = coins, xp = xp, upgrades = upgrades or {} })
+	end
+	equal(count(0, 1e9), 0)
+	equal(count(1e6, 1e9), #UpgradeConfig)
+	assert(count(1e6, 0) < #UpgradeConfig, "some need a level")
+	local all = {}
+	for _, upgrade in UpgradeConfig do
+		all[upgrade.Id] = #upgrade.Levels
+	end
+	equal(count(1e6, 1e9, all), 0, "nothing left to buy")
 end)
 
 Check.finish()

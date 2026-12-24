@@ -320,7 +320,7 @@ function Bot:_serve()
 		end
 		local buttons = {}
 		for _, child in self:_item("Register", "Buttons"):GetChildren() do
-			if child:IsA("TextButton") then
+			if child:IsA("TextButton") and child.Visible then
 				table.insert(buttons, child)
 			end
 		end
@@ -331,7 +331,7 @@ function Bot:_serve()
 		if title:find("scan") then
 			idle = 0
 			for _, button in buttons do
-				if button.Parent then
+				if button.Visible and button.Interactable then
 					self:_press(button)
 				end
 			end

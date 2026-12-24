@@ -40,6 +40,13 @@ export type Options = {
 }
 
 local windows: { any } = {}
+local listeners: { () -> () } = {}
+
+local function changed()
+	for _, listener in listeners do
+		listener()
+	end
+end
 
 function Modal.new(options: Options)
 	local layer = options.Layer or Theme.Layer.Window
@@ -184,6 +191,7 @@ function Modal:open()
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 		GuiService:Select(self.panel)
 	end
+	changed()
 end
 
 function Modal:close()
@@ -199,6 +207,7 @@ function Modal:close()
 	if self.onClosed then
 		self.onClosed()
 	end
+	changed()
 end
 
 -- The open window in front of all others.
@@ -214,6 +223,11 @@ end
 
 function Modal.isAnyOpen(): boolean
 	return front() ~= nil
+end
+
+-- Calls back whenever a window opens or closes.
+function Modal.onChanged(listener: () -> ())
+	table.insert(listeners, listener)
 end
 
 function Modal.start()

@@ -1,10 +1,13 @@
 --[[
 	Moves this player's camera somewhere else, for the title, the security cameras and hiding places.
-	World prompts are switched off meanwhile, and while the player is down, because none would work.
+	World prompts are switched off meanwhile, while the player is down, because none would work, and while a window
+	is open, so that a key pressed there does not open a door behind it.
 ]]
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
+
+local Modal = require(script.Parent.Parent.UI.Modal)
 
 local ViewPoint = {}
 
@@ -15,7 +18,9 @@ local currentView = NORMAL_VIEW
 local connection: RBXScriptConnection? = nil
 
 local function refreshPrompts()
-	ProximityPromptService.Enabled = current == nil and Players.LocalPlayer:GetAttribute("Downed") == nil
+	ProximityPromptService.Enabled = current == nil
+		and Players.LocalPlayer:GetAttribute("Downed") == nil
+		and not Modal.isAnyOpen()
 end
 
 local function hold()
@@ -44,6 +49,7 @@ end
 
 function ViewPoint.start()
 	Players.LocalPlayer:GetAttributeChangedSignal("Downed"):Connect(refreshPrompts)
+	Modal.onChanged(refreshPrompts)
 end
 
 return ViewPoint

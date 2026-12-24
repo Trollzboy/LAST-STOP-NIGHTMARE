@@ -17,8 +17,6 @@ local Layout = {}
 	  cluster  how far its buttons reach from the left
 	  left, right, bottom   notches and rounded corners
 	  jump     the jump button: size, and distance from the right and the bottom
-	  chat     the chat window at the bottom left (UI/Chat). Its real size is not documented: this is 0.7 by 0.8
-	           of 475 by 275, with its margin
 ]]
 Layout.Devices = {
 	SmallPhone = { width = 667, height = 375, top = 58, cluster = 164, jump = { 70, 95, 90 } },
@@ -33,9 +31,31 @@ Layout.Devices = {
 		jump = { 70, 95, 90 },
 	},
 	Tablet = { width = 1024, height = 768, top = 58, cluster = 164, jump = { 120, 170, 210 } },
-	Laptop = { width = 1366, height = 768, top = 58, cluster = 164, chat = { 341, 228 } },
-	Desktop = { width = 1920, height = 1080, top = 58, cluster = 164, chat = { 341, 228 } },
+	Laptop = { width = 1366, height = 768, top = 58, cluster = 164 },
+	Desktop = { width = 1920, height = 1080, top = 58, cluster = 164 },
+	-- The hardest of `More`: the smallest phone still in use, a window that is not on the whole screen, a sofa.
+	SmallAndroid = { width = 640, height = 360, top = 58, cluster = 164, jump = { 70, 95, 90 } },
+	Window = { width = 800, height = 600, top = 58, cluster = 164 },
+	Console = { width = 1920, height = 1080, top = 58, cluster = 164, gamepad = true },
 }
+
+-- More sizes, for tools/ui/audit. They passed when they were last tried, except for the smallest: see docs/QA.md.
+Layout.More = {
+	Phone4Inch = { width = 568, height = 320, jump = { 70, 95, 90 } },
+	TallAndroid = { width = 915, height = 412, left = 32, bottom = 16, jump = { 70, 95, 90 } },
+	LargePhone = { width = 932, height = 430, left = 59, right = 59, bottom = 21, jump = { 70, 95, 90 } },
+	WidePhone = { width = 1000, height = 412, left = 40, right = 40, bottom = 16, jump = { 70, 95, 90 } },
+	SmallTablet = { width = 1133, height = 744, bottom = 20, jump = { 120, 170, 210 } },
+	LargeTablet = { width = 1366, height = 1024, bottom = 20, jump = { 120, 170, 210 } },
+	Foldable = { width = 1104, height = 884, jump = { 120, 170, 210 } },
+	SmallLaptop = { width = 1280, height = 720 },
+	Monitor1440 = { width = 2560, height = 1440 },
+	Ultrawide = { width = 3440, height = 1440 },
+	Monitor4K = { width = 3840, height = 2160 },
+}
+for _, device in Layout.More do
+	device.top, device.cluster = 58, 164
+end
 
 -- What the test engine needs to know about a device.
 function Layout.insets(device)
@@ -48,7 +68,7 @@ function Layout.insets(device)
 end
 function Layout.input(device)
 	local input = roblox.Enum.PreferredInput
-	return if device.jump then input.Touch else input.KeyboardAndMouse
+	return if device.gamepad then input.Gamepad elseif device.jump then input.Touch else input.KeyboardAndMouse
 end
 
 export type Rect = { x: number, y: number, w: number, h: number }

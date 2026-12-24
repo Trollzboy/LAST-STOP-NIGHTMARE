@@ -38,14 +38,16 @@ local queue = QueueLine.new()
 local isOpen = false -- during a shift
 local operator: Player? = nil
 local operatedAt = 0 -- when the operator last pressed something
-local sale: { customer: any, checkout: any, lastActionAt: number, words: any }? = nil
+-- `wrong` lists the change options tried for nothing, so that the screen can cross them out.
+local sale: { customer: any, checkout: any, lastActionAt: number, words: any, wrong: { number } }? = nil
 
-local function sendView()
+-- `paid` is what the sale that just ended was worth.
+local function sendView(paid: number?)
 	SharedState.set("Queue", if isOpen then queue:length() else nil)
 	if not operator then
 		return
 	end
-	local view = { waiting = queue:length(), power = PowerService.isOn() }
+	local view = { waiting = queue:length(), power = PowerService.isOn(), paid = paid }
 	if sale then
 		local checkout = sale.checkout
 		view.phase = checkout.phase
@@ -59,6 +61,7 @@ local function sendView()
 		if checkout.phase == "Payment" then
 			view.tendered = checkout.tendered
 			view.options = checkout.options
+			view.wrong = sale.wrong
 		end
 	end
 	Net.remote(Net.Names.RegisterView):FireClient(operator, view)
@@ -122,13 +125,18 @@ local function onPay(player: Player, option: number)
 	operatedAt = os.clock()
 	local hands = if result ~= "Paid" then "Key" elseif sale.checkout.method == "Cash" then "Till" else "Card"
 	Acts.play(player, hands, registerPart.Position)
+	local paid = nil
 	if result == "Paid" then
+		paid = if sale.words then nil else sale.checkout.total
 		AnomalyService.decide(sale.customer, "Serve", nil, sale.checkout.total, player)
 	else
+		if not table.find(sale.wrong, option) then
+			table.insert(sale.wrong, option)
+		end
 		sale.customer:speak("That's not the right change.")
 		EconomyService.note("WrongChange", "Wrong change")
 	end
-	sendView()
+	sendView(paid)
 end
 
 ---------------------------------------------------------------- used by customers
@@ -196,7 +204,7 @@ function RegisterService.present(
 )
 	assert(queue:first() == customer, "Only the first customer in line can be served")
 	local checkout = Checkout.new(items, method, math.random)
-	sale = { customer = customer, checkout = checkout, lastActionAt = -math.huge, words = words }
+	sale = { customer = customer, checkout = checkout, lastActionAt = -math.huge, words = words, wrong = {} }
 	sendView()
 	return checkout
 end
@@ -223,7 +231,9 @@ function RegisterService.start()
 		Range = PROMPT_RANGE,
 	})
 
-	PowerService.onChanged(sendView)
+	PowerService.onChanged(function()
+		sendView()
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		if player == operator then
 			release()

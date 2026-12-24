@@ -30,8 +30,10 @@ local REST = { -- every screen after the title
 	"Decide",
 	"Register",
 	"Report",
+	"Payment",
 	"Cameras",
 	"Hiding",
+	"Alerts",
 	"Danger",
 	"Down",
 	"Results",
@@ -221,6 +223,7 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 			"Options",
 			"CallOuts",
 			"Hiding",
+			"Alerts",
 			"Danger",
 			"Down",
 			"Crew",
@@ -228,7 +231,18 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 			"Ending",
 		})
 	then
-		if not wantsAny({ "Hud", "Register", "Decide", "Report", "Cameras", "CamerasDown", "Prompt" }) then
+		if
+			not wantsAny({
+				"Hud",
+				"Register",
+				"Decide",
+				"Report",
+				"Payment",
+				"Cameras",
+				"CamerasDown",
+				"Prompt",
+			})
+		then
 			return
 		end
 	end
@@ -295,6 +309,24 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 		place(p, 8, -20)
 		trigger(engine, tagged(engine, "Generator")[1], p)
 	end
+	if wants("Payment") then
+		-- Change to give, with one amount tried for nothing.
+		Play.remote(engine, "RegisterView"):FireClient(p, {
+			waiting = 4,
+			power = true,
+			phase = "Payment",
+			method = "Cash",
+			total = 2725,
+			tendered = 10000,
+			options = { 7275, 7175, 8275 },
+			wrong = { 2 },
+			items = {},
+		})
+		engine:run(0.5)
+		show("Payment", engine, p)
+		Play.remote(engine, "RegisterView"):FireClient(p, nil)
+		engine:run(0.3)
+	end
 	if wantsAny({ "Cameras", "CamerasDown" }) then
 		place(p, 26, -18)
 		trigger(engine, tagged(engine, "SecurityConsole")[1], p)
@@ -312,6 +344,24 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 		engine:run(0.5)
 		show("Hiding", engine, p)
 		press(engine, find(gui(p, "Hiding"), "Leave"))
+	end
+	if wants("Alerts") then
+		-- As much wrong at once as there can be, with a box in the arms.
+		local shared = engine.game:GetService("ReplicatedStorage").GameState
+		local door = tagged(engine, "RearDoor")[1]
+		shared:SetAttribute("Power", false)
+		shared:SetAttribute("CamerasDown", true)
+		shared:SetAttribute("Danger", "Hunting")
+		door:SetAttribute("IsOpen", true)
+		p:SetAttribute("BoxCount", 5)
+		engine:run(0.5)
+		show("Alerts", engine, p)
+		shared:SetAttribute("Power", true)
+		shared:SetAttribute("CamerasDown", false)
+		shared:SetAttribute("Danger", nil)
+		door:SetAttribute("IsOpen", false)
+		p:SetAttribute("BoxCount", nil)
+		engine:run(0.5)
 	end
 	if wants("Danger") then
 		p:SetAttribute("Hunted", true)
@@ -414,7 +464,30 @@ function Tour.world(visit: (string, any) -> ())
 	engine:run(0.5)
 	visit("DownMarker", find(other.Character, "DownMarker"))
 
+	-- What someone with a box sees: a sign at the shelves, and prompts that say how many fit.
+	Play.command(engine, p, "Event:Blackout")
+	engine:run(5)
+	place(p, -30, 40)
+	engine:run(0.5)
+	visit("GuideMark", find(tagged(engine, "Generator")[1], "GuideMark"))
+	p:SetAttribute("BoxCount", 24)
+	engine:run(0.3)
+	visit("ShelfSign", find(tagged(engine, "Shelf")[1], "Room"))
 	local inputs = roblox.Enum.ProximityPromptInputType
+	for _, tag in { "Shelf", "SupplyCrate" } do
+		for box, count in { None = false, Full = 12, Some = 11 } do
+			p:SetAttribute("BoxCount", count or nil)
+			local prompt = tagged(engine, tag)[1].ProximityPrompt
+			engine
+				.signal(engine.game:GetService("ProximityPromptService"), "PromptShown")
+				:fire(nil, prompt, inputs.Touch)
+			engine:run(0.2)
+			visit(`Prompt{tag}{box}`, gui(p, "Prompts"):FindFirstChild("Prompt"))
+			engine.signal(prompt, "PromptHidden"):fire()
+			engine:run(0.1)
+		end
+	end
+	p:SetAttribute("BoxCount", nil)
 	local prompts = engine.game:GetService("ProximityPromptService")
 	for _, prompt in engine.workspace:GetDescendants() do
 		if prompt.ClassName == "ProximityPrompt" and prompt.Enabled then

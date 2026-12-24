@@ -9,6 +9,7 @@
 	  Covered   text or a button under something else
 	  Faint     too little contrast between text and what is behind it
 	  Taken     where Roblox has its own: a button at the top bar, anything under the jump button or the chat
+	  Thumb     panels that catch so many touches at the bottom left that walking often does not start
 ]]
 local Layout = require("./layout")
 
@@ -16,6 +17,7 @@ local MIN_TEXT = 12
 local MIN_TAP = 44
 local BRIGHT = 0.42 -- how bright (0 to 1) the brightest place behind a see-through panel is, for contrast
 local SLACK = 0.6 -- of a pixel
+local MOST_CAUGHT = 0.45 -- of the area where Roblox lets a thumb start to walk. The register needs the most
 
 local Checks = {}
 
@@ -70,10 +72,9 @@ local function shows(item): boolean
 	return item.text ~= nil and item.object.Text ~= "" and item.object.TextTransparency < 0.95
 end
 
+-- Also one that is off now: it will be on at another moment, in the same place.
 local function isButton(object): boolean
-	return (object.ClassName == "TextButton" or object.ClassName == "ImageButton")
-		and object.Active
-		and object.Interactable
+	return (object.ClassName == "TextButton" or object.ClassName == "ImageButton") and object.Active
 end
 
 local function channel(v: number): number
@@ -109,19 +110,31 @@ local function visiblePart(rect, clip)
 end
 
 -- What of Roblox's own interface is on the screen now, for the options of `run`.
-function Checks.around(engine): { canJump: boolean, hasChat: boolean }
+function Checks.around(engine): { canJump: boolean, hasChat: boolean, chat: { number }? }
+	-- The size of the chat window is not documented by Roblox: this is what 475 by 275 becomes, with its margin.
+	local window = engine.game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
+	local chat = nil
+	if window and Layout.enumName(window.VerticalAlignment) == "Bottom" then
+		chat = { 475 * window.WidthScale + 9, 275 * window.HeightScale + 8 }
+	end
 	return {
 		canJump = engine.game:GetService("GuiService").TouchControlsEnabled,
 		hasChat = engine.coreGui.Chat ~= false,
+		chat = chat,
 	}
 end
 
 --[[
 	`device` is one of Layout.Devices. `options`:
 	  canJump   the jump button is on the screen
-	  hasChat   the chat window is on the screen; true when left out
+	  hasChat   the chat window may be on the screen; true when left out
+	  chat      its size at the bottom left. Elsewhere it is over our things, and the player closes it
 ]]
-function Checks.run(screens: { any }, device, options: { canJump: boolean?, hasChat: boolean? }?)
+function Checks.run(
+	screens: { any },
+	device,
+	options: { canJump: boolean?, hasChat: boolean?, chat: { number }? }?
+)
 	local faults = {}
 	local function fault(kind: string, item, detail: string)
 		table.insert(faults, { kind = kind, where = pathOf(item.object), detail = detail })
@@ -152,11 +165,26 @@ function Checks.run(screens: { any }, device, options: { canJump: boolean?, hasC
 		end
 	end
 
-	local hasChat = device.chat and not (options and options.hasChat == false)
+	local chat = if options and options.hasChat ~= false then options.chat else nil
 	local jump = nil
 	if device.jump and options and options.canJump then
 		local size, right, bottom = table.unpack(device.jump)
 		jump = { x = safe.x + safe.w - right, y = safe.y + safe.h - bottom, w = size, h = size }
+	end
+
+	if jump and not hasWindow then
+		-- Roblox's own area for the left thumb: 40% of the width, the lower two thirds.
+		local thumb = { x = 0, y = device.height / 3, w = device.width * 0.4, h = device.height * 2 / 3 }
+		for _, item in order do
+			local over = Layout.overlap(item.rect, thumb)
+			local share = over.w * over.h / (thumb.w * thumb.h)
+			local isCurtain = pathOf(item.object):find("^Curtain%.") ~= nil -- there for a moment only
+			local isShade = item.rect.w >= device.width * 0.98 and item.rect.h >= device.height * 0.98 -- on purpose
+			local isCaught = item.object.Active and over.w > 0 and over.h > 0 and share > MOST_CAUGHT
+			if isCaught and not isCurtain and not isShade then
+				fault("Thumb", item, string.format("catches touches on %.0f%% of it", share * 100))
+			end
+		end
 	end
 
 	for i, item in order do
@@ -249,7 +277,7 @@ function Checks.run(screens: { any }, device, options: { canJump: boolean?, hasC
 			if hit.w > 1 and hit.h > 1 and not isBackdrop then
 				fault("Taken", item, "under Roblox's top bar")
 			end
-			if jump and not isBackdrop then
+			if jump and not isBackdrop and not hasWindow then -- Roblox's touch controls are under our windows
 				local over = Layout.overlap(rect, jump)
 				if over.w > 1 and over.h > 1 then
 					fault("Taken", item, "under the jump button")
@@ -296,8 +324,8 @@ function Checks.run(screens: { any }, device, options: { canJump: boolean?, hasC
 			end
 		end
 		-- The chat may be over a window that is open for a moment, but not over what stays.
-		if hasChat and not isDimmed and not hasWindow then
-			local w, h = device.chat[1], device.chat[2]
+		if chat and not isDimmed and not hasWindow then
+			local w, h = chat[1], chat[2]
 			local over = Layout.overlap(own, { x = 0, y = device.height - h, w = w, h = h })
 			if over.w > 1 and over.h > 1 then
 				fault("Taken", item, "under the chat window")

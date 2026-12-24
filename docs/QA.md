@@ -1,0 +1,83 @@
+# QA report: PC, tablet and phone
+
+What was tested, what was found and fixed, and what is still open.
+
+> **Nothing here ran in Roblox Studio or on a real device.** The tests run the real place file, with all its scripts, in a program of mine that behaves like Roblox: players join, press, walk and leave. It cannot measure frames per second, heat, battery, real touch or how Roblox draws. Those need you: see the [checklist](UI_TESTING.md#4-what-only-a-real-device-can-tell).
+
+## Results
+
+| Area | Tested | Result |
+|---|---|---|
+| Whole suite | All systems, in 66 parts | 428 passed, 0 failed |
+| Screens | 28 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
+| More screen sizes | The same 28 on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
+| Touch | What lies under the jump button, and what catches the thumb that walks | 0 faults after two fixes |
+| Doing everything wrong | 27 evenings of 7 minutes, two shifts each: four players press any button, use anything, turn their phones, leave and return, with up to 0.4 s delay | No error, nobody stuck, nothing left behind |
+| Memory | 1, 3 and 5 nights in a row with four players | 37 MB each time, for the server and four players together. It does not grow |
+| Leftovers | 7 nights in a row, three times | Same number of connections (3,500) and of running threads (26) after each |
+| Collisions | 203 solid parts, walking and jumping from every spawn, 125,000 spots | Nobody gets off the map, onto the roof, out of the lobby or stuck |
+| Deliberate breaks | 30 faults put in on purpose, to test the tests | All 30 noticed |
+
+## Found and fixed
+
+| Fault | Where | Now |
+|---|---|---|
+| **The arrow to the next night was covered by the Options button.** It was already so in the last version you got | Every device | The panel stands beside the buttons |
+| The crew list in the lobby caught the thumb on up to 61% of the area where walking starts. A thumb that landed there did not walk | Small phones most | Touches go through it |
+| The level bar reached under the jump button | Phones | Moved clear of it |
+| Parts of screens were cut off on low screens | Screens lower than 360 pixels | Everything gets a little smaller there |
+| The chat covered other things | Small windows on a computer | It adapts its width, and goes to the top |
+| The register made new buttons for each customer | All | The same few are used again |
+
+Why the covered arrow was missed before: the check left out buttons that are switched off, and the arrow is off until a second night is open. It now counts them.
+
+## Speed
+
+Work that changed nothing is gone:
+
+| Written to objects per second, by all four players | Before | Now |
+|---|---|---|
+| Crew list and goals | 668 | 80 |
+| Danger screen, while there is no danger | 140 | 0 |
+| Clock and messages | 52 | 34 |
+
+Parked cars are no longer moved to the place where they already are.
+
+By far the most work on a player's device is the movement of bodies: about 80% of what my scripts do in each frame. It is already limited to bodies within 95 studs and in front of the camera. If a phone struggles, look there first: lower `Near` and `Far` in `src/shared/Config/MotionConfig.luau`.
+
+## What has to be drawn and loaded
+
+| | Amount |
+|---|---|
+| Parts in the map | 735, all anchored. 207 of them solid |
+| Lights | 33. At most 30 lit at once, and at most 4 with shadows |
+| Detailed props, when imported | 503 meshes of 90 different models, 151,000 triangles in all |
+| Their pictures | 96, nearly all 1024 × 1024 |
+| Sounds | 95 files, 6.4 MB |
+| Place file | 0.4 MB, without props and sounds |
+
+- **Only what is near is loaded.** Roblox's streaming is on, and the game waits for the parts it needs.
+- **The loading screen needs no picture**, and a quick connection waits less than 3 seconds. Sounds load in the background.
+- **The pictures of the props are the largest item**: about 130 MB if Roblox kept all of them at full size. That is my estimate. Roblox lowers them by itself on weak devices.
+
+## Still open
+
+| Limit | What it means |
+|---|---|
+| Never run in Studio or on a device | Frame rate, memory on a phone, real touch and the look of text are unknown |
+| 4-inch phones (568 × 320) | Everything works and is on the screen, but text is 10.7 pixels high instead of 12, buttons are 40 pixels instead of 44, and the fourth call-out button lies partly under the jump button |
+| The register on a small phone | Its panel covers up to 40% of the area where the thumb starts to walk. The rest is free, and there is a Leave button |
+| Collision test | It does not try running jumps over gaps |
+| Only four players at once were tested | That is the most the game allows |
+| Silent, with simple blocks | Until the sounds are uploaded and the three prop files are saved in this folder |
+
+## Run it yourself
+
+```
+rojo build -o build/LastStop.rbxl
+lune run tests/all                            # everything
+lune run tests/monkey                         # four evenings of doing everything wrong
+EVENINGS="20 26" lune run tests/monkey        # other evenings
+lune run tools/ui/audit More "" brief         # the 11 other screen sizes
+lune run tests/map                            # also where players can get to
+```

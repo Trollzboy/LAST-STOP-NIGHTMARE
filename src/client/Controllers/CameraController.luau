@@ -26,6 +26,8 @@ local Theme = require(UI.Theme)
 local LINES = 24
 local PANEL_WIDTH = 560
 local TAP_PIXELS = 70 -- how close to a customer a tap must be
+local HINT_SECONDS = 2
+local HINT = "Tap a customer to mark them for everyone"
 local BLACK = Color3.new(0, 0, 0)
 
 local CameraController = {}
@@ -229,7 +231,7 @@ function CameraController.start()
 	local hint = Create.label({
 		Name = "Hint",
 		Style = "Small",
-		Text = "Tap a customer to mark them for everyone",
+		Text = HINT,
 		TextWrapped = true,
 		Position = UDim2.fromOffset(174, 0),
 		Size = UDim2.new(1, -174 - 140, 1, 0),
@@ -250,6 +252,12 @@ function CameraController.start()
 		end)
 
 	local view = nil
+	local answer: string?, answerColor = nil, Theme.Muted -- to the last tap, for a moment
+	local function refreshHint()
+		hint.Text = answer
+			or if SharedState.get("CamerasDown") then "Leave, then reset the cameras at this desk" else HINT
+		hint.TextColor3 = if answer then answerColor else Theme.Muted
+	end
 	local function draw()
 		if view and not gui.Enabled then
 			Motion.enter(panel, 0, 24)
@@ -266,9 +274,7 @@ function CameraController.start()
 		if view then
 			title.Text = `CAM {view.camera}  {view.label}`
 			noSignal.Visible = not hasSignal
-			hint.Text = if hasSignal
-				then "Tap a customer to mark them for everyone"
-				else "Leave, then reset the cameras at this desk"
+			refreshHint()
 			tint.BackgroundTransparency = if hasSignal then 0.86 else 0
 		end
 		paint(if view and hasSignal then view.wrong else {})
@@ -289,11 +295,33 @@ function CameraController.start()
 	end)
 
 	local mark = Net.remote(Net.Names.CameraMark)
+	local answers = 0
 	local function tap(x: number, y: number)
-		local model = view and not SharedState.get("CamerasDown") and customerAt(x, y)
-		if model then
-			mark:FireServer(model:GetAttribute("VisitId"))
+		if not view or SharedState.get("CamerasDown") then
+			return
 		end
+		local model = customerAt(x, y)
+		local isMine = false -- marked by this player already: then the server takes the mark away
+		if model then
+			local names = model:GetAttribute("MarkedBy") or ""
+			isMine = names:find(Players.LocalPlayer.DisplayName, 1, true) ~= nil
+			mark:FireServer(model:GetAttribute("VisitId"))
+			Sounds.play("Press")
+		end
+		answer = if not model
+			then "Nobody there. Tap on a customer"
+			elseif isMine then "Your mark is gone"
+			else "Marked for everyone"
+		answerColor = if model then Theme.Good else Theme.Accent
+		refreshHint()
+		answers += 1
+		local mine = answers
+		task.delay(HINT_SECONDS, function()
+			if answers == mine then
+				answer = nil
+				refreshHint()
+			end
+		end)
 	end
 	UserInputService.TouchTap:Connect(function(positions: { Vector2 }, isUsed: boolean)
 		if not isUsed then

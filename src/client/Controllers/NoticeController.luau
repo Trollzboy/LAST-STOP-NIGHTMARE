@@ -1,4 +1,7 @@
--- Short messages from the server, stacked at the left of the screen under Roblox's own buttons.
+--[[
+	Short messages from the server, stacked at the left of the screen under Roblox's own buttons. Good news goes
+	first when there is no room, and a warning last. The same message twice counts: "x2".
+]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,7 +18,9 @@ local Theme = require(UI.Theme)
 local SHOW_SECONDS = 4
 local WARNING_SECONDS = 7 -- something is about to happen, so it stays longer
 local CAPTION_SECONDS = 2.5
-local RANKS = { Sound = 0, Call = 1, Warning = 3 }
+-- Which one goes first when there is no room: the lowest, and of those the oldest.
+local RANKS = { Sound = 0, Call = 1, Info = 2, Good = 2, Bad = 3, Warning = 4 }
+local COUNTED = { Good = true, Bad = true } -- happened once more. The others were only said again
 local MOST_SHOWN, MOST_ON_PHONE = 3, 2 -- on a phone the register needs the room below
 local WIDTH = 262
 local LETTERS_IN_LINE = 24 -- at least this many fit
@@ -30,7 +35,9 @@ local TONES = {
 	Sound = { color = Theme.Muted, icon = "Sound" },
 }
 
-local SOUNDS = { Good = "Good", Bad = "Bad", Call = "Call" } -- a warning comes with its own. See EventConfig
+-- Information is an answer to something the player did, and that has a sound already. A warning comes with its own:
+-- see EventConfig.
+local SOUNDS = { Good = "Good", Bad = "Bad", Call = "Call" }
 local SOUND_WAITS = 0.12 -- seconds, in case something more important is heard at the same time
 local ALERT_COUNTS = 0.6 -- ...within these seconds, and then a message makes no sound
 
@@ -54,22 +61,25 @@ function NoticeController.start()
 
 	local shown: { TextLabel } = {}
 	local serial = 0
-	local function remove(label: TextLabel)
+	-- `isOver` when it was there long enough: then it fades. Otherwise another one needs its place now.
+	local function remove(label: TextLabel, isOver: boolean?)
 		local index = table.find(shown, label)
 		if index then
 			table.remove(shown, index)
-			label:Destroy()
+			if isOver then
+				label.Name = "Gone" -- only its picture is still there
+				Motion.fadeAway(label, Theme.Smooth)
+			else
+				label:Destroy()
+			end
 		end
 	end
 
-	-- When there is no room, captions go first, then messages from players, and warnings last, so nothing can
-	-- push one out.
 	local function trim()
 		while #shown > (if Responsive.isCompact() then MOST_ON_PHONE else MOST_SHOWN) do
 			local first, best = shown[1], math.huge
 			for _, label in shown do -- the oldest one first
-				local tone = label:GetAttribute("Tone")
-				local rank = RANKS[tone] or 2
+				local rank = RANKS[label:GetAttribute("Tone")] or RANKS.Info
 				if rank < best then
 					first, best = label, rank
 				end
@@ -83,13 +93,19 @@ function NoticeController.start()
 	end)
 
 	function show(text: string, tone: string)
+		local count = 1
 		for _, label in shown do -- the same message again takes the place of the first
-			if label.Text == text and label:GetAttribute("Tone") == tone then
+			if label:GetAttribute("Message") == text and label:GetAttribute("Tone") == tone then
+				count = label:GetAttribute("Count") + (if COUNTED[tone] then 1 else 0)
 				remove(label)
 				break
 			end
 		end
 		serial += 1
+		local message = text
+		if count > 1 then
+			text ..= `  x{count}`
+		end
 		local look = TONES[tone] or TONES.Info
 		local lines = math.ceil((utf8.len(text) or #text) / LETTERS_IN_LINE)
 		local label = Create.instance("TextLabel", {
@@ -123,6 +139,8 @@ function NoticeController.start()
 			}),
 		})
 		label:SetAttribute("Tone", tone)
+		label:SetAttribute("Message", message)
+		label:SetAttribute("Count", count)
 		Motion.fadeIn(label, Theme.PanelTransparency)
 		Motion.to(label, Theme.Smooth, { TextTransparency = 0 })
 		table.insert(shown, label)
@@ -131,7 +149,7 @@ function NoticeController.start()
 			then WARNING_SECONDS
 			elseif tone == "Sound" then CAPTION_SECONDS
 			else SHOW_SECONDS
-		task.delay(seconds, remove, label)
+		task.delay(seconds, remove, label, true)
 		if SOUNDS[tone] then
 			task.delay(SOUND_WAITS, function()
 				if Sounds.sinceGroup("Alerts") > ALERT_COUNTS then

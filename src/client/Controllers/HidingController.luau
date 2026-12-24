@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
 local Net = require(Shared.Net)
+local SharedState = require(Shared.SharedState)
 local ViewPoint = require(script.Parent.ViewPoint)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
@@ -71,10 +72,9 @@ function HidingController.start()
 		Size = UDim2.new(1, -62 - 160, 0, 30),
 		Parent = panel,
 	})
-	Create.label({
+	local detail = Create.label({
 		Name = "Detail",
 		Style = "Small",
-		Text = "Stay until it has gone",
 		Position = UDim2.fromOffset(62, 47),
 		Size = UDim2.new(1, -62 - 160, 0, 21),
 		Parent = panel,
@@ -96,6 +96,15 @@ function HidingController.start()
 	}).Activated
 		:Connect(getOut)
 	UserInputService.JumpRequest:Connect(getOut)
+
+	-- The same news as under the clock, as advice.
+	local function refreshDetail()
+		local isNear = SharedState.get("Danger") ~= nil
+		detail.Text = if isNear then "Stay until it has gone" else "It is quiet. You can get out"
+		detail.TextColor3 = if isNear then Theme.Accent else Theme.Good
+	end
+	SharedState.changed("Danger"):Connect(refreshDetail)
+	refreshDetail()
 
 	localPlayer:GetAttributeChangedSignal("Hiding"):Connect(function()
 		local label = localPlayer:GetAttribute("Hiding")

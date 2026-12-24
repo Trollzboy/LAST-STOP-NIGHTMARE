@@ -39,4 +39,11 @@ return table.freeze({
 		Choices = { "Off", "On" },
 		Default = 1,
 	},
+	{
+		Id = "Guide",
+		Name = "Guide marks",
+		Detail = "Show where to go",
+		Choices = { "On", "Off" },
+		Default = 1,
+	},
 })

@@ -97,6 +97,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 	end
 	local pose = HOLDS[options.Kind] or OTHER_HOLD
 	prompt:SetAttribute("Pose", pose)
+	prompt:SetAttribute("Kind", options.Kind) -- for what clients add to the words. See Logic/PromptHints
 	local entry: Entry = {
 		prompt = prompt,
 		handler = handler,

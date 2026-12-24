@@ -129,7 +129,7 @@ case("ordinary customers never look like an anomaly", function()
 		local slid = engine.slid[model] or 0
 		assert(slid < 0.3, `slid {slid} studs without stepping, which is how an anomaly moves`)
 	end
-	assert(count >= 18, `only {count} customers`)
+	assert(count >= 12, `only {count} customers`) -- a night brings 14 to 24, by chance
 	assertClean(engine)
 end)
 

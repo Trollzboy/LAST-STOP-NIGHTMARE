@@ -301,6 +301,8 @@ SoundConfig.Sounds = {
 
 	---------------------------------------------------------------- screens
 	Press = { Files = files("Press", 1), Group = "Interface", Level = -13, Pitch = 0.03, Gap = 0.05 },
+	-- Something is missing. Lower and softer than a press, so that it never sounds like a mistake.
+	No = { Files = files("Press", 1), Group = "Interface", Level = -12, Speed = 0.6, Gap = 0.3 },
 	Open = { Files = files("Open", 1), Group = "Interface", Level = -15, Gap = 0.1 },
 	Close = { Files = files("Open", 1), Group = "Interface", Level = -18, Speed = 0.78, Gap = 0.1 },
 	Count = { Files = files("Count", 1), Group = "Interface", Level = -14 },

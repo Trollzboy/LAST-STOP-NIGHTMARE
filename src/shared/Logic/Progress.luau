@@ -43,6 +43,17 @@ function Progress.level(xp: number): number
 	return level
 end
 
+-- How far someone is: the level, the share of the way to the next one, and how much is left. No amount is left
+-- at the highest level.
+function Progress.standing(xp: number): (number, number, number?)
+	local level = Progress.level(xp)
+	if level >= ProgressConfig.MaxLevel then
+		return level, 1, nil
+	end
+	local from, to = Progress.xpFor(level), Progress.xpFor(level + 1)
+	return level, (xp - from) / (to - from), to - xp
+end
+
 function Progress.counts(share: number): boolean
 	return share >= ProgressConfig.CountsFrom
 end

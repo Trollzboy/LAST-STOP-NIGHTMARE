@@ -325,6 +325,7 @@ local function paint(button: TextButton, seconds: number)
 	if isOff then
 		fill, text = Theme.Panel, Theme.Muted
 	end
+	text = button:GetAttribute("Tone") or text
 	button.TextColor3 = text
 	local icon = button:FindFirstChild("Icon")
 	if icon then
@@ -398,9 +399,6 @@ function Create.button(properties: Properties): TextButton
 	button:GetPropertyChangedSignal("Interactable"):Connect(function()
 		paint(button, 0)
 	end)
-	button:GetAttributeChangedSignal("Kind"):Connect(function()
-		paint(button, 0)
-	end)
 	button.Activated:Connect(Sounds.press)
 	button.Parent = properties.Parent
 	return button
@@ -430,8 +428,11 @@ function Create.tile(properties: Properties): TextButton
 	return tile
 end
 
-function Create.setKind(button: TextButton, kind: string)
+-- `tone` is another colour for the letters and the icon, for a button that says how something ended.
+function Create.setKind(button: TextButton, kind: string, tone: Color3?)
 	button:SetAttribute("Kind", kind)
+	button:SetAttribute("Tone", tone)
+	paint(button, 0)
 end
 
 --[[
@@ -527,6 +528,28 @@ function Create.setMeter(meter: Frame, share: number, color: Color3?)
 	if color then
 		fill.BackgroundColor3 = color
 	end
+end
+
+-- A small number at the corner of a button: so many things to do behind it. Set it with setBadge.
+function Create.badge(parent: GuiObject): TextLabel
+	return build("TextLabel", {
+		Name = "Badge",
+		BackgroundColor3 = Theme.Accent,
+		BorderSizePixel = 0,
+		FontFace = Theme.FontBold,
+		TextColor3 = Theme.OnAccent,
+		TextSize = 16,
+		Position = UDim2.fromOffset(4, 4),
+		Size = UDim2.fromOffset(22, 22),
+		Visible = false,
+		ZIndex = 2,
+		Parent = parent,
+	}, {}, {}, { Create.instance("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+end
+
+function Create.setBadge(badge: TextLabel, count: number)
+	badge.Visible = count > 0
+	badge.Text = if count > 9 then "9+" else tostring(count)
 end
 
 -- A key on a keyboard, to show what to press.
@@ -631,13 +654,14 @@ function Create.marker(
 	part: BasePart,
 	color: Color3,
 	lift: number,
-	iconName: string
+	iconName: string,
+	width: number?
 ): BillboardGui
 	local marker = Create.board({
 		Name = name,
 		Adornee = part,
 		AlwaysOnTop = true,
-		Size = UDim2.fromOffset(240, 36),
+		Size = UDim2.fromOffset(width or 240, 36),
 		StudsOffsetWorldSpace = Vector3.new(0, lift, 0),
 		Parent = part,
 	})

@@ -122,6 +122,7 @@ function Engine.new(placePath: string)
 		hasDefaultLoading = true, -- Roblox's own loading screen, until a script takes it away
 		coreGui = {}, -- [name] = whether a script left Roblox's own interface on
 		insets = { top = 58, left = 0, right = 0, bottom = 0 }, -- pixels of the screen that are not free
+		lag = 0, -- seconds a message between a client and the server takes, each way
 		epoch = 0, -- added to os.time(), so that engines started at different moments can agree on the time
 		cloud = Engine.newCloud(),
 		_onClose = {},
@@ -130,7 +131,7 @@ function Engine.new(placePath: string)
 		owner = nil, -- the player whose client code is running, or nil for the server
 		_queue = {},
 		_sequence = 0,
-		_owners = {},
+		_owners = setmetatable({}, { __mode = "k" }) :: any, -- a thread that is gone is forgotten
 		_modules = {},
 		_clientMath = {}, -- [player] = its own math library
 		_signals = 0,
@@ -1146,21 +1147,32 @@ function Engine:_buildInstanceApi()
 			return signal(self, "Removed:" .. tag)
 		end,
 	}
+	-- What is sent arrives `engine.lag` seconds later. Attributes always arrive at once.
+	local function travel(remote, event: string, filter, ...)
+		if engine.lag == 0 then
+			signal(remote, event):fire(filter, ...)
+			return
+		end
+		local args = table.pack(...)
+		engine.globals.task.delay(engine.lag, function()
+			signal(remote, event):fire(filter, table.unpack(args, 1, args.n))
+		end)
+	end
 	Methods.RemoteEvent = {
 		FireServer = function(self, ...)
 			assert(engine.owner, "FireServer can only be called from a client")
-			signal(self, "OnServerEvent"):fire(nil, engine.owner, ...)
+			travel(self, "OnServerEvent", nil, engine.owner, ...)
 		end,
 		FireAllClients = function(self, first, ...)
 			assert(not engine.owner, "FireAllClients can only be called from the server")
 			engine:_sent("remotes", self.Name, #engine.players:GetPlayers())
-			signal(self, "OnClientEvent"):fire(nil, deepCopy(first), ...)
+			travel(self, "OnClientEvent", nil, deepCopy(first), ...)
 		end,
 		FireClient = function(self, player, first, ...)
 			assert(not engine.owner, "FireClient can only be called from the server")
 			assert(player.Parent, "FireClient: player has left")
 			engine:_sent("remotes", self.Name, 1)
-			signal(self, "OnClientEvent"):fire(function(owner)
+			travel(self, "OnClientEvent", function(owner)
 				return owner == player
 			end, deepCopy(first), ...)
 		end,
@@ -1498,6 +1510,7 @@ function Engine:_loadPlace(path: string)
 	local terrain = self.create("Terrain")
 	terrain.Name, terrain.CanCollide = "Terrain", false
 	terrain.Parent = self.workspace
+	self.create("ChatWindowConfiguration").Parent = self.game:GetService("TextChatService") -- Roblox adds it
 	self.workspace.Terrain = terrain
 	self.globals.game = self.game
 	self.globals.workspace = self.workspace

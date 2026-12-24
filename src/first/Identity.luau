@@ -11,6 +11,7 @@ end
 
 local DESIGN_HEIGHT = 720
 local MIN_SCALE = 0.75 -- a 60 unit button stays above the 44 px touch minimum
+local LEAST_UNITS = 480 -- every screen needs at least this height
 local MAX_SCALE = 1.3
 
 local Identity = {
@@ -29,7 +30,9 @@ local Identity = {
 
 -- Pixels for each unit, for a screen this high.
 function Identity.scale(height: number): number
-	return math.clamp(height / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
+	-- On the very smallest phones everything has to be a little smaller than is comfortable, or it does not fit.
+	local least = math.min(MIN_SCALE, height / LEAST_UNITS)
+	return math.clamp(height / DESIGN_HEIGHT, least, MAX_SCALE)
 end
 
 function Identity.make(className: string, properties: { [string]: any }, children: { Instance }?): any

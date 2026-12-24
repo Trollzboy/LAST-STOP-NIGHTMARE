@@ -3,7 +3,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local AchievementConfig = require(Shared.Config.AchievementConfig)
-local ProgressConfig = require(Shared.Config.ProgressConfig)
 local Progress = require(Shared.Logic.Progress)
 local ProgressView = require(script.Parent.Parent.ProgressView)
 local UI = script.Parent.Parent.UI
@@ -23,11 +22,8 @@ function RecordController.open()
 end
 
 local function levelText(xp: number): string
-	local level = Progress.level(xp)
-	if level == ProgressConfig.MaxLevel then
-		return `Level {level}, the highest`
-	end
-	return `Level {level}. {Progress.xpFor(level + 1) - xp} XP to level {level + 1}`
+	local level, _, left = Progress.standing(xp)
+	return if left then `Level {level}. {left} XP to level {level + 1}` else `Level {level}, the highest`
 end
 
 function RecordController.start()

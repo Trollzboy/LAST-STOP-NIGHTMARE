@@ -8,10 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local NightConfig = require(Shared.Config.NightConfig)
-local ProgressConfig = require(Shared.Config.ProgressConfig)
 local StoryConfig = require(Shared.Config.StoryConfig)
 local Progress = require(Shared.Logic.Progress)
 local Story = require(Shared.Logic.Story)
+local Upgrades = require(Shared.Logic.Upgrades)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local ProgressView = require(script.Parent.Parent.ProgressView)
@@ -20,14 +20,17 @@ local RecordController = require(script.Parent.RecordController)
 local UpgradeController = require(script.Parent.UpgradeController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
+local Dock = require(UI.Dock)
 local Focus = require(UI.Focus)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
+local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
 local SIDE_WIDTH = 296
 local ROW = 54
+local JUMP_ROOM = 32
 
 local LobbyController = {}
 
@@ -35,6 +38,7 @@ local LobbyController = {}
 local function createCrew(parent: Instance)
 	local panel = Create.panel({
 		Name = "Crew",
+		Active = false, -- it lies where a thumb starts to walk, and there is nothing to press
 		Position = UDim2.fromOffset(Theme.Margin, Theme.TopBar + 4),
 		Size = UDim2.fromOffset(SIDE_WIDTH, 0),
 		Parent = parent,
@@ -199,11 +203,15 @@ local function createProgress(parent: Instance)
 	local bar = Create.panel({
 		Name = "Progress",
 		Free = true,
+		Active = false, -- its buttons take their own taps; the rest is for walking
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -Theme.Margin),
 		Size = UDim2.fromOffset(630, Theme.ButtonHeight + 16),
 		Parent = parent,
 	})
+	Responsive.onResize(function()
+		local x = if Responsive.isCompact() then -JUMP_ROOM else 0 -- on a phone, clear of the jump button
+		bar.Position = UDim2.new(0.5, x, 1, -Theme.Margin)
+	end)
 	local standing = Create.box({
 		Name = "Standing",
 		Position = UDim2.fromOffset(Theme.Pad, 8),
@@ -240,6 +248,7 @@ local function createProgress(parent: Instance)
 		Size = UDim2.new(1, -158 - 2 * Theme.Pad - 8, 0, Theme.ButtonHeight),
 		Parent = bar,
 	}, 3)
+	local badge: TextLabel -- how many upgrades can be bought now
 	for i, list in
 		{
 			{ name = "Upgrades", text = "Upgrades", icon = "Upgrade", open = UpgradeController.open },
@@ -247,30 +256,30 @@ local function createProgress(parent: Instance)
 			{ name = "Pages", text = "Pages", icon = "Page", open = PagesController.open },
 		}
 	do
-		Create.button({
+		local button = Create.button({
 			Name = list.name,
 			LayoutOrder = i,
 			Icon = list.icon,
 			Text = list.text,
 			TextSize = 19,
 			Parent = more,
-		}).Activated
-			:Connect(list.open)
+		})
+		button.Activated:Connect(list.open)
+		if list.name == "Upgrades" then
+			badge = Create.badge(button)
+			badge.AnchorPoint = Vector2.new(1, 0)
+			badge.Position = UDim2.new(1, 4, 0, 4) -- in the room the padding leaves
+		end
 	end
 	ProgressView.onChanged(function()
 		local profile = ProgressView.profile()
-		local now = Progress.level(profile.xp)
+		local now, share, left = Progress.standing(profile.xp)
 		standing.Visible = ProgressView.isLoaded()
 		level.Text = `Level {now}`
 		coins.Text = tostring(profile.coins)
-		if now >= ProgressConfig.MaxLevel then
-			Create.setMeter(meter, 1)
-			untilNext.Text = "The highest level"
-		else
-			local from, to = Progress.xpFor(now), Progress.xpFor(now + 1)
-			Create.setMeter(meter, (profile.xp - from) / (to - from))
-			untilNext.Text = `{to - profile.xp} XP to go`
-		end
+		Create.setMeter(meter, share)
+		untilNext.Text = if left then `{left} XP to go` else "The highest level"
+		Create.setBadge(badge, if ProgressView.isLoaded() then Upgrades.countAffordable(profile) else 0)
 	end)
 end
 
@@ -282,6 +291,7 @@ function LobbyController.start()
 	local status = Create.panel({
 		Name = "Status",
 		Free = true,
+		Active = false,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, Theme.Margin),
 		Size = UDim2.fromOffset(430, 66),
@@ -310,7 +320,7 @@ function LobbyController.start()
 	local tonight = Create.panel({
 		Name = "Tonight",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -Theme.Margin, 0, Theme.TopBar + 4),
+		Position = UDim2.new(1, -Dock.Width, 0, Theme.TopBar + 4), -- beside the column of buttons, not under it
 		Size = UDim2.fromOffset(SIDE_WIDTH, 0),
 		Parent = gui,
 	})

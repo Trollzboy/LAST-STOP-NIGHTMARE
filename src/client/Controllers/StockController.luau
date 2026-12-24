@@ -1,5 +1,9 @@
--- Draws the items on each shelf from its Stock attribute. Local only: the server keeps the count.
+--[[
+	Draws the items on each shelf from its Stock attribute. Local only: the server keeps the count.
+	Someone with a box sees a small sign with the count at every shelf that has room.
+]]
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -7,7 +11,15 @@ local MapTags = require(Shared.Config.MapTags)
 local Products = require(Shared.Config.Products)
 local StationConfig = require(Shared.Config.StationConfig)
 local ShelfLayout = require(Shared.Logic.ShelfLayout)
-local Props = require(script.Parent.Parent.Props)
+local Client = script.Parent.Parent
+local Props = require(Client.Props)
+local Create = require(Client.UI.Create)
+local Theme = require(Client.UI.Theme)
+
+local SIGN_WIDTH, SIGN_HEIGHT = 58, 30
+local SIGN_RANGE = 45 -- studs
+local SIGN_ABOVE = 0.8 -- studs over a low shelf. On a cooler it is at its middle
+local LOW_SHELF = 3 -- studs high
 
 local StockController = {}
 
@@ -53,10 +65,48 @@ local function clear(display: BasePart)
 	displays[display] = nil
 end
 
+-- "2/6", in front of the shelf so that its other side does not show it.
+local function createSign(display: BasePart): () -> ()
+	local size = display.Size
+	local side = if display:GetAttribute("Facing") == "West" then -1 else 1
+	local board = Create.board({
+		Name = "Room",
+		Adornee = display,
+		Enabled = false,
+		MaxDistance = SIGN_RANGE,
+		Size = UDim2.fromOffset(SIGN_WIDTH, SIGN_HEIGHT),
+		StudsOffsetWorldSpace = Vector3.new(
+			side * (size.X / 2 + 0.4),
+			if size.Y < LOW_SHELF then size.Y / 2 + SIGN_ABOVE else 0,
+			0
+		),
+		Parent = display,
+	})
+	local label = Create.instance("TextLabel", {
+		Name = "Text",
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = Theme.PanelTransparency,
+		BorderSizePixel = 0,
+		FontFace = Theme.Mono,
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		TextSize = 18,
+		Parent = board,
+	}, { Create.corner(Theme.CornerSmall), Create.stroke(Theme.Accent, 0.4) })
+	return function()
+		local stock = display:GetAttribute("Stock") or 0
+		board.Enabled = Players.LocalPlayer:GetAttribute("BoxCount") ~= nil
+			and stock < StationConfig.ShelfCapacity
+		label.Text = `{stock}/{StationConfig.ShelfCapacity}`
+		label.TextColor3 = if stock == 0 then Theme.Bad else Theme.Accent
+	end
+end
+
 local function decorate(display: BasePart)
 	if displays[display] then
 		return
 	end
+	local refreshSign = createSign(display)
 	local shown: string?
 	local function refresh()
 		local product = Products.ById[display:GetAttribute("ProductId")]
@@ -76,10 +126,12 @@ local function decorate(display: BasePart)
 		for i, item in displays[display] do
 			item.Transparency = if product and i <= stock then 0 else 1
 		end
+		refreshSign()
 	end
 	displays[display] = {}
 	display:GetAttributeChangedSignal("Stock"):Connect(refresh)
 	display:GetAttributeChangedSignal("ProductId"):Connect(refresh)
+	Players.LocalPlayer:GetAttributeChangedSignal("BoxCount"):Connect(refreshSign)
 	refresh()
 end
 

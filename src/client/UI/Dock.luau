@@ -51,6 +51,8 @@ function Dock.add(options: {
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshKey)
 	refreshKey()
 
+	Create.badge(tile)
+
 	tile.Activated:Connect(options.press)
 	UserInputService.InputBegan:Connect(function(input: InputObject, isUsed: boolean)
 		if input.KeyCode == options.Key and not isUsed and tile.Visible and not Focus.has("Menu") then
@@ -58,6 +60,11 @@ function Dock.add(options: {
 		end
 	end)
 	return tile
+end
+
+-- A number at the corner of a tile, for what waits behind it. 0 takes it away.
+function Dock.setBadge(tile: TextButton, count: number)
+	Create.setBadge(tile:FindFirstChild("Badge") :: TextLabel, count)
 end
 
 function Dock.start()

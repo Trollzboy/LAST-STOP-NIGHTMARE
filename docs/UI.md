@@ -34,7 +34,25 @@ A night shift at an old gas station: ink-dark panels, cream print, sodium-lamp a
 2. **Amber is the one thing to do next**, and the clock. Red is the station, and what cannot be taken back.
 3. **Never colour alone.** Danger, stock, goals and ready are always in words or an icon too.
 4. **Nothing flashes, and nothing is waited for.** What the server closes is gone at once.
-5. **One hand on a phone.** Buttons are at least 44 pixels, and none is under the jump button.
+5. **One hand on a phone.** Buttons are at least 44 pixels, none is under the jump button, and panels without buttons let the thumb through that walks.
+
+## What the game answers
+
+Every press gets an answer at once, and every number says what it is for. The rules behind the words are in `src/shared/Logic/PromptHints.luau` and `Objectives.luau`, without any interface, so they can be tested alone.
+
+| When a player… | They see |
+|---|---|
+| looks at something they cannot use now | The button stays, in grey, with the reason: *Bring a box first*, *Your box is full*. Pressing it points at the boxes when those are what is missing |
+| lets go of a held button too early | *Keep holding* |
+| carries a box | How much is left in it, and a sign over each shelf that still has room: *2/6* |
+| has something to do | The list *To do*, the most urgent first. The generator in a blackout, the open rear exit and lost cameras have a mark that can be seen through walls, and the message about them has an arrow that turns to the place |
+| presses at the register | *Sent* at once, before the server answers. Change that was wrong is crossed out |
+| gets closer to a goal | The bar under the goal grows, and its number has a colour for a moment |
+| finishes a shift | Their level fills up, with what is missing for the next one |
+| can afford an upgrade | A number on the Upgrades button |
+| gets several messages | The most important stays the longest. A repeat counts up instead of taking another place |
+
+The marks can be turned off: *Options*, *Guide marks*. No text, mark or number ever tells who is an impostor.
 
 ## From joining to the first shift
 
@@ -92,6 +110,7 @@ Sizes are in units. `UI/Responsive.luau` makes them 0.75 pixels each on a phone 
 | `Icons` | Icons drawn from plain frames: nothing to upload, sharp at every size |
 | `Modal` | Windows. One at a time, the rest dimmed. Closes with the button, a tap beside it, B on a gamepad, or danger. With `IsClear` the rest is not dimmed and the window sits low, so a change of the picture can be seen: Options uses it |
 | `ListScreen` | A window with a list: upgrades, achievements, pages |
+| `Pointer` | The arrow in a message that turns to a place in the world |
 | `Dock` | The buttons at the top right, with the keys H, C, Q and O |
 | `Focus` | Which screen wants the middle now. Others make way |
 | `Motion` | Sliding and fading. Off for players who ask Roblox for less motion |
@@ -111,10 +130,12 @@ Sizes are in units. `UI/Responsive.luau` makes them 0.75 pixels each on a phone 
 ```
 rojo build -o build/LastStop.rbxl
 lune run tests/ui                        # every screen on every device, and how it behaves
+lune run tests/feedback                  # what the game answers when a player does something
 lune run tests/title                     # loading, title and curtain
 lune run tools/ui/audit Phone,Desktop    # the same measurements as a list
+lune run tools/ui/audit More "" brief    # 11 more screen sizes
 ```
 
 `tools/ui/preview.luau` and `tools/ui/render.js` draw the screens as pictures. They need a browser and the fonts from npm: see the notes at the top of each.
 
-**What this cannot prove.** The sizes come from my own copy of Roblox's layout rules, and the pictures from a web browser. Roblox may draw letters a little wider or narrower, so every text has some room to spare. The size of the chat window is an estimate, because Roblox does not document it. The [Studio checklist](UI_TESTING.md) covers these.
+**What this cannot prove.** The sizes come from my own copy of Roblox's layout rules, and the pictures from a web browser. Roblox may draw letters a little wider or narrower, so every text has some room to spare. The size of the chat window is an estimate, because Roblox does not document it. The [Studio checklist](UI_TESTING.md) covers these. All results are in the [QA report](QA.md).

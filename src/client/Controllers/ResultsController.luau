@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Clock = require(Shared.Logic.Clock)
 local Money = require(Shared.Logic.Money)
+local Progress = require(Shared.Logic.Progress)
 local Story = require(Shared.Logic.Story)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
@@ -16,6 +17,7 @@ local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Icons = require(UI.Icons)
 local Modal = require(UI.Modal)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
@@ -24,6 +26,7 @@ local COLUMN_GAP = 20
 local ROW, LINE = 24, 21
 local LETTER = 7.4 -- how wide a letter is at most, on average over a line
 local COLUMNS = { You = 236, Station = 252, Crew = 304 } -- the goals need the most room
+local LEVEL_SECONDS = 1.6 -- the bar takes this long to fill
 local MOST_NAMED = 3 -- achievements; the rest are counted, to fit a phone
 local GRADE_COLORS =
 	{ S = Theme.Accent, A = Theme.Good, B = Theme.Good, C = Theme.Text, D = Theme.Bad, F = Theme.Bad }
@@ -196,6 +199,25 @@ function ResultsController.start()
 		end
 	end
 
+	-- How far the player is on the way to the next level, and how much of that is from tonight.
+	local function showLevel(earned)
+		local xp = ProgressView.profile().xp
+		local level, share, left = Progress.standing(xp)
+		if level ~= earned.level then
+			return -- something newer was saved meanwhile
+		end
+		local _, before = Progress.standing(xp - earned.xp)
+		local meter = Create.meter({
+			Name = "LevelMeter",
+			LayoutOrder = nextOrder(),
+			Size = UDim2.new(1, 0, 0, 7),
+			Parent = you,
+		})
+		Create.setMeter(meter, if earned.isNewLevel then 0 else before)
+		Motion.to(meter:FindFirstChild("Fill") :: Frame, LEVEL_SECONDS, { Size = UDim2.fromScale(share, 1) })
+		line(you, if left then `{left} XP to level {level + 1}` else "The highest level", Theme.Muted)
+	end
+
 	local function showEarned(summary)
 		heading(you, "Your pay")
 		for _, worker in summary.crew do
@@ -213,6 +235,7 @@ function ResultsController.start()
 			if earned.isNewLevel then
 				line(you, `You reached level {earned.level}`, Theme.Good)
 			end
+			showLevel(earned)
 			if earned.unlocked then
 				line(you, `{Story.nightName(earned.unlocked)} is unlocked`, Theme.Good)
 			end

@@ -50,4 +50,14 @@ function Upgrades.buy(profile: any, id: string, level: number): string?
 	return nil
 end
 
+-- How many different upgrades this player could buy a level of right now, with what they have.
+function Upgrades.countAffordable(profile: any): number
+	local level, count = Progress.level(profile.xp), 0
+	for id, upgrade in byId do
+		local offer = upgrade.Levels[(profile.upgrades[id] or 0) + 1]
+		count += if offer and level >= offer.FromLevel and profile.coins >= offer.Cost then 1 else 0
+	end
+	return count
+end
+
 return Upgrades

@@ -22,7 +22,7 @@ local names = devices:split(",")
 Tour.run(function(name, engine, player)
 	local camera = engine.workspace.CurrentCamera
 	for _, deviceName in names do
-		local device = Layout.Devices[deviceName]
+		local device = Layout.Devices[deviceName] or Layout.More[deviceName]
 		engine.insets = Layout.insets(device)
 		engine.game:GetService("UserInputService").PreferredInput = Layout.input(device)
 		camera.ViewportSize = roblox.Vector2.new(device.width, device.height)

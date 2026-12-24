@@ -450,8 +450,9 @@ local function inQueue(engine)
 	end
 	return nil
 end
-local function button(p, index)
-	return gui(p, "Register"):FindFirstChild(`Option{index}`, true)
+local function button(p, index) -- nil if there are fewer
+	local found = gui(p, "Register"):FindFirstChild(`Option{index}`, true)
+	return if found and found.Visible then found else nil
 end
 local press = Play.press
 local function reputation(engine)

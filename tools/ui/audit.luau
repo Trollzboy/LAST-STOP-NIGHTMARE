@@ -1,7 +1,8 @@
 --[[
 	Prints what is wrong with every screen on every device, by the rules of tests/uichecks.
 
-	    lune run tools/ui/audit [Phone,Desktop] [Lobby,Register]
+	    lune run tools/ui/audit [Phone,Desktop] [Lobby,Register] [brief]
+	    lune run tools/ui/audit More "" brief      all the other sizes in tests/layout
 ]]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -10,12 +11,19 @@ local Layout = require("../../tests/layout")
 local Tour = require("../../tests/tour")
 
 local names = (process.args[1] or "SmallPhone,Phone,Tablet,Laptop,Desktop"):split(",")
+if names[1] == "More" then
+	names = {}
+	for name in Layout.More do
+		table.insert(names, name)
+	end
+	table.sort(names)
+end
 local only = if process.args[2] and process.args[2] ~= "" then process.args[2]:split(",") else nil
 local isBrief = process.args[3] == "brief"
 local totals, count = {}, 0
 Tour.run(function(name, engine, player)
 	for _, deviceName in names do
-		local device = Layout.Devices[deviceName]
+		local device = Layout.Devices[deviceName] or Layout.More[deviceName]
 		engine.insets = Layout.insets(device)
 		engine.game:GetService("UserInputService").PreferredInput = Layout.input(device)
 		engine.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(device.width, device.height)

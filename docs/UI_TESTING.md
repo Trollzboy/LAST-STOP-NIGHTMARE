@@ -34,6 +34,29 @@ In Studio: **Test** tab, then **Device**, and choose a small phone.
 3. [ ] The buttons at things in the world can be tapped, and held where needed.
 4. [ ] Messages do not cover Roblox's own buttons at the top left.
 5. [ ] The crew list shows itself for a few seconds after the name of the night, and closes again.
+6. [ ] In the lobby, put your thumb on the crew list at the left and drag. You walk.
+7. [ ] Choose a tablet too. In the lobby, press the two arrows beside the name of the night, once a second night is open.
+
+## 4. What only a real device can tell
+
+Publish the game as private, and join with the Roblox app on a phone and, if you have one, a tablet. The oldest phone is the most useful.
+
+1. [ ] Open Roblox's menu, *Settings*, and turn on **Performance Stats**. Play one night. **Tell me the lowest FPS** you see outside, in the store, and with several customers near, and the memory at the start and at the end.
+2. [ ] How long does it take from pressing Play in the app to the title?
+3. [ ] Does the phone get hot, or the game slower, after two nights?
+4. [ ] If it is slow, set *Fog and dust* to **Fewer** in the Options. Is it better?
+5. [ ] Work at the register with your thumbs. Is any button hard to hit, or does the jump button get in the way?
+6. [ ] Play with two devices at once if you can. Do both see the same customers, doors and stock?
+
+## 5. What the game answers
+
+1. [ ] Go to a shelf without a box. The button is grey and says *Bring a box first*. Press it: a mark shows where the boxes are.
+2. [ ] Take a box. The shelves with room show signs such as *2/6*, and the panel for your box says how much is left.
+3. [ ] Hold a button and let go too early. It says *Keep holding*.
+4. [ ] Test menu, `Event:Blackout`. A mark hangs over the generator, and the arrow in the message turns to it while you turn.
+5. [ ] Options, *Guide marks*, **Off**: the marks are gone, the words stay.
+6. [ ] Scan and give change. The buttons react at once. Wrong change is crossed out.
+7. [ ] After the shift, your level fills up and says how much is missing for the next one.
 
 ## What works differently now
 

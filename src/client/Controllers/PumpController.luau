@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
+local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Theme = require(UI.Theme)
@@ -55,10 +56,17 @@ local function decorate(pump: BasePart)
 		end
 		local phase = pump:GetAttribute("FuelPhase")
 		local gallons = pump:GetAttribute("FuelGallons")
+		-- A pump that has begun goes on in a blackout. Starting it and paying need power.
+		local isStuck = (phase == "Waiting" or phase == "Payment") and SharedState.get("Power") == false
 		billboard.Enabled = phase == "Waiting" or phase == "Fueling" or phase == "Payment"
-		label.TextColor3 = if phase == "Fueling" then Theme.Text else Theme.Accent
+		label.TextColor3 = if isStuck
+			then Theme.Bad
+			elseif phase == "Fueling" then Theme.Text
+			else Theme.Accent
 		Create.setMeter(tank, if phase == "Payment" then 1 else 0)
-		if phase == "Waiting" then
+		if isStuck then
+			label.Text = "No power"
+		elseif phase == "Waiting" then
 			label.Text = `Wants {gallons} gal`
 		elseif phase == "Payment" then
 			label.Text = "Take payment"
@@ -79,6 +87,7 @@ local function decorate(pump: BasePart)
 	end
 	pump:GetAttributeChangedSignal("FuelPhase"):Connect(refresh)
 	pump:GetAttributeChangedSignal("FuelGallons"):Connect(refresh)
+	SharedState.changed("Power"):Connect(refresh)
 	refresh()
 end
 

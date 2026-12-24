@@ -494,3 +494,17 @@ The design system itself is in [UI.md](UI.md).
 | The page "The Hollow Creek Courier" is now the "Herald" | All the newspapers in the world already had that name. |
 | The map test counts lamps lit at once, not all lamps | Three emergency lamps are off while there is power, and only what is lit costs anything. |
 | A third file to import | The first two stay as they are, so nobody has to import them again. |
+
+### Feedback and QA (after the clues)
+
+What was tested and what is open is in the [QA report](QA.md).
+
+| Choice | Reason |
+|---|---|
+| Rules, rewards and saving are the same as before | Feedback must not change the game. The server only tells a little more: what kind of thing a button is for, and which change was wrong. |
+| A button that cannot be used stays, in grey, with the reason | A button that is missing teaches nothing. |
+| The interface answers a press before the server does, but shows results only from the server | It feels quick on a slow connection, and nothing is promised that the server may refuse. |
+| Marks only for what is broken, or when a player asks | Marks over everything would take the search out of a horror game. They can be turned off. |
+| Nothing says how much reputation an answer brought | It would give the impostors away. |
+| Panels without buttons let touches through | On a phone they lie where the thumb walks. |
+| Random players are part of the tests | They press what no planned test would press. |

@@ -19,21 +19,22 @@ local moving: { [Model]: boolean } = {}
 
 local BLOCKS = { Chassis = true, Windows = true, Roof = true, Wheel = true } -- the lamps stay: they shine
 local BARE_PAINT = 0.85 -- how bright the unpainted body's texture is
-local bodies: { [Model]: { { mesh: MeshPart, offset: CFrame } } } = {}
+local bodies: { [Model]: { at: CFrame?, pieces: { { mesh: MeshPart, offset: CFrame } } } } = {}
 
 local function dress(model: Model)
 	local body = model:GetAttribute("Body")
 	if bodies[model] or not (Props.has(`{body}Body`) and Props.has(`{body}Trim`)) then
 		return
 	end
-	bodies[model] = {}
+	local pieces = {}
+	bodies[model] = { at = nil, pieces = pieces }
 	for _, name in { `{body}Body`, `{body}Trim` } do
 		local mesh, offset = Props.clone(name)
 		mesh.Parent = model
-		table.insert(bodies[model], { mesh = mesh, offset = offset })
+		table.insert(pieces, { mesh = mesh, offset = offset })
 	end
 	local paint = model.PrimaryPart.Color
-	local surface = bodies[model][1].mesh:FindFirstChildWhichIsA("SurfaceAppearance")
+	local surface = pieces[1].mesh:FindFirstChildWhichIsA("SurfaceAppearance")
 	if surface then
 		surface.Color = Color3.new(
 			math.min(paint.R / BARE_PAINT, 1),
@@ -74,10 +75,15 @@ local function step()
 		end
 	end
 	for _, model in CollectionService:GetTagged(RuntimeTags.Vehicle) do
-		if model.PrimaryPart then
-			dress(model)
-			for _, piece in bodies[model] or {} do
-				piece.mesh.CFrame = model.PrimaryPart.CFrame * piece.offset
+		if not model.PrimaryPart then
+			continue
+		end
+		dress(model)
+		local body, at = bodies[model], model.PrimaryPart.CFrame
+		if body and body.at ~= at then -- most cars stand still most of the time
+			body.at = at
+			for _, piece in body.pieces do
+				piece.mesh.CFrame = at * piece.offset
 			end
 		end
 	end
@@ -87,7 +93,7 @@ function VehicleController.start()
 	CollectionService:GetInstanceAddedSignal(RuntimeTags.Vehicle):Connect(watch)
 	CollectionService:GetInstanceRemovedSignal(RuntimeTags.Vehicle):Connect(function(model)
 		moving[model] = nil
-		for _, piece in bodies[model] or {} do
+		for _, piece in if bodies[model] then bodies[model].pieces else {} do
 			piece.mesh:Destroy()
 		end
 		bodies[model] = nil

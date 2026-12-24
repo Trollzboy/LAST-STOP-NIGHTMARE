@@ -13,25 +13,26 @@ local COMPACT_BELOW = 620 -- units high: phones
 local scales: { UIScale } = {}
 local listeners: { () -> () } = {}
 
-local function viewport(): Vector2
+-- The whole screen, in pixels.
+function Responsive.viewport(): Vector2
 	local camera = workspace.CurrentCamera
 	return if camera then camera.ViewportSize else Vector2.new(1280, 720)
 end
 
 function Responsive.scale(): number
-	return Identity.scale(viewport().Y)
+	return Identity.scale(Responsive.viewport().Y)
 end
 
 -- A phone, or a window that is just as low.
 function Responsive.isCompact(): boolean
-	return viewport().Y / Responsive.scale() < COMPACT_BELOW
+	return Responsive.viewport().Y / Responsive.scale() < COMPACT_BELOW
 end
 
 -- The size of a screen in units, without the parts Roblox and notches take from it.
 function Responsive.room(gui: ScreenGui): Vector2
 	local size = gui.AbsoluteSize
 	if size.Y < 1 then -- not on the screen yet
-		size = viewport() - Vector2.new(0, 58)
+		size = Responsive.viewport() - Vector2.new(0, 58)
 	end
 	return size / Responsive.scale()
 end

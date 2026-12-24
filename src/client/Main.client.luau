@@ -8,6 +8,7 @@ require(Client.UI.Curtain).start()
 require(Client.UI.Chat).start()
 require(Client.ProgressView).start()
 require(Client.Settings).start()
+require(Client.Tasks).start() -- before what shows them
 require(Client.Props).start() -- before anything that draws the world
 require(Client.Place).start() -- before anything that looks or sounds different in another place
 require(Client.Audio.Sounds).start() -- before anything that is heard
@@ -15,6 +16,7 @@ for _, name in
 	{
 		"AtmosphereController",
 		"TransitionController",
+		"MarkController",
 		"PromptController",
 		"HudController",
 		"NoticeController",

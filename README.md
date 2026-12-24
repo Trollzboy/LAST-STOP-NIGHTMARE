@@ -2,7 +2,7 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, sound, and a station that tells its own story. All of it waits for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/SOUND.md](docs/SOUND.md) for the sound, [docs/STORY.md](docs/STORY.md) for the story and [docs/CLUES.md](docs/CLUES.md) for the clues in the world (both give everything away).
+**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, sound, a station that tells its own story, and clearer answers to everything a player does. All of it waits for testing in Studio and on real devices: see the [QA report](docs/QA.md).** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/SOUND.md](docs/SOUND.md) for the sound, [docs/STORY.md](docs/STORY.md) for the story and [docs/CLUES.md](docs/CLUES.md) for the clues in the world (both give everything away).
 
 **The game is silent until the sounds are uploaded to your Roblox account.** One command does it: see [docs/SOUND.md](docs/SOUND.md#bringing-the-sounds-in).
 
@@ -65,6 +65,8 @@ lune run tests/progress  # only saving, rewards and upgrades
 lune run tests/story     # only the campaign: nights, pages, special customers, endings
 lune run tests/props     # only the detailed props: finding the import, and covering the blocks exactly
 lune run tests/scenes    # only the clues in the world: true to the story, readable, in nobody's way
+lune run tests/feedback  # only what the game answers when a player does something
+lune run tests/monkey    # only four players who press everything, on slow connections
 lune run tests/title     # only the loading screen, the title screen and the curtain
 lune run tests/ui        # only the interface: every screen on every device, windows, keys, prompts
 lune run tests/motion    # only how bodies move, what they wear and hold, and that it changes nothing else

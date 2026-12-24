@@ -12,10 +12,10 @@ local Engine = require("./engine")
 local Layout = require("./layout")
 local Play = require("./play")
 local Tour = require("./tour")
-local case, equal = Check.case, Check.equal
+local case, equal, near = Check.case, Check.equal, Check.near
 local gui, item, press, isShowing = Play.gui, Play.item, Play.press, Play.isShowing
 
-local SCREENS = 26 -- that the tour visits
+local SCREENS = 28 -- that the tour visits
 local ROUNDING = 0.5 -- pixels of extra text size that must still fit, because Roblox may draw a little wider
 
 local function client(engine): any
@@ -291,18 +291,26 @@ case("keys: H, C, Q and O do what their buttons do, but not while typing", funct
 end)
 
 case("Roblox's chat is at the bottom left on a computer, and where Roblox puts it on a phone", function()
-	local window
 	local engine, p = lobby(function(engine)
 		engine.studio = true
-		window = engine.globals.Instance.new("ChatWindowConfiguration")
-		window.Parent = engine.game:GetService("TextChatService")
 	end)
+	local window = engine.game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
+	local camera = engine.workspace.CurrentCamera
+	camera.ViewportSize = roblox.Vector2.new(1920, 1080)
+	engine:run(0.1)
 	local Alignment = roblox.Enum.VerticalAlignment
 	equal(window.VerticalAlignment, Alignment.Bottom)
 	local toggle = item(p, "Debug", "Toggle")
 	equal(toggle.AnchorPoint.X, 1, "the Test menu is on the other side")
-	assert(window.WidthScale < 1)
-	engine.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(667, 375)
+	near(window.WidthScale, 0.7, 1e-6)
+	camera.ViewportSize = roblox.Vector2.new(1280, 720)
+	engine:run(0.1)
+	assert(window.WidthScale < 0.7 and window.WidthScale >= 0.5, `{window.WidthScale}`)
+	equal(window.VerticalAlignment, Alignment.Bottom, "narrower, but still there")
+	camera.ViewportSize = roblox.Vector2.new(800, 600)
+	engine:run(0.1)
+	equal(window.VerticalAlignment, Alignment.Top, "no room for it in a small window")
+	camera.ViewportSize = roblox.Vector2.new(667, 375)
 	engine:run(0.1)
 	equal(window.VerticalAlignment, Alignment.Top)
 	equal(toggle.AnchorPoint.X, 0)
@@ -385,13 +393,13 @@ case("messages: on a phone there are two at most, and a warning is the last to g
 	end
 	engine:run(0.3)
 	equal(Play.notices(p), "The lights are failing | Something else 4")
-	-- The same one again does not push anything out, and stays as long as a new one.
+	-- The same one again does not push anything out, counts, and stays as long as a new one.
 	engine:run(2)
 	notice:FireClient(p, "Something else 4", "Good")
 	engine:run(0.3)
-	equal(Play.notices(p), "The lights are failing | Something else 4")
+	equal(Play.notices(p), "The lights are failing | Something else 4  x2")
 	engine:run(2.5)
-	equal(Play.notices(p), "The lights are failing | Something else 4", "4 seconds from the last time")
+	equal(Play.notices(p), "The lights are failing | Something else 4  x2", "4 seconds from the last time")
 	Play.assertClean(engine)
 end)
 

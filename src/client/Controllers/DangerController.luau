@@ -117,9 +117,17 @@ function DangerController.start()
 	})
 
 	local function refresh()
+		for _, player in Players:GetPlayers() do
+			if player ~= localPlayer then
+				refreshMarker(player)
+			end
+		end
 		local isDown = localPlayer:GetAttribute("Downed") ~= nil
 		local isHunted = localPlayer:GetAttribute("Hunted") == true
 		local isInDanger = isDown or isHunted
+		if not isInDanger and not gui.Enabled then
+			return -- as nearly always
+		end
 		if isInDanger and not gui.Enabled then
 			Motion.enter(panel, 0, -24)
 		end
@@ -139,11 +147,6 @@ function DangerController.start()
 		elseif isHunted then
 			title.Text = "It sees you. Run!"
 			detail.Text = "Get out of its sight. You are faster"
-		end
-		for _, player in Players:GetPlayers() do
-			if player ~= localPlayer then
-				refreshMarker(player)
-			end
 		end
 	end
 

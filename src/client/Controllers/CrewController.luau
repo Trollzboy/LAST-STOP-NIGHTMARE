@@ -1,30 +1,33 @@
 --[[
 	The crew list: where everyone is, what needs doing, and tonight's shared goals.
 	The Crew button opens and closes it. It starts open on a wide screen. On a phone it only shows itself
-	for a moment when a shift starts, and makes way for the register and the cameras.
-	Everything here is worked out from state every client already has.
+	for a moment when a shift starts, and makes way for the register and the cameras. While it is closed, the
+	button says how many urgent things there are.
+	Everything here is worked out from state every client already has, and only when something changes.
 ]]
-local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
-local MapTags = require(Shared.Config.MapTags)
+local Objectives = require(Shared.Logic.Objectives)
 local SharedState = require(Shared.SharedState)
-local UI = script.Parent.Parent.UI
+local Client = script.Parent.Parent
+local Tasks = require(Client.Tasks)
+local UI = Client.UI
 local Create = require(UI.Create)
 local Dock = require(UI.Dock)
 local Focus = require(UI.Focus)
 local Icons = require(UI.Icons)
+local Motion = require(UI.Motion)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
-local UPDATE_SECONDS = 0.4
 local WIDTH = 290
 local TOP = 126 -- under the clock and its alert
-local ROW = 23
+local ROW, GOAL_ROW = 23, 29 -- a goal has a bar under it
+local CHANGE_SECONDS = 1.2 -- a goal that moved keeps its colour this long
 local WIDE_SCREEN = 1080 -- in UI units: room for this next to a panel in the middle
 local BESIDE_JUMP = 136 -- on a phone, this far from the right edge is clear of the jump button
 local INTRO_SECONDS = 15 -- of which the name of the night takes the first 6
@@ -33,8 +36,13 @@ local JOBS = { Register = "at the register", Cameras = "on the cameras" }
 
 local CrewController = {}
 
--- One row: an icon, a text and something at the right end.
-type Line = { text: string, value: string?, icon: string, color: Color3 }
+-- What a teammate does that shows here. Each is an attribute of the player.
+local WATCHED = { "Downed", "Hunted", "Hiding", "Away", "Job", "BoxCount" }
+
+-- One row: an icon, a text and something at the right end. `share` fills the bar of a goal, from 0 to 1.
+type Line = { text: string, value: string?, icon: string, color: Color3, share: number?, have: number? }
+
+local FIELDS = { "text", "value", "icon", "color", "share", "have" }
 
 -- What a teammate is doing.
 local function describe(player: Player): Line
@@ -58,85 +66,69 @@ local function describe(player: Player): Line
 	return line("free", "Person", Theme.Text)
 end
 
-local function someoneAt(job: string): boolean
-	for _, player in Players:GetPlayers() do
-		if player:GetAttribute("Job") == job then
-			return true
+local function taskLines(): { Line }
+	local lines: { Line } = {}
+	for i, objective in Tasks.list() do
+		if i <= MOST_TASKS then
+			lines[i] = {
+				text = objective.text,
+				value = objective.value,
+				icon = objective.icon,
+				color = if objective.isUrgent then Theme.Accent else Theme.Text,
+			}
 		end
 	end
-	return false
-end
-
--- What needs doing, most urgent first.
-local function tasks(): { Line }
-	local list: { Line } = {}
-	local function add(text: string, icon: string, isUrgent: boolean, value: string?)
-		if #list < MOST_TASKS then
-			local color = if isUrgent then Theme.Accent else Theme.Text
-			table.insert(list, { text = text, value = value, icon = icon, color = color })
-		end
+	if #lines == 0 then
+		lines[1] = { text = "All caught up", icon = "Check", color = Theme.Muted }
 	end
-	if not SharedState.get("Power") then
-		add("Reset the generator", "Bolt", true)
-	end
-	for _, door in CollectionService:GetTagged(MapTags.RearDoor) do
-		if door:GetAttribute("IsOpen") then
-			add("Close the rear exit", "Warning", true)
-		end
-	end
-	local queue = SharedState.get("Queue") or 0
-	if queue > 0 then
-		add("Register", "Barcode", not someoneAt("Register"), `{queue} waiting`)
-	end
-	local cars = 0
-	for _, pump in CollectionService:GetTagged(MapTags.FuelPump) do
-		local phase = pump:GetAttribute("FuelPhase")
-		cars += if phase == "Waiting" or phase == "Payment" then 1 else 0
-	end
-	if cars > 0 then
-		add("Pumps", "Cash", true, `{cars} waiting`)
-	end
-	if SharedState.get("CamerasDown") then
-		add("Reset the cameras", "Camera", false)
-	end
-	local empty = 0
-	for _, shelf in CollectionService:GetTagged(MapTags.Shelf) do
-		empty += if shelf:GetAttribute("Stock") == 0 then 1 else 0
-	end
-	if empty > 0 then
-		add(if empty == 1 then "1 empty shelf" else `{empty} empty shelves`, "Box", false)
-	end
-	if #list == 0 then
-		add("All caught up", "Check", false)
-		list[1].color = Theme.Muted
-	end
-	return list
+	return lines
 end
 
 local function goalLine(goal: any): Line
 	if goal.state == "Done" then
-		return { text = goal.text, value = "done", icon = "Check", color = Theme.Good }
+		return { text = goal.text, value = "done", icon = "Check", color = Theme.Good, share = 1 }
 	elseif goal.state == "Failed" then
 		return { text = goal.text, value = "missed", icon = "Cross", color = Theme.Bad }
-	elseif goal.kind == "Limit" and goal.need == 0 then
-		return { text = goal.text, icon = "Target", color = Theme.Text }
-	elseif goal.kind == "Level" then
-		return { text = goal.text, value = `now {goal.have}`, icon = "Target", color = Theme.Text }
+	elseif goal.kind == "Limit" then
+		-- Not something to fill. At the limit it asks for care.
+		local isLast = goal.need > 0 and goal.have >= goal.need
+		return {
+			text = goal.text,
+			value = if goal.need == 0 then nil else `{goal.have}/{goal.need}`,
+			icon = if isLast then "Warning" else "Target",
+			color = if isLast then Theme.Accent else Theme.Text,
+			have = goal.have,
+		}
 	end
-	return { text = goal.text, value = `{goal.have}/{goal.need}`, icon = "Target", color = Theme.Text }
+	return {
+		text = goal.text,
+		value = if goal.kind == "Level" then `now {goal.have}` else `{goal.have}/{goal.need}`,
+		icon = "Target",
+		color = Theme.Text,
+		share = goal.have / math.max(goal.need, 1),
+		have = goal.have,
+	}
 end
 
 -- One row that is used again and again, so refreshing creates nothing.
-local function createRow(name: string, order: number, parent: Frame): (Line?) -> ()
+local function createRow(name: string, order: number, parent: Frame, isGoal: boolean): (Line?) -> ()
 	local row = Create.box({
 		Name = name,
 		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, ROW),
+		Size = UDim2.new(1, 0, 0, if isGoal then GOAL_ROW else ROW),
 		Parent = parent,
 	})
+	local meter = if isGoal
+		then Create.meter({
+			Name = "Reached",
+			Position = UDim2.new(0, 24, 0, ROW),
+			Size = UDim2.new(1, -24, 0, 3),
+			Parent = row,
+		})
+		else nil
 	local icon = Icons.new("Dot", 16, Theme.Text, {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
+		Position = UDim2.fromOffset(0, ROW / 2),
 		Parent = row,
 	})
 	local value = Create.label({
@@ -153,18 +145,38 @@ local function createRow(name: string, order: number, parent: Frame): (Line?) ->
 		Position = UDim2.fromOffset(24, 0),
 		Parent = row,
 	})
+	local last: Line? = nil
 	return function(line: Line?)
 		row.Visible = line ~= nil
-		if line then
+		local isUnchanged = line ~= nil and last ~= nil
+		for _, key in FIELDS do
+			isUnchanged = isUnchanged and (line :: any)[key] == (last :: any)[key]
+		end
+		if line and not isUnchanged then
 			-- The text gets what the value leaves: about 8 units for each of its letters.
 			local room = if line.value then 8 * #line.value + 8 else 0
 			text.Text, text.TextColor3 = line.text, line.color
-			text.Size = UDim2.new(1, -24 - room, 1, 0)
+			text.Size = UDim2.new(1, -24 - room, 0, ROW)
 			value.Text = line.value or ""
 			value.TextColor3 = if line.color == Theme.Text then Theme.Muted else line.color
-			value.Size = UDim2.new(0, room, 1, 0)
+			value.Size = UDim2.new(0, room, 0, ROW)
 			Icons.set(icon, line.icon, if line.color == Theme.Text then Theme.Muted else line.color)
+			local isSame = last ~= nil and last.text == line.text
+			if meter then
+				meter.Visible = line.share ~= nil
+				local size = UDim2.fromScale(math.clamp(line.share or 0, 0, 1), 1)
+				local fill = meter:FindFirstChild("Fill") :: Frame
+				fill.BackgroundColor3 = if (line.share or 0) >= 1 then Theme.Good else Theme.Accent
+				Motion.to(fill, if isSame then Theme.Smooth else 0, { Size = size })
+			end
+			-- The crew got further: the number says so in colour for a moment.
+			if isSame and last and last.have and line.have and last.have ~= line.have then
+				local normal = value.TextColor3
+				value.TextColor3 = if line.have > last.have and line.share then Theme.Good else Theme.Accent
+				Motion.to(value, CHANGE_SECONDS, { TextColor3 = normal })
+			end
 		end
+		last = line
 	end
 end
 
@@ -183,7 +195,7 @@ function CrewController.start()
 	})
 
 	local order = 0
-	local function section(name: string, title: string, count: number): ({ Line }) -> ()
+	local function section(name: string, title: string, count: number, isGoal: boolean): ({ Line }) -> ()
 		order += 1
 		local heading = Create.label({
 			Name = name,
@@ -195,7 +207,7 @@ function CrewController.start()
 		local rows = {}
 		for i = 1, count do
 			order += 1
-			rows[i] = createRow(`{name}{i}`, order, panel)
+			rows[i] = createRow(`{name}{i}`, order, panel, isGoal)
 		end
 		return function(lines: { Line })
 			heading.Visible = #lines > 0
@@ -204,9 +216,9 @@ function CrewController.start()
 			end
 		end
 	end
-	local showCrew = section("Mate", "Crew", 3)
-	local showTasks = section("Task", "To do", MOST_TASKS)
-	local showGoals = section("Goal", "Goals tonight", 3)
+	local showCrew = section("Mate", "Crew", 3, false)
+	local showTasks = section("Task", "To do", MOST_TASKS, false)
+	local showGoals = section("Goal", "Goals tonight", 3, true)
 
 	local toggle: TextButton
 	local choice: boolean? = nil -- open or closed, once the player has pressed the button
@@ -220,8 +232,10 @@ function CrewController.start()
 		local makesWay = Focus.has("CallOuts") or (not isWide and Focus.has())
 		panel.Visible = isWanted and not makesWay
 		Create.setKind(toggle, if panel.Visible then "Selected" else "Secondary")
+		Dock.setBadge(toggle, if panel.Visible then 0 else Objectives.countUrgent(Tasks.list()))
 	end
 
+	local goals: { any } = {} -- as last sent by the server
 	local function refresh()
 		local isShift = SharedState.get("State") == "Shift"
 		gui.Enabled = isShift
@@ -234,19 +248,34 @@ function CrewController.start()
 			return
 		end
 		local mates = {}
-		for _, player in Players:GetPlayers() do
+		for _, player in Tasks.players() do
 			if player ~= localPlayer then
 				table.insert(mates, describe(player))
 			end
 		end
 		showCrew(mates)
-		showTasks(tasks())
-		local goals = {}
-		local encoded = SharedState.get("Goals")
-		for i, goal in if encoded then HttpService:JSONDecode(encoded) else {} do
-			goals[i] = goalLine(goal)
+		showTasks(taskLines())
+		local lines = {}
+		for i, goal in goals do
+			lines[i] = goalLine(goal)
 		end
-		showGoals(goals)
+		showGoals(lines)
+	end
+	-- Several things often change at once: look once, after all of them.
+	local isWaiting = false
+	local function refreshSoon()
+		if not isWaiting then
+			isWaiting = true
+			task.defer(function()
+				isWaiting = false
+				refresh()
+			end)
+		end
+	end
+	local function readGoals()
+		local encoded = SharedState.get("Goals")
+		goals = if encoded then HttpService:JSONDecode(encoded) else {}
+		refreshSoon()
 	end
 
 	toggle = Dock.add({
@@ -260,9 +289,21 @@ function CrewController.start()
 			refresh()
 		end,
 	})
-	Responsive.onResize(refresh, gui)
+	Responsive.onResize(refreshSoon, gui)
 	Focus.onChanged(refresh)
-	SharedState.changed("Goals"):Connect(refresh)
+	Tasks.onChanged(refresh)
+	SharedState.changed("Goals"):Connect(readGoals)
+	readGoals()
+	local function watch(player: Player)
+		for _, name in WATCHED do
+			player:GetAttributeChangedSignal(name):Connect(refreshSoon)
+		end
+		refreshSoon()
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
 	SharedState.changed("State"):Connect(function()
 		isIntro = SharedState.get("State") == "Shift"
 		refresh()
@@ -273,13 +314,8 @@ function CrewController.start()
 			end)
 		end
 	end)
+	refresh()
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	task.spawn(function()
-		while true do
-			refresh()
-			task.wait(UPDATE_SECONDS)
-		end
-	end)
 end
 
 return CrewController

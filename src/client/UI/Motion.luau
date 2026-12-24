@@ -39,4 +39,25 @@ function Motion.fadeIn(object: GuiObject, transparency: number)
 	Motion.to(object, Theme.Smooth, { BackgroundTransparency = transparency })
 end
 
+-- Everything in it becomes invisible, and then it is removed. For something that is no longer needed; what the
+-- server closes goes at once instead.
+function Motion.fadeAway(object: GuiObject, seconds: number)
+	if GuiService.ReducedMotionEnabled then
+		object:Destroy()
+		return
+	end
+	local parts = object:GetDescendants()
+	table.insert(parts, object)
+	for _, part in parts do
+		if part:IsA("UIStroke") then
+			Motion.to(part, seconds, { Transparency = 1 })
+		elseif part:IsA("TextLabel") then
+			Motion.to(part, seconds, { TextTransparency = 1, BackgroundTransparency = 1 })
+		elseif part:IsA("Frame") then
+			Motion.to(part, seconds, { BackgroundTransparency = 1 })
+		end
+	end
+	task.delay(seconds, object.Destroy, object)
+end
+
 return Motion

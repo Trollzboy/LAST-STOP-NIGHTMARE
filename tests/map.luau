@@ -595,4 +595,159 @@ case("a blackout turns off the station's lights and turns on the emergency ones"
 	end
 end)
 
+--[[
+	Where players can get to, by walking and by jumping (7.2 studs, Roblox's normal jump): from spot to spot on a
+	grid, over the tops of everything solid. Doors count as open. It does not know running jumps over a gap.
+]]
+local GRID, WIDE, DEEP = 0.5, 130, 440
+local BODY, FOOT, TALL, JUMP = 0.8, 0.79, 4.6, 7.2
+local columns: { [number]: { [number]: any } } = {}
+local function column(ix: number, iz: number): any
+	local row = columns[ix] or {}
+	columns[ix] = row
+	row[iz] = row[iz] or { blocks = {}, tops = {}, core = {} }
+	return row[iz]
+end
+
+local function fillColumns()
+	for _, part in parts do
+		if not part.CanCollide or part:HasTag(MapTags.Door) or part:HasTag(MapTags.AutoDoor) then
+			continue
+		end
+		local p, half = part.CFrame.Position, part.Size / 2
+		local a, b, c = part.CFrame.RightVector, part.CFrame.UpVector, part.CFrame.LookVector
+		local wide = math.abs(a.X) * half.X + math.abs(b.X) * half.Y + math.abs(c.X) * half.Z
+		local high = math.abs(a.Y) * half.X + math.abs(b.Y) * half.Y + math.abs(c.Y) * half.Z
+		local deep = math.abs(a.Z) * half.X + math.abs(b.Z) * half.Y + math.abs(c.Z) * half.Z
+		local isUpright = math.abs(b.Y) > 0.999 -- only turned about its own height; others count as their outline
+		local low, top = p.Y - high, p.Y + high
+		-- Plain numbers from here: reading a vector a million times is slow.
+		local px, pz, ax, az, cx, cz, hx, hz = p.X, p.Z, a.X, a.Z, c.X, c.Z, half.X, half.Z
+		local isFence = part:HasTag(MapTags.Boundary)
+		for ix = math.floor((px - wide - 1) / GRID), math.ceil((px + wide + 1) / GRID) do
+			for iz = math.floor((pz - deep - 1) / GRID), math.ceil((pz + deep + 1) / GRID) do
+				local dx, dz = ix * GRID - px, iz * GRID - pz
+				local u, v, U, V = math.abs(dx), math.abs(dz), wide, deep
+				if isUpright then
+					u, v, U, V = math.abs(dx * ax + dz * az), math.abs(dx * cx + dz * cz), hx, hz
+				end
+				if
+					u < U + BODY
+					and v < V + BODY
+					and math.abs(ix * GRID) <= WIDE
+					and math.abs(iz * GRID) <= DEEP
+				then
+					local at = column(ix, iz)
+					table.insert(at.blocks, { low, top })
+					if u < U + 0.3 and v < V + 0.3 then
+						table.insert(at.core, { low, top })
+					end
+					if not isFence and u < U + FOOT and v < V + FOOT then
+						table.insert(at.tops, { top, low, part.Name })
+					end
+				end
+			end
+		end
+	end
+end
+
+-- The heights at which someone can stand at a spot of the grid.
+local function standing(ix: number, iz: number): { any }
+	local at = columns[ix] and columns[ix][iz]
+	if not at then
+		return {}
+	elseif at.spots then
+		return at.spots
+	end
+	at.spots = {}
+	for _, top in at.tops do
+		local y, isFree = top[1], true
+		for _, block in at.blocks do
+			isFree = isFree and not (block[2] > y + 1 and block[1] < y + TALL)
+		end
+		for _, other in at.tops do -- something lies on it
+			isFree = isFree and not (other[1] > y + 0.05 and other[1] <= y + 1 and other[2] >= y - 0.05)
+		end
+		for _, spot in at.spots do
+			isFree = isFree and math.abs(spot.y - y) >= 0.05
+		end
+		if isFree then
+			table.insert(at.spots, { ix = ix, iz = iz, y = y, on = top[3] })
+		end
+	end
+	return at.spots
+end
+
+local function canClimb(from, to): boolean
+	if to.y - from.y > JUMP then
+		return false
+	elseif to.y - from.y <= 2 then -- the legs do that
+		return true
+	end
+	local at = columns[from.ix][from.iz]
+	for _, block in at.core do
+		if block[1] > from.y + 1 and block[1] < to.y + TALL then
+			return false -- under a ceiling
+		end
+	end
+	for _, block in at.blocks do
+		if block[2] > to.y + 0.1 and block[1] < to.y + TALL and block[2] > from.y + 1 then
+			return false
+		end
+	end
+	return true
+end
+
+-- Every spot that can be reached from one, or (`isBack`) from which it can be reached, among `only`.
+local function reach(
+	start: any,
+	isBack: boolean,
+	only: { [any]: boolean }?
+): ({ any }, { [any]: boolean }, boolean)
+	local queue, seen, isOut, i = { start }, { [start] = true }, false, 1
+	while queue[i] do
+		local spot = queue[i]
+		i += 1
+		for _, way in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local ix, iz = spot.ix + way[1], spot.iz + way[2]
+			isOut = isOut or math.abs(ix * GRID) > WIDE or math.abs(iz * GRID) > DEEP
+			for _, other in standing(ix, iz) do
+				local isPossible = not seen[other] and (not only or only[other])
+				if isPossible and (if isBack then canClimb(other, spot) else canClimb(spot, other)) then
+					seen[other] = true
+					table.insert(queue, other)
+				end
+			end
+		end
+	end
+	return queue, seen, isOut
+end
+
+case("nobody gets off the map, onto the roof or stuck, not even by jumping", function()
+	fillColumns()
+	for tag, most in { [MapTags.ShiftSpawn] = 9.5, [MapTags.LobbySpawn] = 8 } do
+		local p = tagged[tag][1].CFrame.Position
+		local start = nil
+		for _, spot in standing(math.round(p.X / GRID), math.round(p.Z / GRID)) do
+			start = if math.abs(spot.y - p.Y) < 2 then spot else start
+		end
+		assert(start, `{tag} has a floor`)
+		local spots, isReached, isOut = reach(start, false)
+		assert(#spots > 500, `only {#spots} spots reached from {tag}`)
+		assert(not isOut, `{tag}: there is a way off the map`)
+		local back = reach(start, true, isReached)
+		equal(#back, #spots, `{tag}: spots without a way back`)
+		local top, lobby = start, tag == MapTags.LobbySpawn
+		for _, spot in spots do
+			assert(spot.on ~= "Roof", `{tag}: the roof can be reached at {spot.ix * GRID}, {spot.iz * GRID}`)
+			assert((spot.iz * GRID < -300) == lobby, `{tag}: the lobby and the station are apart`)
+			top = if spot.y > top.y then spot else top
+		end
+		assert(top.y <= most, `{tag}: {top.on} can be climbed, {top.y} studs high`)
+		print(
+			`        ({tag}: {#spots} spots, the highest is {top.on} at {string.format("%.1f", top.y)} studs)`
+		)
+	end
+end)
+
 Check.finish()
