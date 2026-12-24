@@ -45,7 +45,7 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 
 ```
 rojo build -o build/LastStop.rbxl
-lune run tests/all       # everything, in parallel (about 45 seconds)
+lune run tests/all       # everything, in parallel (about a minute)
 lune run tests/logic     # only the rules
 lune run tests/map       # only the map: it has everything the code needs
 lune run tests/game      # only full shifts, played in the built place by simulated players
