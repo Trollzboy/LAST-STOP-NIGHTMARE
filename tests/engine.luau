@@ -21,12 +21,14 @@ local EVENTS = {
 	Instance = { "ChildAdded", "ChildRemoved", "DescendantAdded", "Destroying" },
 	RunService = { "RenderStepped" },
 	UserInputService = { "JumpRequest", "InputBegan", "TouchTap" },
-	ProximityPrompt = { "Triggered" },
+	ProximityPrompt = { "Triggered", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded" },
+	ProximityPromptService = { "PromptShown" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	Humanoid = { "Died" },
 	Players = { "PlayerAdded", "PlayerRemoving" },
 	Player = { "CharacterAdded" },
 	GuiButton = { "Activated" },
+	GuiObject = { "InputBegan", "InputEnded" },
 	TweenBase = { "Completed" },
 }
 
@@ -44,6 +46,11 @@ local DEFAULTS = {
 	["ProximityPromptService.Enabled"] = true,
 	["Camera.CameraType"] = roblox.Enum.CameraType.Custom,
 	["Camera.ViewportSize"] = roblox.Vector2.new(1280, 720),
+	["GuiService.PreferredTransparency"] = 1,
+	["UserInputService.PreferredInput"] = roblox.Enum.PreferredInput.KeyboardAndMouse,
+	["TextButton.GuiState"] = roblox.Enum.GuiState.Idle,
+	["ScreenGui.ScreenInsets"] = roblox.Enum.ScreenInsets.CoreUISafeInsets,
+	["ScreenGui.IgnoreGuiInset"] = false,
 }
 
 local guids = 0
@@ -90,6 +97,8 @@ function Engine.new(placePath: string)
 	local self = setmetatable({
 		time = 1000,
 		studio = false,
+		coreGui = {}, -- [name] = whether a script left Roblox's own interface on
+		insets = { top = 58, left = 0, right = 0, bottom = 0 }, -- pixels of the screen that are not free
 		epoch = 0, -- added to os.time(), so that engines started at different moments can agree on the time
 		cloud = Engine.newCloud(),
 		_onClose = {},
@@ -441,6 +450,8 @@ function Engine:_buildInstanceApi()
 			return instance.CFrame.Position
 		elseif key == "LocalPlayer" and data.class == "Players" then
 			return engine.owner
+		elseif key == "AbsoluteSize" and data.class == "ScreenGui" then
+			return engine:screenSize(instance)
 		end
 		local value = data.values[key]
 		if value ~= nil then
@@ -525,10 +536,18 @@ function Engine:_buildInstanceApi()
 			end
 			return nil
 		end,
-		FindFirstChild = function(self, name)
+		FindFirstChild = function(self, name, isDeep)
 			for _, child in dataOf[self].children do
 				if (dataOf[child].values.Name or child.Name) == name then
 					return child
+				end
+			end
+			if isDeep then
+				for _, child in dataOf[self].children do
+					local found = child:FindFirstChild(name, true)
+					if found then
+						return found
+					end
 				end
 			end
 			return nil
@@ -646,6 +665,37 @@ function Engine:_buildInstanceApi()
 					part.CFrame = change * part.CFrame
 				end
 			end
+		end,
+	}
+	Methods.StarterGui = {
+		SetCoreGuiEnabled = function(_, kind, isEnabled)
+			engine.coreGui[tostring(kind):match("(%w+)$")] = isEnabled
+		end,
+	}
+	Methods.GuiService = {
+		Select = function(self, parent)
+			for _, item in parent:GetDescendants() do
+				if item:IsA("GuiButton") and item.Visible and item.Interactable then
+					self.SelectedObject = item
+					return
+				end
+			end
+		end,
+	}
+	Methods.UserInputService = {
+		GetStringForKeyCode = function(_, key)
+			return tostring(key):match("%.(%w+)$")
+		end,
+		GetImageForKeyCode = function(_, key)
+			return `rbxasset://textures/{key}.png`
+		end,
+	}
+	Methods.ProximityPrompt = {
+		InputHoldBegin = function(self)
+			signal(self, "PromptButtonHoldBegan"):fire()
+		end,
+		InputHoldEnd = function(self)
+			signal(self, "PromptButtonHoldEnded"):fire()
 		end,
 	}
 	Methods.PVInstance = {
@@ -1002,6 +1052,17 @@ end
 
 ---------------------------------------------------------------- script globals
 
+-- The room a ScreenGui has. Set `insets` for a device with notches (see tests/layout).
+function Engine:screenSize(gui)
+	local size, insets = self.workspace.CurrentCamera.ViewportSize, self.insets
+	local kind = gui.ScreenInsets
+	if kind == roblox.Enum.ScreenInsets.None then
+		return size
+	end
+	local top = if kind == roblox.Enum.ScreenInsets.CoreUISafeInsets then insets.top else 0
+	return roblox.Vector2.new(size.X - insets.left - insets.right, size.Y - top - insets.bottom)
+end
+
 function Engine:_buildGlobals()
 	local engine = self
 	local function start(fnOrThread, owner)
@@ -1081,7 +1142,9 @@ function Engine:_buildGlobals()
 			"Color3",
 			"Enum",
 			"Font",
+			"ColorSequence",
 			"NumberSequence",
+			"NumberSequenceKeypoint",
 			"UDim",
 			"UDim2",
 			"Vector2",

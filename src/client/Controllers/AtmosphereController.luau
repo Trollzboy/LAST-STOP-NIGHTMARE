@@ -10,6 +10,7 @@ local Keyframes = require(Shared.Logic.Keyframes)
 local SharedState = require(Shared.SharedState)
 local ShiftClock = require(script.Parent.ShiftClock)
 local Create = require(script.Parent.Parent.UI.Create)
+local Theme = require(script.Parent.Parent.UI.Theme)
 
 local FADE = TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local UPDATE_SECONDS = 1
@@ -30,8 +31,7 @@ local function applyMood(hour: number)
 end
 
 function AtmosphereController.start()
-	local gui = Create.screen("Fade", 10)
-	gui.IgnoreGuiInset = true
+	local gui = Create.screen("Fade", Theme.Layer.Fade, Enum.ScreenInsets.None)
 	local cover = Create.instance("Frame", {
 		Name = "Cover",
 		BackgroundColor3 = Color3.new(0, 0, 0),

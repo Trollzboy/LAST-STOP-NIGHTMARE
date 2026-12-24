@@ -1,6 +1,6 @@
 # LAST STOP: NIGHTMARE: architecture and MVP plan
 
-Status: **Phase 5 is built, including the campaign, and passes its Auto tests. Waiting for Studio testing: [the campaign](CAMPAIGN_TESTING.md), [Phase 5](PHASE5_TESTING.md) and [Phase 4](PHASE4_TESTING.md).**
+Status: **Phase 5 is built, including the campaign, and the whole interface is redesigned. Both pass their Auto tests. Waiting for Studio testing: [the interface](UI_TESTING.md), [the campaign](CAMPAIGN_TESTING.md), [Phase 5](PHASE5_TESTING.md) and [Phase 4](PHASE4_TESTING.md).**
 
 | Phase | Auto | Studio |
 |---|---|---|
@@ -12,6 +12,7 @@ Status: **Phase 5 is built, including the campaign, and passes its Auto tests. W
 | 5 Progression: campaign and endings | Done | **Waiting for you** ([checklist](CAMPAIGN_TESTING.md)) |
 | Art pass 1: 48 detailed props | Done | Approved. Still to do: save the import as `assets/Props.rbxm`, so that new builds include it ([guide](PROPS.md)) |
 | Art pass 2: 51 more, for the building, signs, walls and clutter | Done | **Waiting for you**: import `LastStopDetails.fbx` and look around ([guide](PROPS.md)) |
+| Interface redesign: every screen, and what hangs in the world | Done | **Waiting for you** ([checklist](UI_TESTING.md), [design system](UI.md)) |
 
 ## 1. Concept analysis
 
@@ -80,9 +81,9 @@ src/
   client/                   -> StarterPlayerScripts
     Main.client.luau
     Controllers/            HUD, Interaction, Register, CCTV, Report, Audio, Effects
-    UI/                     reusable UI components
+    UI/                     the design system: colours, letters, icons, buttons, windows (see UI.md)
 assets/                     map and models (.rbxm)
-tools/                      map patches, and tools/props: the detailed props, modelled in Blender from code
+tools/                      map patches, tools/props: the detailed props, modelled in Blender from code, and tools/ui: measures and draws the interface
 tests/                      automated tests
 docs/
 ```
@@ -421,3 +422,17 @@ All four recommendations were approved.
 | Pages look like what they are: cutting, note, form, card, photograph | Players can tell a page from litter at a glance. |
 | The Attendant wears the station's cap and a scratched name tag | Ties the figure to the story without giving it away: only the initials can be read. |
 | Floors, walls, the ground and people are still unchanged | Floors and walls use Roblox's own materials. People still need rigged characters. |
+
+### Interface redesign (after the second art pass)
+
+The design system itself is in [UI.md](UI.md).
+
+| Choice | Reason |
+|---|---|
+| Measure first: every screen on five device sizes, by fixed rules | "It looks better" cannot be tested. The same measurements now run with every test. |
+| Panels at the edges, the middle free | The player has to watch customers. The old lobby hid the station. |
+| Icons drawn from frames in code | Nothing to upload or license. They can be swapped for pictures later in one file. |
+| Our own buttons at things in the world, chosen on each player's side | One look on keyboard, gamepad and touch. If the script fails, Roblox's own buttons return and the game can still be played. |
+| Roblox's player list is hidden | It lies where the crew list is, and says less. |
+| Windows close by themselves in danger | Nobody should be caught because they were reading. |
+| No change on the server | A redesign must not touch rules, rewards or saving. |

@@ -46,8 +46,9 @@ end
 local function gui(player, name)
 	return player.PlayerGui:FindFirstChild(name)
 end
+local item, isShowing = Play.item, Play.isShowing
 local function pressReady(engine, player)
-	engine.signal(gui(player, "Lobby").Panel.Ready, "Activated"):fire()
+	engine.signal(item(player, "Lobby", "Ready"), "Activated"):fire()
 	engine:run(0.3)
 end
 local function root(player)
@@ -115,8 +116,8 @@ case("solo: full 18-minute shift, lobby to lobby", function()
 	engine:run(0.5)
 	equal(gui(p, "HUD").Enabled, false)
 	equal(gui(p, "Results").Enabled, true)
-	equal(gui(p, "Results").Panel.Title.Text, "Night survived")
-	equal(gui(p, "Results").Panel.Detail.Text, "Endless night ended at 6:00 AM")
+	equal(item(p, "Results", "Title").Text, "Night survived")
+	equal(item(p, "Results", "Detail").Text, "Endless night ended at 6:00 AM")
 	local lines = Bot.results(p)
 	assert(table.concat(lines, "; "):find("Solo  6.0 hours  %d+ coins"), "paid for the whole night")
 	print("        (" .. table.concat(lines, "; ") .. ")")
@@ -134,7 +135,7 @@ case("five shifts in a row leave nothing behind", function()
 	local engine = boot(120)
 	local a, b = engine:join("A", 1), engine:join("B", 2)
 	local function measure()
-		return #engine.game:GetDescendants(), engine._signals, engine:pendingThreads()
+		return Play.countObjects(engine), engine._signals, engine:pendingThreads()
 	end
 	local instances, connections, threads
 	for shift = 1, 5 do
@@ -180,8 +181,8 @@ case("four players: everyone must ready up, and each gets their own spawn", func
 	engine:run(10)
 	equal(state(engine), "Lobby", "three of four ready")
 	local rows = 0
-	for _, child in gui(players[1], "Lobby").Panel.Players:GetChildren() do
-		if child:IsA("TextLabel") then
+	for _, child in gui(players[1], "Lobby").Crew:GetChildren() do
+		if child.Name == "Row" then
 			rows += 1
 		end
 	end
@@ -202,7 +203,7 @@ case("pressing the button again cancels the countdown", function()
 	local p = engine:join("A", 1)
 	pressReady(engine, p)
 	equal(state(engine), "Intermission")
-	assert(gui(p, "Lobby").Panel.Title.Text:match("^Shift starts in %d$"), "countdown text")
+	assert(gui(p, "Lobby").Status.Title.Text:match("^Shift starts in %d$"), "countdown text")
 	pressReady(engine, p)
 	equal(state(engine), "Lobby")
 	engine:run(10)
@@ -411,15 +412,7 @@ case("UI fits a small phone in landscape", function()
 	local lobby = gui(p, "Lobby")
 	local scale = lobby.UIScale.Scale
 	near(scale, 0.75, 0.001)
-	local buttonHeight = lobby.Panel.Ready.Size.Y.Offset * scale
-	assert(buttonHeight >= 44, `button is {buttonHeight} px tall`)
-	-- Four rows of players, title, button, gaps and padding must fit above the thumb controls.
-	local panelHeight = (24 + 26 + 4 * 22 + 60 + 2 * 6) * scale
-	assert(panelHeight < 375 * 0.5, `panel is {panelHeight} px tall`)
-	-- The register at its tallest (four items) and the HUD must not overlap.
-	local hud = (24 + 34 + 18 + 20 + 18 + 3 * 6) * scale + 8 * scale
-	local register = (24 + 26 + (2 * 60 + 8) + 28 + 60 + 3 * 6) * scale + 8 * scale
-	assert(hud + register < 375, `{hud + register} px used`)
+	Play.assertFitsPhone(engine, p, "Lobby")
 	-- Rotating or resizing updates the scale.
 	engine.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(1920, 1080)
 	engine:run(0.1)
@@ -459,12 +452,9 @@ local function inQueue(engine)
 	return nil
 end
 local function button(p, index)
-	return gui(p, "Register").Panel.Buttons:FindFirstChild(`Option{index}`)
+	return gui(p, "Register"):FindFirstChild(`Option{index}`, true)
 end
-local function press(engine, b)
-	engine.signal(b, "Activated"):fire()
-	engine:run(0.2)
-end
+local press = Play.press
 local function reputation(engine)
 	return shared(engine):GetAttribute("Reputation")
 end
@@ -499,7 +489,7 @@ for _, size in { 1, 2, 4 } do
 			return state(engine) ~= "Shift"
 		end)
 		engine:run(0.5)
-		equal(gui(players[1], "Results").Panel.Title.Text, "Night survived", `team of {size}`)
+		equal(item(players[1], "Results", "Title").Text, "Night survived", `team of {size}`)
 		local wall = next(engine.collisions)
 		assert(not wall, `A customer walked through {wall}`)
 		assert(most <= 7, `{most} shoppers at once`)
@@ -521,7 +511,7 @@ case("an ignored station fails, once, before morning", function()
 	local minutes = (engine.time - began) / 60
 	print(string.format("        (failed after %.1f minutes)", minutes))
 	assert(minutes > 4, "there is time to learn")
-	equal(gui(p, "Results").Panel.Title.Text, "Night failed")
+	equal(item(p, "Results", "Title").Text, "Night failed")
 	equal(#tagged(engine, "Customer"), 0)
 	engine:run(20)
 	equal(state(engine), "Lobby")
@@ -575,7 +565,7 @@ case("register: scan, charge, and the sale counts once", function()
 	local expected, items = 0, 0
 	while button(p, items + 1) do
 		items += 1
-		local dollars, c = button(p, items).Text:match("%$(%d+)%.(%d%d)")
+		local dollars, c = button(p, items).Price.Text:match("%$(%d+)%.(%d%d)")
 		expected += dollars * 100 + c
 	end
 	-- Scanning the same item many times counts once.
@@ -588,7 +578,7 @@ case("register: scan, charge, and the sale counts once", function()
 	for i = 2, items do
 		press(engine, button(p, i))
 	end
-	local title = gui(p, "Register").Panel.Title
+	local title = item(p, "Register", "Title")
 	assert(title.Text:find("card") or title.Text:find("change"), title.Text)
 	local pay = engine.game:GetService("ReplicatedStorage").Remotes.RegisterPay
 	engine:asClient(p, function()
@@ -628,7 +618,7 @@ case("register: one operator at a time, closes when you walk off, die or leave",
 	standBy(a, register)
 	trigger(engine, register, a)
 	engine:run(0.2)
-	press(engine, gui(a, "Register").Panel.Leave)
+	press(engine, item(a, "Register", "Leave"))
 	equal(gui(a, "Register").Enabled, false, "stepped away")
 	trigger(engine, register, a)
 	engine:leave(a)
@@ -784,7 +774,7 @@ case("register: only the operator, in range, can serve; being served pauses pati
 	end)
 	local remotes = engine.game:GetService("ReplicatedStorage").Remotes
 	local function scanned(): boolean
-		return gui(a, "Register").Panel.Total.Text ~= "Total $0.00"
+		return item(a, "Register", "Total").Text ~= "$0.00"
 	end
 	engine:asClient(b, function()
 		remotes.RegisterScan:FireServer(1)
@@ -835,7 +825,7 @@ case("stock: box, restock, capacity, and losing the box", function()
 	engine:run(0.2)
 	equal(p:GetAttribute("BoxCount"), Upgrades.value({}, "Storage"))
 	assert(p.Character:FindFirstChild("StockBox"), "box is visible")
-	assert(gui(p, "HUD").Clock.Box.Visible, "HUD shows the box")
+	assert(isShowing(gui(p, "HUD").Box), "HUD shows the box")
 	trigger(engine, crate, p)
 	local boxesHeld = 0
 	for _, child in p.Character:GetChildren() do
@@ -879,7 +869,7 @@ case("fuel: both pumps at once, by two players, each paid once", function()
 	engine:run(1)
 	for i, p in { a, b } do
 		equal(phase(pumps[i]), "Fueling")
-		assert(pumps[i].Counter.Text.Text:find("/ %d+ gal"), "counter is running")
+		assert(pumps[i].Counter.Dial.Text.Text:find("/ %d+ gal"), "counter is running")
 		trigger(engine, pumps[i], p) -- pressing early does nothing
 	end
 	engine:run(StationConfig.FuelMaxGallons / StationConfig.FuelGallonsPerSecond + 0.5)

@@ -14,12 +14,15 @@ local SharedState = require(Shared.SharedState)
 local NoticeController = require(script.Parent.NoticeController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
-local Responsive = require(UI.Responsive)
+local Dock = require(UI.Dock)
+local Focus = require(UI.Focus)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
 local SHOW_SECONDS = 6
 local PART_TIMEOUT = 10
+local WIDTH = 230
+local ICONS = { "Aid", "Eye", "Right", "Warning" } -- for TeamConfig.CallOuts
 
 local CallOutController = {}
 
@@ -37,7 +40,7 @@ local function onCalledOut(userId: number, number: number)
 			if old then
 				old:Destroy()
 			end
-			local marker = Create.marker("CallMarker", root, Theme.Call, 4.5)
+			local marker = Create.marker("CallMarker", root, Theme.Call, 4.5, "Speech")
 			marker:FindFirstChild("Text").Text = callOut.Text
 			task.delay(SHOW_SECONDS, marker.Destroy, marker)
 		end
@@ -59,7 +62,7 @@ local function watchMark(model: Model)
 			end
 			return
 		end
-		marker = marker or Create.marker("MarkedBy", head, Theme.Call, 5)
+		marker = marker or Create.marker("MarkedBy", head, Theme.Call, 5, "Eye")
 		marker:FindFirstChild("Text").Text = `Marked by {names}`
 	end
 	model:GetAttributeChangedSignal("MarkedBy"):Connect(refresh)
@@ -68,40 +71,41 @@ end
 
 function CallOutController.start()
 	local remote = Net.remote(Net.Names.CallOut)
-	local gui, scale = Create.screen("CallOuts", 7)
+	local gui = Create.screen("CallOuts", Theme.Layer.Work, Enum.ScreenInsets.DeviceSafeInsets)
 	gui.Enabled = false
-	local open = Create.button({
-		Name = "Open",
-		Text = "Call out",
-		TextSize = 16,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 144),
-		Size = UDim2.fromOffset(130, Theme.ButtonHeight),
-		Parent = gui,
-	})
 	local panel = Create.panel({
 		Name = "Panel",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -154, 0, 144),
-		Size = UDim2.fromOffset(200, 0),
-		BackgroundTransparency = 0.04,
-		Visible = false,
+		Position = UDim2.new(1, -Dock.Width, 0, 80),
+		Size = UDim2.fromOffset(WIDTH, 0),
 		Parent = gui,
 	})
-	open.Activated:Connect(function()
-		panel.Visible = not panel.Visible
-	end)
+	local tile: TextButton
+	local function setOpen(isOpen: boolean)
+		gui.Enabled = isOpen
+		Create.setKind(tile, if isOpen then "Selected" else "Secondary")
+		Focus.set("CallOuts", isOpen)
+	end
+	tile = Dock.add({
+		Name = "CallOuts",
+		Label = "Call out",
+		Icon = "Speech",
+		Order = 3,
+		Key = Enum.KeyCode.Q,
+		press = function()
+			setOpen(not gui.Enabled)
+		end,
+	})
 	for i, callOut in TeamConfig.CallOuts do
 		Create.button({
 			Name = `Call{i}`,
 			LayoutOrder = i,
+			Icon = ICONS[i],
 			Text = callOut.Button,
-			TextSize = 16,
-			Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
 			Parent = panel,
 		}).Activated
 			:Connect(function()
-				panel.Visible = false
+				setOpen(false)
 				remote:FireServer(i)
 			end)
 	end
@@ -115,9 +119,9 @@ function CallOutController.start()
 	-- With nobody else here there is nobody to call.
 	local function refresh(leaving: Player?)
 		local others = #Players:GetPlayers() - 1 - if leaving then 1 else 0
-		gui.Enabled = SharedState.get("State") == "Shift" and others > 0
-		if not gui.Enabled then
-			panel.Visible = false
+		tile.Visible = SharedState.get("State") == "Shift" and others > 0
+		if not tile.Visible then
+			setOpen(false)
 		end
 	end
 	Players.PlayerAdded:Connect(function()
@@ -128,8 +132,6 @@ function CallOutController.start()
 		refresh()
 	end)
 	refresh()
-
-	Responsive.track(scale)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 

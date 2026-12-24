@@ -1,12 +1,15 @@
 --[[
-	Lobby panel: who is here, who is ready, the night to play, your level and coins, the ready button and the
-	countdown. Anyone may change the night; the server then asks everyone to be ready again.
+	The lobby: the crew at the left, tonight's shift and the ready button at the right, what the crew waits for
+	at the top, and your own progress at the bottom. The middle stays free, so that you see the station.
+	Anyone may change the night; the server then asks everyone to be ready again.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local NightConfig = require(Shared.Config.NightConfig)
+local ProgressConfig = require(Shared.Config.ProgressConfig)
+local StoryConfig = require(Shared.Config.StoryConfig)
 local Progress = require(Shared.Logic.Progress)
 local Story = require(Shared.Logic.Story)
 local Net = require(Shared.Net)
@@ -17,27 +20,103 @@ local RecordController = require(script.Parent.RecordController)
 local UpgradeController = require(script.Parent.UpgradeController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
-local Responsive = require(UI.Responsive)
+local Icons = require(UI.Icons)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
+local SIDE_WIDTH = 296
+local ROW = 54
+
 local LobbyController = {}
 
--- The night to play, with a button on each side to change it.
-local function createPicker(parent: Instance)
+-- The crew: a face, a name and whether they are ready.
+local function createCrew(parent: Instance)
+	local panel = Create.panel({
+		Name = "Crew",
+		Position = UDim2.fromOffset(Theme.Margin, Theme.TopBar + 4),
+		Size = UDim2.fromOffset(SIDE_WIDTH, 0),
+		Parent = parent,
+	})
+	local title = Create.label({ Name = "Title", Style = "Label", Parent = panel })
+	local rows: { [Player]: Frame } = {}
+
+	local function addRow(player: Player): Frame
+		local row = Create.instance("Frame", {
+			Name = "Row",
+			LayoutOrder = 1 + player.UserId % 1e6,
+			BackgroundColor3 = Theme.Raised,
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, ROW),
+		}, {
+			Create.corner(Theme.CornerSmall),
+			Create.avatar(player, ROW - 10, { Position = UDim2.fromOffset(5, 5) }),
+			Create.label({
+				Name = "PlayerName",
+				Style = "Strong",
+				Text = shortName(player.DisplayName),
+				Position = UDim2.fromOffset(58, 5),
+				Size = UDim2.new(1, -58 - 34, 0, 23),
+			}),
+			Create.label({
+				Name = "Status",
+				Style = "Small",
+				Position = UDim2.fromOffset(58, 28),
+				Size = UDim2.new(1, -58 - 34, 0, 21),
+			}),
+			Icons.new("Clock", 20, Theme.Muted, {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+			}),
+		})
+		row.Parent = panel
+		return row
+	end
+
+	-- `leaving` may still be in the player list while it is being removed.
+	return function(leaving: Player?)
+		local ready, count = 0, 0
+		for player, row in rows do
+			if player == leaving or player.Parent ~= Players then
+				row:Destroy()
+				rows[player] = nil
+			end
+		end
+		for _, player in Players:GetPlayers() do
+			if player == leaving then
+				continue
+			end
+			local row = rows[player] or addRow(player)
+			rows[player] = row
+			local isReady, isAway = player:GetAttribute("Ready") == true, player:GetAttribute("Away")
+			local status = if isReady then "Ready" elseif isAway then "Away, not waited for" else "Not ready"
+			local level = player:GetAttribute("Level")
+			local label = row:FindFirstChild("Status") :: TextLabel
+			local color = if isReady then Theme.Good else Theme.Muted
+			label.Text = if level then `Level {level}, {status:lower()}` else status
+			label.TextColor3 = color
+			Icons.set(row:FindFirstChild("Icon") :: Frame, if isReady then "Check" else "Clock", color)
+			ready += if isReady then 1 else 0
+			count += 1
+		end
+		title.Text = `Crew, {ready} of {count} ready`
+	end
+end
+
+-- The night to play, with a button on each side to change it, and what is new in it.
+local function createNight(parent: Frame)
 	local choose = Net.remote(Net.Names.ChooseNight)
-	local row = Create.instance("Frame", {
+	local row = Create.box({
 		Name = "Night",
-		LayoutOrder = 3,
-		BackgroundTransparency = 1,
+		LayoutOrder = 1,
 		Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
 		Parent = parent,
 	})
-	local function arrow(name: string, text: string, side: number, step: number): TextButton
+	local function arrow(name: string, side: number, step: number): TextButton
 		local button = Create.button({
 			Name = name,
-			Text = text,
-			TextSize = 26,
+			Icon = if step < 0 then "Left" else "Right",
 			AnchorPoint = Vector2.new(side, 0),
 			Position = UDim2.fromScale(side, 0),
 			Size = UDim2.fromOffset(Theme.ButtonHeight, Theme.ButtonHeight),
@@ -48,46 +127,65 @@ local function createPicker(parent: Instance)
 		end)
 		return button
 	end
-	local previous, following = arrow("Previous", "<", 0, -1), arrow("Next", ">", 1, 1)
-	local function text(name: string, y: number, height: number, size: number, color: Color3): TextLabel
+	local previous, following = arrow("Previous", 0, -1), arrow("Next", 1, 1)
+	local function text(name: string, style: string, y: number, height: number): TextLabel
 		return Create.label({
 			Name = name,
-			TextSize = size,
-			TextColor3 = color,
-			Position = UDim2.fromOffset(Theme.ButtonHeight + 6, y),
-			Size = UDim2.new(1, -2 * (Theme.ButtonHeight + 6), 0, height),
+			Style = style,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(Theme.ButtonHeight + 4, y),
+			Size = UDim2.new(1, -2 * (Theme.ButtonHeight + 4), 0, height),
 			Parent = row,
 		})
 	end
-	local title = text("Title", 6, 26, 18, Theme.Text)
-	title.FontFace = Theme.FontBold
-	local detail = text("Detail", 32, 20, 15, Theme.Muted)
+	local number = text("Number", "Small", 2, 21)
+	number.TextColor3 = Theme.Accent
+	local title = text("Title", "Heading", 23, 34)
+	title.TextSize = 27
+	local facts = Create.row({
+		Name = "Facts",
+		LayoutOrder = 2,
+		Size = UDim2.new(1, 0, 0, 28),
+		Parent = parent,
+	}, 2)
+	local length = Create.chip({ Name = "Length", LayoutOrder = 1, Tone = Theme.Text, Parent = facts })
+	local pages = Create.chip({ Name = "Found", LayoutOrder = 2, Parent = facts })
 	local blurb = Create.label({
 		Name = "Blurb",
-		LayoutOrder = 4,
-		TextSize = 14,
-		TextWrapped = true,
+		LayoutOrder = 3,
 		TextColor3 = Theme.Muted,
-		Size = UDim2.new(1, 0, 0, 32),
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 46),
 		Parent = parent,
 	})
 
 	local function refresh()
-		local number, unlocked = SharedState.get("Night"), SharedState.get("Unlocked")
-		local night, pages = NightConfig[number], Story.pagesOf(number)
+		local chosen, unlocked = SharedState.get("Night"), SharedState.get("Unlocked")
+		local night, all = NightConfig[chosen], Story.pagesOf(chosen)
 		local found = 0
-		for _, page in pages do
+		for _, page in all do
 			found += if ProgressView.profile().pages[page.Id] then 1 else 0
 		end
-		title.Text = Story.nightName(number)
-		detail.Text = `{night.Minutes} minutes`
-			.. if #pages > 0 then `   {found} of {#pages} pages found` else ""
+		number.Text = if chosen <= StoryConfig.LastNight
+			then `Night {chosen} of {StoryConfig.LastNight}`
+			else "After the story"
+		title.Text = night.Title
+		length.Text = `{night.Minutes} minutes`
+		pages.Visible = #all > 0
+		Create.setChip(pages, `{found} of {#all} pages`, if found == #all then Theme.Good else Theme.Text)
 		blurb.Text = night.Blurb
 		local isOpen = SharedState.get("State") == "Lobby"
-		previous.Visible = isOpen and number > 1
-		following.Visible = isOpen and number < #NightConfig
+		previous.Visible = isOpen and chosen > 1
+		following.Visible = isOpen and chosen < #NightConfig
 		-- The next night is there, but not yet.
-		following.TextTransparency = if number < unlocked then 0 else 0.7
+		local isLocked = chosen >= unlocked
+		following.Interactable = not isLocked
+		Icons.set(
+			following:FindFirstChild("Icon") :: Frame,
+			if isLocked then "Lock" else "Right",
+			if isLocked then Theme.Muted else Theme.Text
+		)
 	end
 	for _, name in { "Night", "Unlocked", "State" } do
 		SharedState.changed(name):Connect(refresh)
@@ -95,123 +193,151 @@ local function createPicker(parent: Instance)
 	ProgressView.onChanged(refresh)
 end
 
+-- Your own level and coins, and the three lists.
+local function createProgress(parent: Instance)
+	local bar = Create.panel({
+		Name = "Progress",
+		Free = true,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -Theme.Margin),
+		Size = UDim2.fromOffset(630, Theme.ButtonHeight + 16),
+		Parent = parent,
+	})
+	local standing = Create.box({
+		Name = "Standing",
+		Position = UDim2.fromOffset(Theme.Pad, 8),
+		Size = UDim2.new(0, 158, 1, -16),
+		Parent = bar,
+	})
+	local level = Create.label({ Name = "Level", Style = "Heading", TextSize = 21, Parent = standing })
+	level.Size = UDim2.new(0.5, 0, 0, 28)
+	Icons.new("Coin", 18, Theme.Accent, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 6),
+	}).Parent =
+		standing
+	local coins = Create.label({
+		Name = "Coins",
+		Style = "Number",
+		TextSize = 20,
+		TextColor3 = Theme.Accent,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.fromScale(0.45, 0),
+		Size = UDim2.new(0.55, -24, 0, 28),
+		Parent = standing,
+	})
+	local meter = Create.meter({ Position = UDim2.fromOffset(0, 32), Parent = standing })
+	local untilNext = Create.label({
+		Name = "UntilNext",
+		Style = "Small",
+		Position = UDim2.fromOffset(0, 39),
+		Parent = standing,
+	})
+	local more = Create.row({
+		Name = "More",
+		Position = UDim2.fromOffset(158 + 2 * Theme.Pad, 8),
+		Size = UDim2.new(1, -158 - 2 * Theme.Pad - 8, 0, Theme.ButtonHeight),
+		Parent = bar,
+	}, 3)
+	for i, list in
+		{
+			{ name = "Upgrades", text = "Upgrades", icon = "Upgrade", open = UpgradeController.open },
+			{ name = "Record", text = "Achievements", icon = "Trophy", open = RecordController.open },
+			{ name = "Pages", text = "Pages", icon = "Page", open = PagesController.open },
+		}
+	do
+		Create.button({
+			Name = list.name,
+			LayoutOrder = i,
+			Icon = list.icon,
+			Text = list.text,
+			TextSize = 19,
+			Parent = more,
+		}).Activated
+			:Connect(list.open)
+	end
+	ProgressView.onChanged(function()
+		local profile = ProgressView.profile()
+		local now = Progress.level(profile.xp)
+		standing.Visible = ProgressView.isLoaded()
+		level.Text = `Level {now}`
+		coins.Text = tostring(profile.coins)
+		if now >= ProgressConfig.MaxLevel then
+			Create.setMeter(meter, 1)
+			untilNext.Text = "The highest level"
+		else
+			local from, to = Progress.xpFor(now), Progress.xpFor(now + 1)
+			Create.setMeter(meter, (profile.xp - from) / (to - from))
+			untilNext.Text = `{to - profile.xp} XP to go`
+		end
+	end)
+end
+
 function LobbyController.start()
 	local localPlayer = Players.LocalPlayer
 	local remote = Net.remote(Net.Names.SetReady)
+	local gui = Create.screen("Lobby", Theme.Layer.Hud, Enum.ScreenInsets.DeviceSafeInsets)
 
-	local gui, scale = Create.screen("Lobby", 2)
-	local panel = Create.panel({
-		Name = "Panel",
+	local status = Create.panel({
+		Name = "Status",
+		Free = true,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(420, 0),
+		Position = UDim2.new(0.5, 0, 0, Theme.Margin),
+		Size = UDim2.fromOffset(430, 66),
 		Parent = gui,
 	})
 	local title = Create.label({
 		Name = "Title",
-		LayoutOrder = 1,
-		FontFace = Theme.FontBold,
+		Style = "Heading",
 		TextColor3 = Theme.Accent,
-		TextSize = 20,
-		Size = UDim2.new(1, 0, 0, 26),
-		Parent = panel,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, -24, 0, 30),
+		Parent = status,
 	})
-	local rows = Create.instance("Frame", {
-		Name = "Players",
-		LayoutOrder = 2,
-		BackgroundTransparency = 1,
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.new(1, 0, 0, 0),
-		Parent = panel,
-	}, {
-		Create.instance("UIListLayout", { SortOrder = Enum.SortOrder.Name }),
+	-- What people say about the town, or that progress is not being saved.
+	local news = Create.label({
+		Name = "News",
+		Style = "Small",
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(8, 37),
+		Size = UDim2.new(1, -16, 0, 21),
+		Parent = status,
 	})
-	createPicker(panel)
-	local button = Create.instance("TextButton", {
+	local refreshCrew = createCrew(gui)
+
+	local tonight = Create.panel({
+		Name = "Tonight",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -Theme.Margin, 0, Theme.TopBar + 4),
+		Size = UDim2.fromOffset(SIDE_WIDTH, 0),
+		Parent = gui,
+	})
+	createNight(tonight)
+	local button = Create.button({
 		Name = "Ready",
 		LayoutOrder = 5,
-		FontFace = Theme.FontBold,
-		TextSize = 20,
-		Size = UDim2.new(1, 0, 0, 60),
-		BorderSizePixel = 0,
-		Parent = panel,
-	}, {
-		Create.instance("UICorner", { CornerRadius = Theme.Corner }),
+		Text = "Ready to clock in",
+		TextSize = 26,
+		Icon = "Check",
+		Size = UDim2.new(1, 0, 0, 64),
+		Parent = tonight,
 	})
+	createProgress(gui)
 
-	local standing = Create.label({ Name = "Standing", LayoutOrder = 6, TextSize = 16, Parent = panel })
-	local warning = Create.label({
-		Name = "Problem",
-		LayoutOrder = 7,
-		TextColor3 = Theme.Bad,
-		TextSize = 16,
-		Parent = panel,
-	})
-	local town = Create.label({
-		Name = "Town",
-		LayoutOrder = 8,
-		TextColor3 = Theme.Muted,
-		TextSize = 14,
-		TextWrapped = true,
-		Size = UDim2.new(1, 0, 0, 32),
-		Parent = panel,
-	})
-	local more = Create.row({ Name = "More", LayoutOrder = 9, Parent = panel }, 3)
-	for i, spec in
-		{
-			{ "Upgrades", "Upgrades", UpgradeController.open },
-			{ "Record", "Achievements", RecordController.open },
-			{ "Pages", "Pages", PagesController.open },
-		}
-	do
-		Create.button({
-			Name = spec[1],
-			LayoutOrder = i,
-			Text = spec[2],
-			TextSize = 15,
-			TextWrapped = false,
-			Parent = more,
-		}).Activated
-			:Connect(spec[3])
-	end
 	ProgressView.onChanged(function()
 		local profile, problem = ProgressView.profile(), ProgressView.problem()
-		standing.Text = `Level {Progress.level(profile.xp)}   {profile.coins} coins`
-		standing.Visible = ProgressView.isLoaded()
-		warning.Text = problem or ""
-		warning.Visible = problem ~= nil
-		town.Text = Story.townText(profile)
-		town.Visible = Story.unlocked(profile) > 1 and problem == nil
+		news.Text = problem
+			or if Story.unlocked(profile) > 1 then Story.townText(profile) else "Highway 9, midnight"
+		news.TextColor3 = if problem then Theme.Bad else Theme.Muted
+		news:SetAttribute("IsProblem", problem ~= nil) -- for tests
 	end)
 
-	-- `leaving` may still be in the player list while it is being removed.
-	local function refreshRows(leaving: Player?)
-		for _, child in rows:GetChildren() do
-			if child:IsA("TextLabel") then
-				child:Destroy()
-			end
-		end
-		for _, player in Players:GetPlayers() do
-			if player == leaving then
-				continue
-			end
-			local ready = player:GetAttribute("Ready") == true
-			local status = if ready
-				then "Ready"
-				elseif player:GetAttribute("Away") then "Away, not waited for"
-				else "Not ready"
-			local level = if player:GetAttribute("Level") then `  Lv {player:GetAttribute("Level")}` else ""
-			Create.label({
-				Name = player.Name,
-				Text = `{shortName(player.DisplayName)}{level}  -  {status}`,
-				TextColor3 = if ready then Theme.Good else Theme.Muted,
-				Parent = rows,
-			})
-		end
+	local function refreshReady(leaving: Player?)
+		refreshCrew(leaving)
 		local isReady = localPlayer:GetAttribute("Ready") == true
 		button.Text = if isReady then "Cancel ready" else "Ready to clock in"
-		button.BackgroundColor3 = if isReady then Theme.Button else Theme.Accent
-		button.TextColor3 = if isReady then Theme.Text else Theme.OnAccent
+		Create.setKind(button, if isReady then "Secondary" else "Primary")
 	end
 
 	local function refreshTitle()
@@ -227,7 +353,11 @@ function LobbyController.start()
 	local countdown: thread? = nil
 	local function refreshState()
 		local state = SharedState.get("State")
-		gui.Enabled = state == "Lobby" or state == "Intermission"
+		local isOpen = state == "Lobby" or state == "Intermission"
+		if isOpen and not gui.Enabled then
+			Motion.enter(tonight, 40, 0)
+		end
+		gui.Enabled = isOpen
 		refreshTitle()
 		if countdown then
 			task.cancel(countdown)
@@ -246,24 +376,22 @@ function LobbyController.start()
 	local function watch(player: Player)
 		for _, name in { "Ready", "Away", "Level" } do
 			player:GetAttributeChangedSignal(name):Connect(function()
-				refreshRows()
+				refreshReady()
 			end)
 		end
-		refreshRows()
+		refreshReady()
 	end
 
 	button.Activated:Connect(function()
 		remote:FireServer(localPlayer:GetAttribute("Ready") ~= true)
 	end)
 	Players.PlayerAdded:Connect(watch)
-	Players.PlayerRemoving:Connect(refreshRows)
+	Players.PlayerRemoving:Connect(refreshReady)
 	for _, player in Players:GetPlayers() do
 		watch(player)
 	end
 	SharedState.changed("State"):Connect(refreshState)
 	refreshState()
-
-	Responsive.track(scale)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 end
 

@@ -10,7 +10,9 @@ local Net = require(Shared.Net)
 local ViewPoint = require(script.Parent.ViewPoint)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
-local Responsive = require(UI.Responsive)
+local Focus = require(UI.Focus)
+local Icons = require(UI.Icons)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 
 local EYES = Vector3.new(0, 2.6, 0)
@@ -33,8 +35,7 @@ function HidingController.start()
 	local leave = Net.remote(Net.Names.HideLeave)
 
 	-- Dark bars above and below, like looking out through a gap.
-	local shade = Create.screen("HidingShade", 0)
-	shade.IgnoreGuiInset = true
+	local shade = Create.screen("HidingShade", Theme.Layer.World, Enum.ScreenInsets.None)
 	shade.Enabled = false
 	for _, y in { 0, 0.72 } do
 		Create.instance("Frame", {
@@ -48,20 +49,34 @@ function HidingController.start()
 		})
 	end
 
-	local gui, scale = Create.screen("Hiding", 4)
+	local gui = Create.screen("Hiding", Theme.Layer.Work, Enum.ScreenInsets.DeviceSafeInsets)
 	gui.Enabled = false
 	local panel = Create.panel({
 		Name = "Panel",
+		Free = true,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -8),
-		Size = UDim2.fromOffset(300, 0),
+		Position = UDim2.new(0.5, 0, 1, -Theme.Margin),
+		Size = UDim2.fromOffset(430, Theme.ButtonHeight + 2 * Theme.Pad),
 		Parent = gui,
 	})
+	Icons.new("Eye", 30, Theme.Accent, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 18, 0.5, 0),
+	}).Parent =
+		panel
 	local title = Create.label({
 		Name = "Title",
-		LayoutOrder = 1,
-		FontFace = Theme.FontBold,
-		TextColor3 = Theme.Accent,
+		Style = "Heading",
+		Position = UDim2.fromOffset(62, 15),
+		Size = UDim2.new(1, -62 - 160, 0, 30),
+		Parent = panel,
+	})
+	Create.label({
+		Name = "Detail",
+		Style = "Small",
+		Text = "Stay until it has gone",
+		Position = UDim2.fromOffset(62, 47),
+		Size = UDim2.new(1, -62 - 160, 0, 21),
 		Parent = panel,
 	})
 	local function getOut()
@@ -71,9 +86,12 @@ function HidingController.start()
 	end
 	Create.button({
 		Name = "Leave",
-		LayoutOrder = 2,
+		Kind = "Primary",
+		Icon = "Exit",
 		Text = "Get out",
-		Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -Theme.Pad, 0.5, 0),
+		Size = UDim2.fromOffset(140, Theme.ButtonHeight),
 		Parent = panel,
 	}).Activated
 		:Connect(getOut)
@@ -81,13 +99,16 @@ function HidingController.start()
 
 	localPlayer:GetAttributeChangedSignal("Hiding"):Connect(function()
 		local label = localPlayer:GetAttribute("Hiding")
+		if label and not gui.Enabled then
+			Motion.enter(panel, 0, 24)
+		end
 		gui.Enabled = label ~= nil
 		shade.Enabled = label ~= nil
+		Focus.set("Hiding", label ~= nil)
 		title.Text = `Hiding: {label}`
 		ViewPoint.set(label and viewFrom(label))
 	end)
 
-	Responsive.track(scale)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 	shade.Parent = localPlayer.PlayerGui
 end

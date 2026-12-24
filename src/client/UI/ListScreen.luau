@@ -1,67 +1,42 @@
--- A panel with a title, a scrolling list and a close button, opened from the lobby.
-local Players = game:GetService("Players")
+-- A window with a line about the whole list and a scrolling list, opened from the lobby.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedState = require(ReplicatedStorage.Shared.SharedState)
 local Create = require(script.Parent.Create)
-local Responsive = require(script.Parent.Responsive)
+local Modal = require(script.Parent.Modal)
 local Theme = require(script.Parent.Theme)
+
+local DETAIL = 26
+local ROW = 72
 
 local ListScreen = {}
 
-export type ListScreen = { detail: TextLabel, list: ScrollingFrame, open: () -> () }
+export type ListScreen = { modal: any, detail: TextLabel, list: ScrollingFrame, open: () -> () }
 
-function ListScreen.new(name: string, title: string): ListScreen
-	local gui, scale = Create.screen(name, 6)
-	gui.Enabled = false
-	local panel = Create.panel({
-		Name = "Panel",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(560, 0),
-		BackgroundTransparency = 0,
-		Parent = gui,
+function ListScreen.new(name: string, title: string, height: number): ListScreen
+	local modal = Modal.new({ Name = name, Title = title, Width = 680, Height = height })
+	local detail = Create.label({
+		Name = "Detail",
+		TextColor3 = Theme.Muted,
+		Parent = modal.body,
 	})
-	Create.label({
-		Name = "Title",
-		LayoutOrder = 1,
-		Text = title,
-		FontFace = Theme.FontBold,
-		TextColor3 = Theme.Accent,
-		TextSize = 22,
-		Size = UDim2.new(1, 0, 0, 28),
-		Parent = panel,
-	})
-	local detail = Create.label({ Name = "Detail", LayoutOrder = 2, TextSize = 16, Parent = panel })
 	local list = Create.scroll({
 		Name = "List",
-		LayoutOrder = 3,
-		Size = UDim2.new(1, 0, 0, 290),
-		Parent = panel,
+		Position = UDim2.fromOffset(0, DETAIL + 4),
+		Size = UDim2.new(1, 0, 1, -DETAIL - 4),
+		Parent = modal.body,
 	})
-	Create.button({
-		Name = "Close",
-		LayoutOrder = 4,
-		Text = "Close",
-		Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
-		Parent = panel,
-	}).Activated
-		:Connect(function()
-			gui.Enabled = false
-		end)
 	SharedState.changed("State"):Connect(function()
 		if SharedState.get("State") == "Shift" then
-			gui.Enabled = false
+			modal:close()
 		end
 	end)
-	Responsive.track(scale)
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-
 	return {
+		modal = modal,
 		detail = detail,
 		list = list,
 		open = function()
-			gui.Enabled = true
+			modal:open()
 		end,
 	}
 end
@@ -71,25 +46,24 @@ function ListScreen.row(list: ScrollingFrame, name: string, order: number, room:
 	local row = Create.instance("Frame", {
 		Name = name,
 		LayoutOrder = order,
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, -14, 0, Theme.ButtonHeight), -- room for the scroll bar
+		BackgroundColor3 = Theme.Raised,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, ROW),
 		Parent = list,
-	})
-	local function text(id: string, y: number, height: number, size: number): TextLabel
+	}, { Create.corner(Theme.CornerSmall) })
+	local function text(id: string, y: number, style: string): TextLabel
 		return Create.label({
 			Name = id,
-			Position = UDim2.fromOffset(0, y),
-			Size = UDim2.new(1, -room, 0, height),
-			TextSize = size,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			Style = style,
+			Position = UDim2.fromOffset(14, y),
+			Size = UDim2.new(1, -28 - room, 0, 26),
 			Parent = row,
 		})
 	end
-	local heading = text("Heading", 0, 22, 18)
-	heading.FontFace = Theme.FontBold
-	local line = text("Line", 22, 38, 15)
-	line.TextYAlignment = Enum.TextYAlignment.Top
+	local heading, line = text("Heading", 9, "Strong"), text("Line", 36, "Body")
+	heading.FontFace, heading.TextSize = Theme.Display, 22
+	line.TextColor3 = Theme.Muted
 	return row, heading, line
 end
 

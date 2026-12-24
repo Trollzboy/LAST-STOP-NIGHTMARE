@@ -13,25 +13,39 @@ local UPDATE_SECONDS = 0.1
 local PumpController = {}
 
 local function decorate(pump: BasePart)
-	local billboard = Create.instance("BillboardGui", {
+	local billboard = Create.board({
 		Name = "Counter",
 		Adornee = pump,
-		Size = UDim2.fromOffset(170, 40),
+		Size = UDim2.fromOffset(180, 48),
 		StudsOffsetWorldSpace = Vector3.new(0, 5, 0),
 		MaxDistance = 90,
 		Enabled = false,
 		Parent = pump,
 	})
+	-- The dial of an old pump: amber figures on black, and a bar that fills with the tank.
+	local dial = Create.instance("Frame", {
+		Name = "Dial",
+		BackgroundColor3 = Theme.Sunk,
+		BackgroundTransparency = 0.05,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		Parent = billboard,
+	}, { Create.corner(Theme.CornerSmall), Create.stroke(Theme.Text, 0.6) })
 	local label = Create.label({
 		Name = "Text",
-		FontFace = Theme.FontClock,
+		Style = "Number",
 		TextSize = 20,
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = Theme.PanelTransparency,
-		Size = UDim2.fromScale(1, 1),
-		Parent = billboard,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 1, -8),
+		Parent = dial,
 	})
-	Create.instance("UICorner", { CornerRadius = Theme.Corner, Parent = label })
+	local tank = Create.meter({
+		Name = "Tank",
+		Position = UDim2.new(0, 10, 1, -10),
+		Size = UDim2.new(1, -20, 0, 5),
+		Parent = dial,
+	})
 
 	local counting: thread? = nil
 	local function refresh()
@@ -43,6 +57,7 @@ local function decorate(pump: BasePart)
 		local gallons = pump:GetAttribute("FuelGallons")
 		billboard.Enabled = phase == "Waiting" or phase == "Fueling" or phase == "Payment"
 		label.TextColor3 = if phase == "Fueling" then Theme.Text else Theme.Accent
+		Create.setMeter(tank, if phase == "Payment" then 1 else 0)
 		if phase == "Waiting" then
 			label.Text = `Wants {gallons} gal`
 		elseif phase == "Payment" then
@@ -55,6 +70,7 @@ local function decorate(pump: BasePart)
 					if startedAt and duration then
 						local done = math.clamp((workspace:GetServerTimeNow() - startedAt) / duration, 0, 1)
 						label.Text = string.format("%.1f / %d gal", done * gallons, gallons)
+						Create.setMeter(tank, done)
 					end
 					task.wait(UPDATE_SECONDS)
 				end

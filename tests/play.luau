@@ -8,7 +8,9 @@ local NightConfig = require("../src/shared/Config/NightConfig")
 local ProgressConfig = require("../src/shared/Config/ProgressConfig")
 local ShiftConfig = require("../src/shared/Config/ShiftConfig")
 local Bot = require("./bot")
+local Checks = require("./uichecks")
 local Engine = require("./engine")
+local Layout = require("./layout")
 
 local v = roblox.Vector3.new
 local ENDLESS = #NightConfig -- the night that has everything
@@ -43,6 +45,42 @@ local function giveEveryNight(cloud)
 	return cloud
 end
 
+local function gui(player, name: string)
+	return player.PlayerGui:FindFirstChild(name)
+end
+-- The first thing with this name on this screen.
+local function item(player, screen: string, name: string)
+	for _, found in gui(player, screen):GetDescendants() do
+		if found.Name == name then
+			return found
+		end
+	end
+	error(`{screen} has no {name}`, 2)
+end
+-- How many objects there are. An icon counts as one: how many parts it has depends on what it shows.
+local function countObjects(engine): number
+	local count = 0
+	local function walk(object)
+		count += 1
+		if object:GetAttribute("Icon") == nil then
+			for _, child in object:GetChildren() do
+				walk(child)
+			end
+		end
+	end
+	walk(engine.game)
+	return count
+end
+local function isShowing(object): boolean
+	while object.ClassName ~= "ScreenGui" and object.ClassName ~= "BillboardGui" do
+		if not object.Visible then
+			return false
+		end
+		object = object.Parent
+	end
+	return object.Enabled
+end
+
 -- `night` picks one full random night. Without it, nothing happens by itself. The crew plays the endless night;
 -- `prepare` can change that with the TestNight attribute.
 -- `prepare` changes the place before the server starts, as work in Studio would.
@@ -62,7 +100,7 @@ local function boot(names: { string }, length: number?, night: number?, prepare:
 		players[i] = engine:join(name, i)
 	end
 	for _, player in players do
-		engine.signal(player.PlayerGui:FindFirstChild("Lobby").Panel.Ready, "Activated"):fire()
+		engine.signal(item(player, "Lobby", "Ready"), "Activated"):fire()
 	end
 	engine:run(ShiftConfig.CountdownSeconds + 1)
 	return engine, players
@@ -76,15 +114,17 @@ end
 local function remote(engine, name: string)
 	return engine.game:GetService("ReplicatedStorage").Remotes:FindFirstChild(name)
 end
-local function gui(player, name: string)
-	return player.PlayerGui:FindFirstChild(name)
-end
 local function press(engine, button)
+	if not (isShowing(button) and button.Interactable) then
+		error(`{button:GetFullName()} cannot be pressed now`, 2)
+	end
 	engine.signal(button, "Activated"):fire()
 	engine:run(0.2)
 end
 local function command(engine, player, text: string)
-	press(engine, gui(player, "Debug").Panel:FindFirstChild(text))
+	-- Works while the menu is closed.
+	engine.signal(item(player, "Debug", text), "Activated"):fire()
+	engine:run(0.2)
 end
 local function send(engine, player, name: string, ...)
 	local args = table.pack(...)
@@ -137,57 +177,31 @@ local function notices(player): string
 	return table.concat(texts, " | ")
 end
 
--- The smallest phone, in UI units. The UI is drawn at 0.75 there (UI/Responsive).
-local SCALE = 0.75
-local PHONE = { width = 667 / SCALE, height = 375 / SCALE }
-
--- Adds up a panel the way its list layout does.
-local function heightOf(panel): number
-	local total, count = 24, 0
-	for _, child in panel:GetChildren() do
-		if child:IsA("GuiObject") and child.Visible then
-			local tallest = child.Size.Y.Offset
-			if child.Name == "Columns" then
-				for _, side in child:GetChildren() do
-					tallest = math.max(tallest, heightOf(side) - 24)
-				end
-			elseif child.Name == "Players" then
-				tallest = 0
-				for _, row in child:GetChildren() do
-					tallest += if row:IsA("GuiObject") then row.Size.Y.Offset else 0
-				end
-			end
-			total += tallest
-			count += 1
-		end
+--[[
+	Lays out everything on the screen of the smallest phone and checks it by the rules of uichecks: nothing cut
+	off, covered, off the screen, too faint, or too small to read or tap. tests/ui does the same for every screen
+	on every device; this is for states that only this test reaches.
+]]
+local function assertFitsPhone(engine, player, name: string)
+	assert(gui(player, name).Enabled, `{name} is not showing`)
+	local camera, device = engine.workspace.CurrentCamera, Layout.Devices.SmallPhone
+	local size = camera.ViewportSize
+	camera.ViewportSize = roblox.Vector2.new(device.width, device.height)
+	engine:run(0.1)
+	local debugMenu = gui(player, "Debug")
+	if debugMenu then
+		debugMenu.Enabled = false -- only in Studio
 	end
-	return total + 6 * math.max(0, count - 1)
-end
-
--- A panel that is showing must fit the smallest phone, with its buttons in one row and big enough to tap.
-local function assertFitsPhone(player, name: string, spare: number?)
-	local panel = gui(player, name).Panel
-	assert(panel.Visible and gui(player, name).Enabled, `{name} is not showing`)
-	local height = heightOf(panel)
-	assert(height + (spare or 16) <= PHONE.height, `{name} is {height} high, of {PHONE.height}`)
-	assert(panel.Size.X.Offset + 16 <= PHONE.width, `{name} is too wide`)
-	for _, grid in panel:GetDescendants() do
-		if grid:IsA("UIGridLayout") and grid.CellSize.Y.Scale == 1 then
-			local count = #grid.Parent:GetChildren() - 1
-			local space = panel.Size.X.Offset - 32
-			local cell = grid.CellSize.X.Scale * space + grid.CellSize.X.Offset
-			local used = count * cell + (count - 1) * grid.CellPadding.X.Offset
-			assert(used <= space + 0.01, `{name}: {count} buttons need {used} of {space}, so one wraps`)
-		end
+	local faults = Checks.run((Layout.screens(player.PlayerGui, device)), device, { canJump = true })
+	if debugMenu then
+		debugMenu.Enabled = true
 	end
-	for _, button in panel:GetDescendants() do
-		if button:IsA("TextButton") and button.Parent:IsA("Frame") then
-			local offset = if button.Size.Y.Offset > 0
-				then button.Size.Y.Offset
-				else button.Parent.Size.Y.Offset
-			assert(offset * SCALE >= 44, `{name}.{button.Name} is too small to tap`)
-		end
+	camera.ViewportSize = size
+	engine:run(0.1)
+	for i, fault in faults do
+		faults[i] = `{fault.kind}  {fault.where}: {fault.detail}`
 	end
+	assert(#faults == 0, `{name}: {table.concat(faults, "\n")}`)
 end
 
 local REGISTER_SPOT = { 26, 8 }
@@ -210,9 +224,9 @@ local function customerAtCounter(engine, player, tell: string?)
 	end)
 	place(player, table.unpack(REGISTER_SPOT))
 	trigger(engine, tagged(engine, "Register")[1], player)
-	local register, decide = tagged(engine, "Register")[1], gui(player, "Register").Panel.Decide
+	local register, decide = tagged(engine, "Register")[1], item(player, "Register", "Decide")
 	waitUntil(engine, 120, "them at the counter", function()
-		if not decide.Visible then
+		if not isShowing(decide) then
 			return false
 		end
 		local first, best = nil, math.huge
@@ -249,8 +263,9 @@ return {
 	assertClean = assertClean,
 	notices = notices,
 	customerAtCounter = customerAtCounter,
-	PHONE = PHONE,
-	heightOf = heightOf,
+	countObjects = countObjects,
+	item = item,
+	isShowing = isShowing,
 	assertFitsPhone = assertFitsPhone,
 	REGISTER_SPOT = REGISTER_SPOT,
 }

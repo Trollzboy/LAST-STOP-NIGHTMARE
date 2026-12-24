@@ -9,7 +9,9 @@ local SharedState = require(ReplicatedStorage.Shared.SharedState)
 local SoundController = require(script.Parent.SoundController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
-local Responsive = require(UI.Responsive)
+local Focus = require(UI.Focus)
+local Icons = require(UI.Icons)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
@@ -62,49 +64,78 @@ local function refreshMarker(player: Player)
 		return
 	end
 	if not marker then
-		marker = Create.marker("DownMarker", root, Theme.Bad, 3)
+		marker = Create.marker("DownMarker", root, Theme.Bad, 3, "Aid")
 	end
 	marker:FindFirstChild("Text").Text = `{shortName(player.DisplayName)} is down  {secondsLeft(player)}s`
 end
 
 function DangerController.start()
 	local localPlayer = Players.LocalPlayer
-	local overlay = Create.screen("DangerEdges", 0)
-	overlay.IgnoreGuiInset = true
+	local overlay = Create.screen("DangerEdges", Theme.Layer.World, Enum.ScreenInsets.None)
 	overlay.Enabled = false
 	local edges = buildEdges(overlay)
 
-	local gui, scale = Create.screen("Danger", 6)
+	local gui = Create.screen("Danger", Theme.Layer.Danger, Enum.ScreenInsets.DeviceSafeInsets)
 	gui.Enabled = false
 	local panel = Create.panel({
 		Name = "Panel",
+		Free = true,
+		Active = false, -- nothing to press, so taps go through
 		-- Under the clock, not in the middle: what they are running from is there.
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 150),
-		Size = UDim2.fromOffset(420, 0),
+		Position = UDim2.new(0.5, 0, 0, 80),
+		Size = UDim2.fromOffset(340, 92),
 		Parent = gui,
+	})
+	local line = panel:FindFirstChildOfClass("UIStroke") :: UIStroke
+	line.Color, line.Transparency, line.Thickness = Theme.Bad, 0.2, 2
+	local icon = Icons.new("Warning", 38, Theme.Bad, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 15, 0.5, 0),
+		Parent = panel,
 	})
 	local title = Create.label({
 		Name = "Title",
-		LayoutOrder = 1,
-		FontFace = Theme.FontBold,
+		Style = "Title",
 		TextColor3 = Theme.Bad,
-		TextSize = 30,
-		Size = UDim2.new(1, 0, 0, 36),
+		Position = UDim2.fromOffset(66, 10),
+		Size = UDim2.new(1, -66 - 72, 0, 38),
 		Parent = panel,
 	})
-	local detail = Create.label({ Name = "Detail", LayoutOrder = 2, Parent = panel })
+	local detail = Create.label({
+		Name = "Detail",
+		Position = UDim2.fromOffset(66, 50),
+		Size = UDim2.new(1, -66 - 6, 0, 26),
+		Parent = panel,
+	})
+	local clock = Create.label({
+		Name = "Seconds",
+		Style = "Number",
+		TextSize = 34,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 0, 10),
+		Size = UDim2.fromOffset(66, 38),
+		Parent = panel,
+	})
 
 	local function refresh()
 		local isDown = localPlayer:GetAttribute("Downed") ~= nil
 		local isHunted = localPlayer:GetAttribute("Hunted") == true
-		gui.Enabled = isDown or isHunted
-		overlay.Enabled = gui.Enabled
+		local isInDanger = isDown or isHunted
+		if isInDanger and not gui.Enabled then
+			Motion.enter(panel, 0, -24)
+		end
+		gui.Enabled = isInDanger
+		overlay.Enabled = isInDanger
+		Focus.set("Danger", isInDanger)
+		clock.Text = if isDown then `{secondsLeft(localPlayer)}s` else ""
+		Icons.set(icon, if isDown then "Aid" else "Warning", Theme.Bad)
 		for _, edge in edges do
-			edge.BackgroundColor3 = if isDown then Color3.new(0, 0, 0) else Theme.Bad
+			edge.BackgroundColor3 = if isDown then Color3.new(0, 0, 0) else Theme.Red
 		end
 		if isDown then
-			title.Text = `You are down  {secondsLeft(localPlayer)}s`
+			title.Text = "You are down"
 			detail.Text = if #Players:GetPlayers() > 1
 				then "A teammate can help you up"
 				else "You will come to in a moment"
@@ -121,7 +152,6 @@ function DangerController.start()
 		end
 	end
 
-	Responsive.track(scale)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 	overlay.Parent = localPlayer.PlayerGui
 	localPlayer:GetAttributeChangedSignal("Hunted"):Connect(refresh)

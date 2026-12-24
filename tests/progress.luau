@@ -6,11 +6,13 @@ local serde = require("@lune/serde")
 
 local ProgressConfig = require("../src/shared/Config/ProgressConfig")
 local Progress = require("../src/shared/Logic/Progress")
+local Bot = require("./bot")
 local Check = require("./check")
 local Engine = require("./engine")
 local Play = require("./play")
 local case, equal = Check.case, Check.equal
 local gui, press, state, given = Play.gui, Play.press, Play.state, Play.given
+local item = Play.item
 
 local SAVE = ProgressConfig.Save
 
@@ -37,16 +39,25 @@ local function stored(cloud, userId: number, isStudio: boolean?)
 end
 -- What the player reads in the lobby.
 local function standing(player): string
-	local panel, texts = gui(player, "Lobby").Panel, {}
-	for _, label in { panel.Standing, panel.Problem } do
-		if label.Visible then
-			table.insert(texts, label.Text)
-		end
+	local bar, texts = item(player, "Lobby", "Standing"), {}
+	if bar.Visible then
+		table.insert(texts, `{bar.Level.Text}   {bar.Coins.Text} coins`)
+	end
+	local news = gui(player, "Lobby").Status.News
+	if news.Visible and news:GetAttribute("IsProblem") then
+		table.insert(texts, news.Text)
 	end
 	return table.concat(texts, " / ")
 end
 local function buyButton(player, id: string)
-	return gui(player, "Upgrades").Panel.List:FindFirstChild(id).Buy
+	return item(player, "Upgrades", id).Buy
+end
+-- Opens the list if it is closed, and presses the button as a player would.
+local function buy(engine, player, id: string)
+	if not gui(player, "Upgrades").Enabled then
+		press(engine, item(player, "Lobby", "Upgrades"))
+	end
+	press(engine, buyButton(player, id))
 end
 local function noErrors(engine)
 	equal(table.concat(engine.errors, "\n"), "")
@@ -54,22 +65,14 @@ end
 -- Everyone readies up; returns once the shift has begun.
 local function startShift(engine)
 	for _, player in engine.players:GetPlayers() do
-		press(engine, gui(player, "Lobby").Panel.Ready)
+		press(engine, item(player, "Lobby", "Ready"))
 	end
 	Play.waitUntil(engine, 10, "the shift", function()
 		return state(engine, "State") == "Shift"
 	end)
 end
 local function results(player): string
-	local texts = {}
-	for _, side in { "Station", "Crew" } do
-		for _, label in gui(player, "Results").Panel.Columns:FindFirstChild(side):GetChildren() do
-			if label:IsA("TextLabel") then
-				table.insert(texts, label.Text)
-			end
-		end
-	end
-	return table.concat(texts, " | ")
+	return table.concat(Bot.results(player), " | ")
 end
 local function finishShift(engine)
 	Play.waitUntil(engine, 1200, "the results", function()
@@ -86,7 +89,7 @@ case("saving: progress is there on the next visit, also in another server", func
 	local casey = first:join("Casey", 1)
 	first:run(1)
 	equal(standing(casey), "Level 2   500 coins")
-	press(first, buyButton(casey, "Storage"))
+	buy(first, casey, "Storage")
 	equal(standing(casey), "Level 2   420 coins")
 	first:leave(casey)
 	first:run(1)
@@ -108,7 +111,7 @@ case("saving: changes are saved soon, and the lock is renewed even when nothing 
 	local engine = server(cloud)
 	local casey = engine:join("Casey", 1)
 	engine:run(1)
-	press(engine, buyButton(casey, "Storage"))
+	buy(engine, casey, "Storage")
 	engine:run(SAVE.SoonSeconds + 2)
 	equal(stored(cloud, 1).profile.coins, 420, "a crash now loses nothing")
 	local at, requests = stored(cloud, 1).lock.at, cloud.requests
@@ -123,7 +126,7 @@ case("saving: a second server waits until the first has let go", function()
 	local first = server(cloud)
 	local casey = first:join("Casey", 1)
 	first:run(1)
-	press(first, buyButton(casey, "Storage"))
+	buy(first, casey, "Storage")
 
 	-- They are already on the next server while the last one has not saved yet.
 	local second = server(cloud, clock(first))
@@ -131,7 +134,8 @@ case("saving: a second server waits until the first has let go", function()
 	second:run(3)
 	equal(standing(again), "Loading your progress")
 	assert(second.players:GetPlayers()[1]:GetAttribute("Level") == nil)
-	press(second, buyButton(again, "Storage"))
+	equal(buyButton(again, "Storage").Interactable, false)
+	Play.send(second, again, "BuyUpgrade", "Storage", 1)
 	equal(#second.errors, 0)
 
 	first:leave(casey)
@@ -153,10 +157,10 @@ case("saving: a crashed server's lock ends, and that server can no longer write"
 	equal(standing(again), "Loading your progress")
 	second:run(120)
 	equal(standing(again), "Level 6   500 coins")
-	press(second, buyButton(again, "Storage"))
+	buy(second, again, "Storage")
 	second:run(SAVE.SoonSeconds + 2)
 
-	press(first, buyButton(casey, "Lighting"))
+	buy(first, casey, "Lighting")
 	first:run(SAVE.EverySeconds)
 	equal(standing(casey), "Level 6   420 coins / Your progress is not being saved")
 	first:leave(casey)
@@ -174,7 +178,7 @@ case("saving: leaving and coming back at once keeps everything", function()
 	local engine = server(cloud)
 	local casey = engine:join("Casey", 1)
 	engine:run(3)
-	press(engine, buyButton(casey, "Storage"))
+	buy(engine, casey, "Storage")
 	engine:leave(casey)
 	casey = engine:join("Casey", 1)
 	engine:run(20)
@@ -188,9 +192,9 @@ case("saving: leaving while a save is under way loses nothing", function()
 	local engine = server(cloud)
 	local casey = engine:join("Casey", 1)
 	engine:run(5)
-	press(engine, buyButton(casey, "Storage"))
+	buy(engine, casey, "Storage")
 	engine:run(SAVE.SoonSeconds + 1.5) -- the save has been sent, with one purchase in it
-	press(engine, buyButton(casey, "Lighting"))
+	buy(engine, casey, "Lighting")
 	engine:leave(casey)
 	engine:run(20)
 	local record = stored(cloud, 1)
@@ -223,7 +227,7 @@ case("outage: the player is told, and it is saved once it is over", function()
 	local casey = engine:join("Casey", 1)
 	engine:run(1)
 	cloud.failure = "502: API Services rejected request"
-	press(engine, buyButton(casey, "Storage"))
+	buy(engine, casey, "Storage")
 	engine:run(SAVE.SoonSeconds + 2)
 	equal(standing(casey), "Level 1   420 coins", "one failed try is not worth worrying anyone")
 	engine:run(SAVE.RetrySeconds + 2)
@@ -240,7 +244,7 @@ case("outage: someone who leaves is saved even if the first tries fail", functio
 	local engine = server(cloud)
 	local casey = engine:join("Casey", 1)
 	engine:run(1)
-	press(engine, buyButton(casey, "Storage"))
+	buy(engine, casey, "Storage")
 	cloud.failures = 3
 	engine:leave(casey)
 	engine:run(20)
@@ -256,7 +260,7 @@ case("outage: a save that worked but was reported as failed changes nothing twic
 	local casey = engine:join("Casey", 1)
 	engine:run(5)
 	equal(standing(casey), "Level 1   500 coins", "its own lock does not keep it out")
-	press(engine, buyButton(casey, "Storage"))
+	buy(engine, casey, "Storage")
 	cloud.lost = 1
 	engine:leave(casey)
 	engine:run(20)
@@ -275,7 +279,7 @@ case("shutdown: the server waits until everyone is saved", function()
 	end
 	engine:run(3)
 	for _, player in engine.players:GetPlayers() do
-		press(engine, buyButton(player, "Storage"))
+		buy(engine, player, "Storage")
 	end
 	cloud.failures = 4
 	assert(engine:shutDown(), "finished within 30 seconds")
@@ -318,7 +322,8 @@ case("damaged or newer data is never replaced, and the game still works", functi
 		local casey = engine:join("Casey", 1)
 		engine:run(2)
 		equal(standing(casey), "Your progress is not being saved")
-		press(engine, buyButton(casey, "Storage"))
+		equal(buyButton(casey, "Storage").Interactable, false)
+		Play.send(engine, casey, "BuyUpgrade", "Storage", 1)
 		startShift(engine)
 		finishShift(engine)
 		engine:run(SAVE.EverySeconds)
@@ -335,7 +340,7 @@ case("Studio: uses its own store, and works without permission to save", functio
 	local engine = server(cloud, 0, true)
 	local casey = engine:join("Casey", 1)
 	engine:run(1)
-	press(engine, buyButton(casey, "Storage"))
+	buy(engine, casey, "Storage")
 	engine:leave(casey)
 	engine:run(2)
 	equal(stored(cloud, 1, true).profile.coins, 420)
@@ -356,8 +361,8 @@ case("Studio: uses its own store, and works without permission to save", functio
 	casey = engine:join("Casey", 1)
 	engine:run(1)
 	equal(standing(casey), "Level 1   0 coins / Your progress is not being saved")
-	press(engine, gui(casey, "Debug").Panel.Coins)
-	press(engine, buyButton(casey, "Storage"))
+	Play.command(engine, casey, "Coins")
+	buy(engine, casey, "Storage")
 	equal(standing(casey), "Level 6   920 coins / Your progress is not being saved")
 	startShift(engine)
 	finishShift(engine)
@@ -382,7 +387,7 @@ case("earning: a shift is paid once, and matches what the results say", function
 		local text = results(player)
 		local coins, xp = text:match("You earned (%d+) coins and (%d+) XP")
 		assert(text:find("Achieved: First night", 1, true), text)
-		assert(tonumber(coins) > 25 and tonumber(xp) > 80, text)
+		assert(tonumber(coins) > 25 and tonumber(xp) >= 80, text) -- 80 is a night without a goal
 		assert(text:find("Night 2: Small things is unlocked", 1, true), text)
 		said[i] = { coins = tonumber(coins), xp = tonumber(xp) }
 	end
@@ -500,7 +505,7 @@ case("upgrades: nothing can be bought during a shift", function()
 	local engine = server(cloud)
 	local casey = engine:join("Casey", 1)
 	engine:run(1)
-	press(engine, gui(casey, "Lobby").Panel.More.Upgrades)
+	press(engine, item(casey, "Lobby", "Upgrades"))
 	assert(gui(casey, "Upgrades").Enabled)
 	startShift(engine)
 	assert(not gui(casey, "Upgrades").Enabled, "closes when work starts")
@@ -641,16 +646,19 @@ case("screens: both lists show the right thing", function()
 	equal(buyButton(casey, "Storage").Text, "Owned")
 	equal(buyButton(casey, "Lighting").Text, "80 coins")
 	equal(buyButton(casey, "Doors").Text, "Needs level 4")
-	press(engine, buyButton(casey, "Storage"))
-	press(engine, buyButton(casey, "Doors"))
+	equal(buyButton(casey, "Storage").Interactable, false)
+	equal(buyButton(casey, "Doors").Interactable, false)
+	Play.send(engine, casey, "BuyUpgrade", "Doors", 1) -- someone who sends it anyway
 	assert(Play.notices(casey):find("You need to be level 4", 1, true), Play.notices(casey))
-	press(engine, gui(casey, "Lobby").Panel.More.Record)
+	press(engine, item(casey, "Lobby", "Record"))
 	local record = gui(casey, "Record")
 	assert(record.Enabled)
-	equal(record.Panel.Detail.Text, "Level 2. 130 XP to level 3")
-	equal(record.Panel.List.FirstNight.Line.Text, "Survive a night. Done")
-	equal(record.Panel.List.Regular.Line.Text, "Survive 7 nights. 3/7 for 100 coins")
-	press(engine, record.Panel.Close)
+	equal(item(casey, "Record", "Detail").Text, "Level 2. 130 XP to level 3")
+	equal(item(casey, "Record", "FirstNight").Line.Text, "Survive a night")
+	equal(item(casey, "Record", "FirstNight").Amount.Text, "Done")
+	equal(item(casey, "Record", "Regular").Line.Text, "Survive 7 nights")
+	equal(item(casey, "Record", "Regular").Amount.Text, "3/7, 100 coins")
+	press(engine, item(casey, "Record", "Close"))
 	assert(not record.Enabled)
 	Play.assertClean(engine)
 end)
@@ -662,12 +670,12 @@ case("screens: the lobby and both lists fit a phone", function()
 		engine:join(`Player{i}`, i)
 	end
 	engine:run(1)
-	Play.assertFitsPhone(casey, "Lobby")
-	press(engine, gui(casey, "Lobby").Panel.More.Upgrades)
-	Play.assertFitsPhone(casey, "Upgrades")
-	press(engine, gui(casey, "Upgrades").Panel.Close)
-	press(engine, gui(casey, "Lobby").Panel.More.Record)
-	Play.assertFitsPhone(casey, "Record")
+	Play.assertFitsPhone(engine, casey, "Lobby")
+	press(engine, item(casey, "Lobby", "Upgrades"))
+	Play.assertFitsPhone(engine, casey, "Upgrades")
+	press(engine, item(casey, "Upgrades", "Close"))
+	press(engine, item(casey, "Lobby", "Record"))
+	Play.assertFitsPhone(engine, casey, "Record")
 	Play.assertClean(engine)
 end)
 

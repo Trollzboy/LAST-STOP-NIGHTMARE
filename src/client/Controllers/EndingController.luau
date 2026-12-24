@@ -11,11 +11,12 @@ local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
-local Responsive = require(UI.Responsive)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 
 local MOST_LINES = 4
 local LINE_SECONDS = 2.5 -- between lines
+local FADE_SECONDS = 0.8
 
 local EndingController = {}
 
@@ -40,56 +41,65 @@ local function hint(finale): string
 end
 
 function EndingController.start()
-	local gui, scale = Create.screen("Ending", 12)
-	gui.IgnoreGuiInset = true
-	gui.Enabled = false
+	local back = Create.screen("EndingShade", Theme.Layer.Ending - 1, Enum.ScreenInsets.None)
+	back.Enabled = false
 	Create.instance("Frame", {
 		Name = "Dark",
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BorderSizePixel = 0,
 		Active = true, -- nothing underneath can be pressed
 		Size = UDim2.fromScale(1, 1),
-		Parent = gui,
+		Parent = back,
 	})
-	local panel = Create.panel({
+	local gui = Create.screen("Ending", Theme.Layer.Ending)
+	gui.Enabled = false
+	local panel = Create.box({
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(700, 0),
-		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(720, 0),
 		Parent = gui,
-	})
+	}, { Create.list(4) })
 	local title = Create.label({
 		Name = "Title",
+		Style = "Display",
 		LayoutOrder = 0,
-		FontFace = Theme.FontBold,
 		TextColor3 = Theme.Accent,
-		TextSize = 36,
-		Size = UDim2.new(1, 0, 0, 56),
+		TextSize = 48,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 58),
 		Parent = panel,
 	})
 	local labels = {}
 	for i = 1, MOST_LINES + 1 do -- the last is the hint
+		local isHint = i > MOST_LINES
 		labels[i] = Create.label({
 			Name = `Line{i}`,
 			LayoutOrder = i,
-			TextSize = 20,
+			FontFace = if isHint then Theme.Font else Theme.Typewriter,
+			TextColor3 = if isHint then Theme.Muted else Theme.Text,
+			TextSize = if isHint then 18 else 20,
 			TextWrapped = true,
-			TextColor3 = if i > MOST_LINES then Theme.Muted else Theme.Text,
+			TextXAlignment = Enum.TextXAlignment.Center,
 			Size = UDim2.new(1, 0, 0, 50),
 			Parent = panel,
 		})
 	end
 	Create.button({
 		Name = "Continue",
+		Kind = "Primary",
 		LayoutOrder = MOST_LINES + 2,
 		Text = "Continue",
-		Size = UDim2.new(0.5, 0, 0, Theme.ButtonHeight),
+		Size = UDim2.fromOffset(300, Theme.ButtonHeight),
 		Parent = panel,
 	}).Activated
 		:Connect(function()
 			gui.Enabled = false
+			back.Enabled = false
 		end)
+	Create.fit(panel);
+	(panel:FindFirstChildOfClass("UIListLayout") :: UIListLayout).HorizontalAlignment =
+		Enum.HorizontalAlignment.Center
 
 	local telling: thread? = nil
 	local function stop()
@@ -113,10 +123,11 @@ function EndingController.start()
 			label.TextTransparency = 1
 		end
 		gui.Enabled = true
+		back.Enabled = true
 		telling = task.spawn(function()
 			for i, label in labels do
 				task.wait(if i == 1 then 1 else LINE_SECONDS)
-				label.TextTransparency = 0
+				Motion.to(label, FADE_SECONDS, { TextTransparency = 0 })
 			end
 			telling = nil
 		end)
@@ -125,11 +136,12 @@ function EndingController.start()
 	SharedState.changed("State"):Connect(function()
 		if SharedState.get("State") ~= "Results" then
 			gui.Enabled = false
+			back.Enabled = false
 			stop()
 		end
 	end)
-	Responsive.track(scale)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	back.Parent = Players.LocalPlayer.PlayerGui
 end
 
 return EndingController

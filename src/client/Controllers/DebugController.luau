@@ -9,11 +9,14 @@ local Customers = require(Shared.Config.Customers)
 local EventConfig = require(Shared.Config.EventConfig)
 local Net = require(Shared.Net)
 local UI = script.Parent.Parent.UI
+local Chat = require(UI.Chat)
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
+local Theme = require(UI.Theme)
 
 local BUTTON_HEIGHT = 40
 local BUTTON_WIDTH = 170
+local COLUMNS = 3
 
 local DebugController = {}
 
@@ -36,12 +39,10 @@ function DebugController.start()
 	table.sort(commands)
 
 	local run = Net.remote(Net.Names.DebugRun)
-	local gui, scale = Create.screen("Debug", 8)
+	local gui = Create.screen("Debug", Theme.Layer.Debug)
 	local panel = Create.instance("Frame", {
 		Name = "Panel",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 150, 1, -12),
-		Size = UDim2.fromOffset(2 * BUTTON_WIDTH + 6, 0),
+		Size = UDim2.fromOffset(COLUMNS * (BUTTON_WIDTH + 6), 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -69,15 +70,21 @@ function DebugController.start()
 		Name = "Toggle",
 		Text = "Test menu",
 		TextSize = 14,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -12),
 		Size = UDim2.fromOffset(130, BUTTON_HEIGHT),
 		Parent = gui,
 	})
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
 	end)
-	Responsive.track(scale)
+	-- At the bottom, on the side where the chat is not.
+	Responsive.onResize(function()
+		local side = if Chat.isAtBottom() then 1 else 0
+		local inward = 1 - 2 * side
+		toggle.AnchorPoint = Vector2.new(side, 1)
+		toggle.Position = UDim2.new(side, 12 * inward, 1, -12)
+		panel.AnchorPoint = Vector2.new(side, 1)
+		panel.Position = UDim2.new(side, 150 * inward, 1, -12)
+	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 

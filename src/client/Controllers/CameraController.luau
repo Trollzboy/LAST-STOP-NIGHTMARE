@@ -17,10 +17,14 @@ local SoundController = require(script.Parent.SoundController)
 local ViewPoint = require(script.Parent.ViewPoint)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
+local Focus = require(UI.Focus)
+local Icons = require(UI.Icons)
+local Motion = require(UI.Motion)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 
 local LINES = 24
+local PANEL_WIDTH = 560
 local TAP_PIXELS = 70 -- how close to a customer a tap must be
 local BLACK = Color3.new(0, 0, 0)
 
@@ -102,9 +106,8 @@ function CameraController.start()
 	local switch = Net.remote(Net.Names.CameraSwitch)
 	local close = Net.remote(Net.Names.CameraClose)
 
-	-- The look of an old monitor. Still, not moving.
-	local screen = Create.screen("CameraScreen", 0)
-	screen.IgnoreGuiInset = true
+	-- The look of an old monitor: lines across the picture and brackets in its corners. Still, not moving.
+	local screen = Create.screen("CameraScreen", Theme.Layer.World, Enum.ScreenInsets.None)
 	screen.Enabled = false
 	local tint = Create.instance("Frame", {
 		Name = "Tint",
@@ -124,79 +127,134 @@ function CameraController.start()
 			Parent = screen,
 		})
 	end
+
+	local gui = Create.screen("Cameras", Theme.Layer.Work, Enum.ScreenInsets.DeviceSafeInsets)
+	gui.Enabled = false
+	-- The brackets keep clear of the clock above, the messages at the left and the buttons below.
+	local brackets: { { corner: Vector2, frame: Frame } } = {}
+	for _, corner in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
+		for _, size in { UDim2.fromOffset(34, 3), UDim2.fromOffset(3, 34) } do
+			local frame = Create.instance("Frame", {
+				Name = "Bracket",
+				AnchorPoint = corner,
+				BackgroundColor3 = Theme.Text,
+				BackgroundTransparency = 0.3,
+				BorderSizePixel = 0,
+				Size = size,
+				Parent = gui,
+			})
+			table.insert(brackets, { corner = corner, frame = frame })
+		end
+	end
+	Responsive.onResize(function()
+		-- What is beside them: the messages, and on a large screen the crew list.
+		local side = if Responsive.isCompact() then 285 else 410
+		local reach = math.clamp(Responsive.room(gui).X / 2 - side, 150, 440)
+		for _, bracket in brackets do
+			local corner = bracket.corner
+			local y = if corner.Y == 0 then 128 else -166
+			bracket.frame.Position = UDim2.new(0.5, (corner.X * 2 - 1) * reach, corner.Y, y)
+		end
+	end, gui)
 	local noSignal = Create.label({
 		Name = "NoSignal",
+		Style = "Number",
 		Text = "NO SIGNAL",
-		FontFace = Theme.FontClock,
 		TextSize = 40,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromScale(1, 0.2),
-		Parent = screen,
-	})
-
-	local gui, scale = Create.screen("Cameras", 4)
-	gui.Enabled = false
-	local panel = Create.panel({
-		Name = "Panel",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -8),
-		Size = UDim2.fromOffset(440, 0),
+		Size = UDim2.fromOffset(400, 60),
 		Parent = gui,
 	})
+	local panel = Create.panel({
+		Name = "Panel",
+		Free = true,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -Theme.Margin),
+		Size = UDim2.fromOffset(PANEL_WIDTH, 132),
+		Parent = gui,
+	})
+	Icons.new("Camera", 26, Theme.Accent, { Position = UDim2.fromOffset(18, 14) }).Parent = panel
 	local title = Create.label({
 		Name = "Title",
-		LayoutOrder = 1,
-		FontFace = Theme.FontClock,
+		Style = "Number",
 		TextColor3 = Theme.Accent,
-		TextSize = 20,
+		TextSize = 24,
+		Position = UDim2.fromOffset(56, 11),
+		Size = UDim2.new(1, -56 - 150, 0, 32),
 		Parent = panel,
 	})
 	Create.label({
-		Name = "Hint",
-		LayoutOrder = 2,
-		Text = "Tap a customer to mark them for everyone",
-		TextColor3 = Theme.Muted,
-		TextSize = 15,
-		Size = UDim2.new(1, 0, 0, 18),
+		Name = "Place",
+		Style = "Small",
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -Theme.Pad, 0, 16),
+		Size = UDim2.fromOffset(130, 21),
+		Text = "Security cameras",
 		Parent = panel,
 	})
-	local row = Create.row({ Name = "Buttons", LayoutOrder = 3, Parent = panel }, 3)
-	for i, spec in
-		{
-			{
-				"Previous",
-				function()
-					switch:FireServer(-1)
-				end,
-			},
-			{
-				"Next",
-				function()
-					switch:FireServer(1)
-				end,
-			},
-			{
-				"Close",
-				function()
-					close:FireServer()
-				end,
-			},
-		}
-	do
-		Create.button({ Name = spec[1], LayoutOrder = i, Text = spec[1], Parent = row }).Activated
-			:Connect(spec[2])
+	local row = Create.box({
+		Name = "Buttons",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, Theme.Pad, 1, -Theme.Pad),
+		Size = UDim2.new(1, -2 * Theme.Pad, 0, Theme.ButtonHeight),
+		Parent = panel,
+	})
+	local function step(name: string, x: number, by: number)
+		Create.button({
+			Name = name,
+			Icon = if by < 0 then "Left" else "Right",
+			Position = UDim2.fromOffset(x, 0),
+			Size = UDim2.fromOffset(76, Theme.ButtonHeight),
+			Parent = row,
+		}).Activated
+			:Connect(function()
+				switch:FireServer(by)
+			end)
 	end
+	step("Previous", 0, -1)
+	step("Next", 84, 1)
+	local hint = Create.label({
+		Name = "Hint",
+		Style = "Small",
+		Text = "Tap a customer to mark them for everyone",
+		TextWrapped = true,
+		Position = UDim2.fromOffset(174, 0),
+		Size = UDim2.new(1, -174 - 140, 1, 0),
+		Parent = row,
+	})
+	Create.button({
+		Name = "Close",
+		Kind = "Quiet",
+		Icon = "Exit",
+		Text = "Leave",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(130, Theme.ButtonHeight),
+		Parent = row,
+	}).Activated
+		:Connect(function()
+			close:FireServer()
+		end)
 
 	local view = nil
 	local function draw()
+		if view and not gui.Enabled then
+			Motion.enter(panel, 0, 24)
+		end
 		gui.Enabled = view ~= nil
 		screen.Enabled = view ~= nil
+		Focus.set("Cameras", view ~= nil)
 		local hasSignal = not SharedState.get("CamerasDown")
 		SoundController.loop("Static", view ~= nil, if hasSignal then 1 else 1.4)
 		if view then
 			title.Text = `CAM {view.camera}  {view.label}`
 			noSignal.Visible = not hasSignal
+			hint.Text = if hasSignal
+				then "Tap a customer to mark them for everyone"
+				else "Leave, then reset the cameras at this desk"
 			tint.BackgroundTransparency = if hasSignal then 0.86 else 0
 		end
 		paint(if view and hasSignal then view.wrong else {})
@@ -230,8 +288,6 @@ function CameraController.start()
 			tap(input.Position.X, input.Position.Y)
 		end
 	end)
-
-	Responsive.track(scale)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	screen.Parent = Players.LocalPlayer.PlayerGui
 end

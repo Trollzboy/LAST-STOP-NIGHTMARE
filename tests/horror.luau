@@ -24,6 +24,7 @@ local tagged = Play.tagged
 local remote = Play.remote
 local gui = Play.gui
 local press = Play.press
+local item, isShowing = Play.item, Play.isShowing
 local command = Play.command
 local send = Play.send
 local root = Play.root
@@ -59,13 +60,13 @@ for _, rule in AnomalyConfig.Rules do
 		equal(engine.evidence[model], rule.Id, "what it looked like")
 		if rule.CameraOnly then
 			-- Whoever is not watching the cameras is told nothing.
-			press(engine, gui(q, "Cameras").Panel.Buttons.Close)
+			press(engine, item(q, "Cameras", "Close"))
 			assert(model.Head.Color ~= roblox.Color3.new(0, 0, 0), "normal again off camera")
 		end
 		local before = state(engine, "Reputation")
-		press(engine, gui(p, "Register").Panel.Decide.Report)
+		press(engine, item(p, "Register", "Report"))
 		equal(gui(p, "Report").Enabled, true)
-		press(engine, gui(p, "Report").Panel:FindFirstChild(`Rule{RULE[rule.Id]}`))
+		press(engine, item(p, "Report", `Rule{RULE[rule.Id]}`))
 		equal(gui(p, "Report").Enabled, false)
 		equal(state(engine, "Reputation"), before + StationConfig.Reputation.Reported)
 		equal(model.HumanoidRootPart:FindFirstChild("ProximityPrompt"), nil, "cannot be reported twice")
@@ -97,7 +98,7 @@ case("nothing on a customer's body says what they are", function()
 	end
 	local normal = describe(customerAtCounter(engine, players[1]))
 	for _, rule in AnomalyConfig.Rules do
-		press(engine, gui(players[1], "Register").Panel.Decide.Refuse)
+		press(engine, item(players[1], "Register", "Refuse"))
 		equal(describe(customerAtCounter(engine, players[1], rule.Id)), normal, rule.Id)
 	end
 	assertClean(engine)
@@ -135,8 +136,8 @@ case("verdicts: wrong rule, refusing, and accusing a real person", function()
 		return state(engine, "Reputation") - before
 	end
 	local function report(number: number)
-		press(engine, gui(p, "Register").Panel.Decide.Report)
-		press(engine, gui(p, "Report").Panel:FindFirstChild(`Rule{number}`))
+		press(engine, item(p, "Register", "Report"))
+		press(engine, item(p, "Report", `Rule{number}`))
 	end
 	customerAtCounter(engine, p, "FacesAway")
 	equal(
@@ -148,7 +149,7 @@ case("verdicts: wrong rule, refusing, and accusing a real person", function()
 	customerAtCounter(engine, p, "NoSteps")
 	equal(
 		reputationChange(function()
-			press(engine, gui(p, "Register").Panel.Decide.Refuse)
+			press(engine, item(p, "Register", "Refuse"))
 		end),
 		R.Refused
 	)
@@ -163,7 +164,7 @@ case("verdicts: wrong rule, refusing, and accusing a real person", function()
 	person = customerAtCounter(engine, p)
 	equal(
 		reputationChange(function()
-			press(engine, gui(p, "Register").Panel.Decide.Refuse)
+			press(engine, item(p, "Register", "Refuse"))
 		end),
 		R.RefusedWrongly
 	)
@@ -184,13 +185,13 @@ case("a reported customer leaves everything: queue, basket, register and their p
 	local model = customerAtCounter(engine, p, "FacesAway")
 	-- Everyone still in the store has items in hand, so compare by how many this one holds.
 	local before, held = stock(), 0
-	for _, button in gui(p, "Register").Panel.Buttons:GetChildren() do
+	for _, button in item(p, "Register", "Buttons"):GetChildren() do
 		held += if button:IsA("TextButton") then 1 else 0
 	end
 	assert(held > 0 and before < full)
-	press(engine, gui(p, "Register").Panel.Decide.Refuse)
+	press(engine, item(p, "Register", "Refuse"))
 	assert(stock() >= before + held - 1, `{held} items: {before} on the shelves, then {stock()}`)
-	equal(gui(p, "Register").Panel.Decide.Visible, false, "nobody at the counter")
+	equal(item(p, "Register", "Decide").Visible, false, "nobody at the counter")
 	equal(model:GetAttribute("Patience"), nil)
 	customerAtCounter(engine, p) -- the next one can still be served
 	assertClean(engine)
@@ -213,7 +214,7 @@ case("walking up to a customer works from anywhere, once, even if two players tr
 		equal(gui(player, "Report").Enabled, true)
 	end
 	local before = state(engine, "Reputation")
-	press(engine, gui(p, "Report").Panel.Rule1)
+	press(engine, item(p, "Report", "Rule1"))
 	equal(state(engine, "Reputation"), before + StationConfig.Reputation.Reported)
 	equal(gui(q, "Report").Enabled, false, "closed for the other player")
 	send(engine, q, "ReportSubmit", 1)
@@ -267,21 +268,20 @@ case("cameras: each player has their own view, which ends whenever it should", f
 	watch(p)
 	equal(gui(q, "Cameras").Enabled, false, "only for the player at the desk")
 	equal(camera.CameraType, roblox.Enum.CameraType.Scriptable)
-	local panel = gui(p, "Cameras").Panel
-	local labels = {}
+	local title, labels = item(p, "Cameras", "Title"), {}
 	for i = 1, 5 do
-		labels[i] = panel.Title.Text
-		press(engine, panel.Buttons.Next)
+		labels[i] = title.Text
+		press(engine, item(p, "Cameras", "Next"))
 	end
 	equal(labels[1], "CAM 1  Store Floor")
 	equal(labels[4], "CAM 4  Parking Lot")
 	equal(labels[5], labels[1], "wraps around")
-	press(engine, panel.Buttons.Previous)
-	equal(panel.Title.Text, labels[1])
-	press(engine, panel.Buttons.Previous)
-	equal(panel.Title.Text, labels[4])
+	press(engine, item(p, "Cameras", "Previous"))
+	equal(title.Text, labels[1])
+	press(engine, item(p, "Cameras", "Previous"))
+	equal(title.Text, labels[4])
 
-	press(engine, panel.Buttons.Close)
+	press(engine, item(p, "Cameras", "Close"))
 	equal(gui(p, "Cameras").Enabled, false)
 	equal(camera.CameraType, roblox.Enum.CameraType.Custom, "normal camera again")
 	equal(engine.game:GetService("ProximityPromptService").Enabled, true)
@@ -309,7 +309,7 @@ case("cameras: nonsense requests change nothing", function()
 	trigger(engine, tagged(engine, "SecurityConsole")[1], p)
 	for _, bad in { 0, 2, -5, 0.5, math.huge, 0 / 0, "1" } do
 		send(engine, p, "CameraSwitch", bad)
-		equal(gui(p, "Cameras").Panel.Title.Text, "CAM 1  Store Floor")
+		equal(item(p, "Cameras", "Title").Text, "CAM 1  Store Floor")
 		engine:run(0.5)
 	end
 	assertClean(engine)
@@ -337,7 +337,7 @@ case("event: blackout stops the register, pumps, cameras and lights until the ge
 		return not state(engine, "Power")
 	end)
 	engine:run(0.3)
-	assert(gui(p, "Register").Panel.Title.Text:find("No power"), gui(p, "Register").Panel.Title.Text)
+	assert(item(p, "Register", "Title").Text:find("No power"), item(p, "Register", "Title").Text)
 	send(engine, p, "RegisterScan", 1)
 	equal(tagged(engine, "SecurityConsole")[1].ProximityPrompt.Enabled, false)
 	for _, part in tagged(engine, "PowerLight") do
@@ -348,7 +348,7 @@ case("event: blackout stops the register, pumps, cameras and lights until the ge
 		end
 	end
 	equal(tagged(engine, "EmergencyLight")[1].PointLight.Enabled, true)
-	equal(gui(p, "HUD").Clock.Alert.Text, "No power. Reset the generator")
+	equal(gui(p, "HUD").Alert.Text, "No power. Reset the generator")
 
 	trigger(engine, generator, p)
 	equal(state(engine, "Power"), false, "too far away")
@@ -366,7 +366,7 @@ case("event: blackout stops the register, pumps, cameras and lights until the ge
 	end
 	place(p, table.unpack(REGISTER_SPOT))
 	trigger(engine, tagged(engine, "Register")[1], p)
-	equal(gui(p, "Register").Panel.Total.Text, "Total $0.00", "nothing was scanned in the dark")
+	equal(item(p, "Register", "Total").Text, "$0.00", "nothing was scanned in the dark")
 	assertClean(engine)
 end)
 
@@ -401,8 +401,8 @@ case("event: camera interference, reset at the desk or over by itself", function
 		return state(engine, "CamerasDown")
 	end)
 	engine:run(0.3)
-	equal(gui(p, "CameraScreen").NoSignal.Visible, true)
-	press(engine, gui(p, "Cameras").Panel.Buttons.Close)
+	equal(isShowing(gui(p, "Cameras").NoSignal), true)
+	press(engine, item(p, "Cameras", "Close"))
 	equal(console.ProximityPrompt.ActionText, "Reset cameras")
 	trigger(engine, console, p)
 	equal(state(engine, "CamerasDown"), false)
@@ -579,7 +579,7 @@ case("the Attendant: watches, hunts, and leaves by itself if nobody is seen", fu
 	end)
 	assert(moved > 150, `it only walked {moved} studs`)
 	equal(state(engine, "Danger"), nil)
-	press(engine, gui(p, "Hiding").Panel.Leave)
+	press(engine, item(p, "Hiding", "Leave"))
 	equal(p:GetAttribute("Hiding"), nil)
 	near((root(p).Position - cameFrom).Magnitude, 0, 0.1, "back where they were")
 	equal(root(p).Anchored, false)
@@ -609,7 +609,7 @@ case("the Attendant: warns, chases, catches; a teammate helps them up", function
 	local noticedAt, body = engine.time, attendant(engine)
 	local stoodAt = body.HumanoidRootPart.Position
 	equal(gui(p, "Danger").Enabled, true)
-	assert(gui(p, "Danger").Panel.Title.Text:find("Run"))
+	assert(item(p, "Danger", "Title").Text:find("Run"))
 	equal(gui(q, "Danger").Enabled, false)
 	engine:run(ATTENDANT.NoticeSeconds - 0.3)
 	assert((body.HumanoidRootPart.Position - stoodAt).Magnitude < 1.2, "stares before it moves")
@@ -621,7 +621,7 @@ case("the Attendant: warns, chases, catches; a teammate helps them up", function
 	equal(p:GetAttribute("Hunted"), nil)
 	equal(root(p).Anchored, true)
 	equal(state(engine, "State"), "Shift", "the shift goes on")
-	assert(gui(p, "Danger").Panel.Title.Text:find("You are down"))
+	assert(item(p, "Danger", "Title").Text:find("You are down"))
 	engine:run(0.5)
 	assert(root(p):FindFirstChild("DownMarker"), "teammates can find them")
 
@@ -679,7 +679,7 @@ case("caught alone: one second chance, then the shift is lost, once", function()
 	command(engine, p, "Down")
 	engine:run(0.6)
 	equal(state(engine, "State"), "Results")
-	equal(gui(p, "Results").Panel.Title.Text, "Night failed")
+	equal(item(p, "Results", "Title").Text, "Night failed")
 	equal(root(p).Anchored, false, "free again")
 	engine:run(ShiftConfig.ResultsSeconds + 1)
 	equal(state(engine, "State"), "Lobby")
@@ -772,11 +772,11 @@ case("the handbook opens from its button and from the counter, and lists every r
 	local engine, players = boot({ "Casey" })
 	local p = players[1]
 	local book = gui(p, "Handbook")
-	equal(book.Panel.Visible, false)
-	press(engine, book.Open)
-	equal(book.Panel.Visible, true)
+	equal(book.Enabled, false)
+	press(engine, item(p, "Dock", "Handbook"))
+	equal(book.Enabled, true)
 	local text = {}
-	for _, label in book.Panel.Pages:GetChildren() do
+	for _, label in item(p, "Handbook", "Pages"):GetChildren() do
 		if label:IsA("TextLabel") then
 			table.insert(text, label.Text)
 		end
@@ -785,58 +785,51 @@ case("the handbook opens from its button and from the counter, and lists every r
 	for i, rule in AnomalyConfig.Rules do
 		assert(all:find(`{i}. {rule.Title}`, 1, true), `rule {i} is missing`)
 	end
-	press(engine, book.Panel.Close)
-	equal(book.Panel.Visible, false)
+	press(engine, item(p, "Handbook", "Close"))
+	equal(book.Enabled, false)
 	place(p, 19, 3)
 	trigger(engine, tagged(engine, "Handbook")[1], p)
-	equal(book.Panel.Visible, true)
+	equal(book.Enabled, true)
 	assertClean(engine)
 end)
 
 case("every screen fits a 667x375 phone, with buttons big enough to tap", function()
 	local engine, players = boot({ "Casey", "Robin", "Sam", "Alex" }, 400)
 	local p = players[1]
-	local HEIGHT, heightOf = Play.PHONE.height, Play.heightOf
-	local function check(name: string, spare: number?)
-		Play.assertFitsPhone(p, name, spare)
+	local function check(name: string)
+		Play.assertFitsPhone(engine, p, name)
 	end
 	-- The register while the clock shows everything it can.
 	customerAtCounter(engine, p, "NoSteps")
 	p:SetAttribute("BoxCount", 3)
 	command(engine, p, "Event:Blackout")
-	local tallest = 0
-	for _ = 1, 40 do
-		engine:run(0.2)
-		tallest = math.max(tallest, heightOf(gui(p, "Register").Panel))
-	end
-	local clock = heightOf(gui(p, "HUD").Clock)
-	assert(gui(p, "HUD").Clock.Alert.Visible)
-	print(`        (register {tallest} + clock {clock} of {HEIGHT})`)
-	assert(tallest + clock + 16 <= HEIGHT, "the register reaches the clock")
-	check("Register", clock + 16)
+	waitUntil(engine, 10, "the alert", function()
+		return isShowing(gui(p, "HUD").Alert)
+	end)
+	check("Register")
 	place(p, 8, -20)
 	trigger(engine, tagged(engine, "Generator")[1], p)
 
 	place(p, table.unpack(REGISTER_SPOT))
 	trigger(engine, tagged(engine, "Register")[1], p)
 	waitUntil(engine, 60, "someone at the counter", function()
-		return gui(p, "Register").Panel.Decide.Visible
+		return item(p, "Register", "Decide").Visible
 	end)
-	press(engine, gui(p, "Register").Panel.Decide.Report)
+	press(engine, item(p, "Register", "Report"))
 	check("Report")
-	press(engine, gui(p, "Report").Panel.Cancel)
-	press(engine, gui(p, "Handbook").Open)
+	press(engine, item(p, "Report", "Close"))
+	press(engine, item(p, "Dock", "Handbook"))
 	check("Handbook")
-	press(engine, gui(p, "Handbook").Panel.Close)
+	press(engine, item(p, "Handbook", "Close"))
 	place(p, 26, -18)
 	trigger(engine, tagged(engine, "SecurityConsole")[1], p)
 	check("Cameras")
-	press(engine, gui(p, "Cameras").Panel.Buttons.Close)
+	press(engine, item(p, "Cameras", "Close"))
 	local spot = tagged(engine, "HidingSpot")[1]
 	place(p, spot.Position.X + 2, spot.Position.Z + 2)
 	trigger(engine, spot, p)
 	check("Hiding")
-	press(engine, gui(p, "Hiding").Panel.Leave)
+	press(engine, item(p, "Hiding", "Leave"))
 	command(engine, p, "Down")
 	check("Danger")
 	-- The longest possible results.
@@ -886,7 +879,6 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 		results
 	)
 	assert(results:find("Saving is not working", 1, true), results)
-	print(`        (results {heightOf(gui(p, "Results").Panel)} of {HEIGHT})`)
 end)
 
 case("a crew that reports nothing and ignores every event never does well", function()
@@ -907,7 +899,7 @@ case("reports cannot be faked", function()
 	local engine, players = boot({ "Casey" })
 	local p = players[1]
 	customerAtCounter(engine, p, "NoSteps")
-	press(engine, gui(p, "Register").Panel.Leave)
+	press(engine, item(p, "Register", "Leave"))
 	local before = state(engine, "Reputation")
 	send(engine, p, "ReportSubmit", 1)
 	send(engine, p, "RegisterRefuse")
@@ -915,7 +907,7 @@ case("reports cannot be faked", function()
 	equal(gui(p, "Report").Enabled, false, "not at the register")
 	trigger(engine, tagged(engine, "Register")[1], p)
 	for _, bad in { 0, -1, 99, 1.5, 0 / 0, "1", true } do
-		press(engine, gui(p, "Register").Panel.Decide.Report)
+		press(engine, item(p, "Register", "Report"))
 		send(engine, p, "ReportSubmit", bad)
 		engine:run(1)
 	end
@@ -927,7 +919,7 @@ case("the test menu does nothing in the live game", function()
 	local engine = Engine.new("build/LastStop.rbxl")
 	engine:startServer()
 	local p = engine:join("Casey", 1)
-	engine.signal(gui(p, "Lobby").Panel.Ready, "Activated"):fire()
+	engine.signal(item(p, "Lobby", "Ready"), "Activated"):fire()
 	engine:run(ShiftConfig.CountdownSeconds + 1)
 	equal(gui(p, "Debug"), nil)
 	send(engine, p, "DebugRun", "Down")

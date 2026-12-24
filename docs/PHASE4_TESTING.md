@@ -10,7 +10,7 @@ Keep the **Output** window open. Copy me any red text, and any orange line that 
 2. Studio opens one window for the server and one for each player.
 3. Closing one player's window is a disconnect. **End Session** closes everything.
 
-Test shifts last 5 minutes, so goals are small. For a real night, set `TestShiftSeconds` on **Workspace** to 0. The **Test menu** button is now at the bottom left.
+Test shifts last 5 minutes, so goals are small. For a real night, set `TestShiftSeconds` on **Workspace** to 0. The **Test menu** button is at the bottom right, and on a phone at the bottom left.
 
 ## Crew list
 

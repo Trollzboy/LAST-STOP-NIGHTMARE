@@ -16,6 +16,7 @@ local case, equal, near = Check.case, Check.equal, Check.near
 local assertClean, boot, command, customerAtCounter =
 	Play.assertClean, Play.boot, Play.command, Play.customerAtCounter
 local gui, notices, place, press, root = Play.gui, Play.notices, Play.place, Play.press, Play.root
+local item = Play.item
 local send, state, tagged, trigger, waitUntil =
 	Play.send, Play.state, Play.tagged, Play.trigger, Play.waitUntil
 
@@ -25,10 +26,12 @@ local PHONE = roblox.Vector2.new(667, 375)
 -- Every visible line of the crew list.
 local function board(player): string
 	local texts = {}
-	for _, label in gui(player, "Crew").Panel:GetChildren() do
-		if label:IsA("TextLabel") and label.Visible then
-			table.insert(texts, { order = label.LayoutOrder, text = label.Text })
+	for _, row in gui(player, "Crew").Panel:GetChildren() do
+		if not row:IsA("GuiObject") or not row.Visible then
+			continue
 		end
+		local text = if row:IsA("TextLabel") then row.Text else `{row.Text.Text}  {row.Value.Text}`
+		table.insert(texts, { order = row.LayoutOrder, text = text })
 	end
 	table.sort(texts, function(a, b)
 		return a.order < b.order
@@ -74,7 +77,7 @@ case("crew list: says who is where and what needs doing, the same for a late joi
 	engine:run(1)
 	shows(p, "Robin  at the register")
 	shows(p, "Sam  on the cameras")
-	press(engine, gui(s, "Cameras").Panel.Buttons.Close)
+	press(engine, item(s, "Cameras", "Close"))
 	local crate = tagged(engine, "SupplyCrate")[1]
 	place(s, crate.Position.X, crate.Position.Z + 3)
 	trigger(engine, crate, s)
@@ -90,7 +93,7 @@ case("crew list: says who is where and what needs doing, the same for a late joi
 		return (state(engine, "Queue") or 0) > 0
 	end)
 	engine:run(0.6)
-	shows(p, `Register: {state(engine, "Queue")} waiting`)
+	shows(p, `Register  {state(engine, "Queue")} waiting`)
 	command(engine, q, "Down")
 	local spot = tagged(engine, "HidingSpot")[1]
 	place(s, spot.Position.X + 2, spot.Position.Z + 2)
@@ -106,11 +109,13 @@ case("crew list: says who is where and what needs doing, the same for a late joi
 		shows(late, line)
 	end
 	local function goalsPart(text: string): string
-		return text:match("GOALS TONIGHT.*")
+		return text:match("Goals tonight.*")
 	end
 	equal(goalsPart(board(late)), goalsPart(board(p)))
-	equal(gui(late, "HUD").Clock.Alert.Text, gui(p, "HUD").Clock.Alert.Text)
-	equal(gui(late, "HUD").Clock.Station.Text, gui(p, "HUD").Clock.Station.Text)
+	equal(gui(late, "HUD").Alert.Text, gui(p, "HUD").Alert.Text)
+	for _, name in { "Reputation", "Money" } do
+		equal(gui(late, "HUD").Clock[name].Value.Text, gui(p, "HUD").Clock[name].Value.Text)
+	end
 	assert(root(q):FindFirstChild("DownMarker"))
 	assertClean(engine)
 end)
@@ -121,7 +126,7 @@ case("crew list: open on a wide screen, one tap away on a phone", function()
 	local crew = gui(p, "Crew")
 	engine:run(12)
 	equal(crew.Panel.Visible, true, "wide")
-	press(engine, crew.Toggle)
+	press(engine, item(p, "Dock", "Crew"))
 	equal(crew.Panel.Visible, false, "closed by choice")
 	assertClean(engine)
 
@@ -131,105 +136,18 @@ case("crew list: open on a wide screen, one tap away on a phone", function()
 	p = engine:join("Casey", 1)
 	crew = gui(p, "Crew")
 	equal(crew.Enabled, false, "not in the lobby")
-	press(engine, gui(p, "Lobby").Panel.Ready)
+	press(engine, item(p, "Lobby", "Ready"))
 	engine:run(ShiftConfig.CountdownSeconds + 1)
-	equal(crew.Panel.Visible, true, "shows itself when the shift starts")
+	equal(crew.Panel.Visible, false, "the name of the night comes first")
+	engine:run(8)
+	equal(crew.Panel.Visible, true, "then it shows itself")
 	engine:run(10)
 	equal(crew.Panel.Visible, false)
-	press(engine, crew.Toggle)
+	press(engine, item(p, "Dock", "Crew"))
 	equal(crew.Panel.Visible, true)
-	press(engine, crew.Toggle)
+	press(engine, item(p, "Dock", "Crew"))
 	equal(crew.Panel.Visible, false)
 	assertClean(engine)
-end)
-
--- Where a top-level piece of a screen is, in UI units on a screen of this size.
-local function rectangle(object, width: number, height: number, tall: number?)
-	local size, position, anchor = object.Size, object.Position, object.AnchorPoint
-	local w = size.X.Scale * width + size.X.Offset
-	local h = tall or size.Y.Scale * height + size.Y.Offset
-	local x = position.X.Scale * width + position.X.Offset - anchor.X * w
-	local y = position.Y.Scale * height + position.Y.Offset - anchor.Y * h
-	return { x = x, y = y, right = x + w, bottom = y + h }
-end
-local function tallOf(panel): number
-	local total, count = 24, 0
-	for _, child in panel:GetChildren() do
-		if child:IsA("GuiObject") and child.Visible then
-			total += child.Size.Y.Offset
-			count += 1
-		end
-	end
-	return total + 6 * math.max(0, count - 1)
-end
-
-case("nothing that stays on screen overlaps, on a phone, a tablet or a computer", function()
-	for name, screen in
-		{ phone = PHONE, tablet = roblox.Vector2.new(1180, 820), computer = roblox.Vector2.new(1366, 768) }
-	do
-		local engine, players = boot({ "Casey", "Robin", "Sam", "Alex" })
-		local p = players[1]
-		engine.workspace.CurrentCamera.ViewportSize = screen
-		engine:run(12)
-		command(engine, p, "Event:Blackout")
-		customerAtCounter(engine, p)
-		local scale = gui(p, "Crew").UIScale.Scale
-		local width, height = screen.X / scale, screen.Y / scale
-		local register = gui(p, "Register").Panel
-		local pieces = {
-			clock = rectangle(gui(p, "HUD").Clock, width, height, tallOf(gui(p, "HUD").Clock)),
-			notices = rectangle(gui(p, "Notices").List, width, height, 3 * 44 + 2 * 6),
-			handbook = rectangle(gui(p, "Handbook").Open, width, height),
-			crewButton = rectangle(gui(p, "Crew").Toggle, width, height),
-			callButton = rectangle(gui(p, "CallOuts").Open, width, height),
-			register = rectangle(register, width, height, tallOf(register)),
-		}
-		local crew = gui(p, "Crew").Panel
-		equal(crew.Visible, name == "computer", name)
-		local crewShape = rectangle(crew, width, height, tallOf(crew))
-		if crew.Visible then
-			pieces.crew = crewShape
-		else
-			press(engine, gui(p, "Crew").Toggle)
-			crewShape = rectangle(crew, width, height, tallOf(crew))
-		end
-		assert(crewShape.bottom <= height, `{name}: the crew list ends at {crewShape.bottom} of {height}`)
-		-- At its longest: three teammates, four things to do and three goals.
-		local longest = 24
-		for _, label in crew:GetChildren() do
-			longest += if label:IsA("TextLabel") then label.Size.Y.Offset + 6 else 0
-		end
-		assert(crewShape.y + longest - 6 <= height, `{name}: a full crew list does not fit`)
-		-- Opened on a small screen, it may cover the register but not the clock, and neither may a chase.
-		local danger = rectangle(gui(p, "Danger").Panel, width, height, 24 + 36 + 6 + 22)
-		assert(crewShape.y >= pieces.clock.bottom, `{name}: the crew list covers the clock`)
-		assert(danger.y >= pieces.clock.bottom, `{name}: the chase warning covers the clock`)
-		assert(danger.bottom <= height * 0.55, `{name}: the chase warning covers what is chasing you`)
-		for a, first in pieces do
-			assert(first.x >= 0 and first.right <= width, `{name}: {a} is off the side`)
-			assert(first.y >= 0 and first.bottom <= height, `{name}: {a} is off the top or bottom`)
-			for b, second in pieces do
-				local overlaps = a < b
-					and first.x < second.right
-					and second.x < first.right
-					and first.y < second.bottom
-					and second.y < first.bottom
-				assert(not overlaps, `{name}: {a} overlaps {b}`)
-			end
-		end
-		press(engine, gui(p, "CallOuts").Open)
-		local calls = gui(p, "CallOuts").Panel
-		assert(
-			rectangle(calls, width, height, tallOf(calls)).bottom <= height,
-			`{name}: call-outs do not fit`
-		)
-		for _, button in calls:GetChildren() do
-			if button:IsA("TextButton") then
-				assert(button.Size.Y.Offset * scale >= 44, "too small to tap")
-			end
-		end
-		assertClean(engine)
-	end
 end)
 
 ---------------------------------------------------------------- call-outs and marks
@@ -237,9 +155,9 @@ end)
 case("call-outs: everyone sees who said what, even from someone who is down or hiding", function()
 	local engine, players = boot({ "Casey", "Robin" })
 	local p, q = players[1], players[2]
-	press(engine, gui(p, "CallOuts").Open)
-	press(engine, gui(p, "CallOuts").Panel.Call3)
-	equal(gui(p, "CallOuts").Panel.Visible, false, "closes by itself")
+	press(engine, item(p, "Dock", "CallOuts"))
+	press(engine, item(p, "CallOuts", "Call3"))
+	equal(gui(p, "CallOuts").Enabled, false, "closes by itself")
 	for _, player in players do
 		assert(notices(player):find("Casey: On my way", 1, true), notices(player))
 	end
@@ -259,6 +177,7 @@ case("call-outs: everyone sees who said what, even from someone who is down or h
 	engine:leave(q)
 	engine:run(0.2)
 	equal(gui(p, "CallOuts").Enabled, false)
+	equal(item(p, "Dock", "CallOuts").Visible, false)
 	assertClean(engine)
 end)
 
@@ -340,7 +259,7 @@ case("marks: tap a customer on the cameras, and everyone sees who marked them", 
 	place(q, 26, -18)
 	trigger(engine, console, q)
 	at = screenPosition(engine, model)
-	press(engine, gui(p, "Cameras").Panel.Buttons.Close)
+	press(engine, item(p, "Cameras", "Close"))
 	engine
 		.signal(engine.game:GetService("UserInputService"), "TouchTap")
 		:fire(nil, { roblox.Vector2.new(at.X, at.Y) }, false)
@@ -367,7 +286,7 @@ case("marks: one per player, from close by too, gone once decided, and never a h
 	send(engine, q, "CallOut", 2)
 	equal(first:GetAttribute("MarkedBy"), "Robin")
 	assert(notices(p):find("Robin: Watch this customer", 1, true), notices(p))
-	press(engine, gui(p, "Register").Panel.Decide.Refuse)
+	press(engine, item(p, "Register", "Refuse"))
 	equal(first:GetAttribute("MarkedBy"), nil, "decided")
 
 	-- Someone lying on the floor can say it, but cannot point.
@@ -381,7 +300,7 @@ case("marks: one per player, from close by too, gone once decided, and never a h
 	trigger(engine, root(q), p)
 	place(p, 26, 8)
 	trigger(engine, tagged(engine, "Register")[1], p)
-	press(engine, gui(p, "Register").Panel.Decide.Refuse)
+	press(engine, item(p, "Register", "Refuse"))
 
 	-- On the cameras, made-up numbers do nothing.
 	place(q, 26, -18)
@@ -483,7 +402,7 @@ case("goals: serving an anomaly counts like any customer, so the goal gives noth
 		engine.workspace:SetAttribute("TestCalm", true)
 		engine:startServer()
 		local p = engine:join("Casey", 1)
-		press(engine, gui(p, "Lobby").Panel.Ready)
+		press(engine, item(p, "Lobby", "Ready"))
 		engine:run(ShiftConfig.CountdownSeconds + 1)
 		if not goalsOf(engine)[1].text:find("^Serve") then
 			continue
@@ -506,7 +425,7 @@ case("away: an idle player holds up neither the start, the difficulty nor the pa
 	local engine = Engine.new("build/LastStop.rbxl")
 	engine:startServer()
 	local p, idle = engine:join("Casey", 1), engine:join("Robin", 2)
-	press(engine, gui(p, "Lobby").Panel.Ready)
+	press(engine, item(p, "Lobby", "Ready"))
 	engine:run(10)
 	equal(state(engine, "State"), "Lobby", "waits for them at first")
 	engine:run(AWAY)
@@ -719,14 +638,14 @@ for round = 1, 3 do
 					engine:kill(player)
 				end
 			elseif roll < 0.44 and #here > 0 and now == "Shift" then
-				press(engine, gui(here[1], "Debug").Panel.Down)
+				command(engine, here[1], "Down")
 			end
 			if #here == 0 then
 				join()
 			end
 			for _, player in here do
 				if now == "Lobby" and not player:GetAttribute("Ready") then
-					press(engine, gui(player, "Lobby").Panel.Ready)
+					press(engine, item(player, "Lobby", "Ready"))
 				end
 			end
 			-- What must always be true.

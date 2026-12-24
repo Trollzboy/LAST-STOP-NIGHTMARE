@@ -75,8 +75,16 @@ function Bot:_prompt(part)
 	end
 end
 
+-- The first thing with this name on this screen.
+function Bot:_item(screen: string, name: string)
+	return self.player.PlayerGui:FindFirstChild(screen):FindFirstChild(name, true)
+end
+
+-- Presses what a player could press: nothing hidden or switched off.
 function Bot:_press(button)
-	self.engine.signal(button, "Activated"):fire()
+	if button.Parent and button.Visible and button.Interactable then
+		self.engine.signal(button, "Activated"):fire()
+	end
 	coroutine.yield(self.tapSeconds)
 end
 
@@ -181,7 +189,7 @@ function Bot:_hide()
 			and body.Parent
 			and (body.HumanoidRootPart.Position - spot.Position).Magnitude < SAFE_BEYOND
 		if not isNear and self.player:GetAttribute("Hiding") then
-			self:_press(self.player.PlayerGui:FindFirstChild("Hiding").Panel.Leave)
+			self:_press(self:_item("Hiding", "Leave"))
 			coroutine.yield(0.5)
 		end
 	end
@@ -270,21 +278,21 @@ function Bot:_watchCameras()
 		end
 	end
 	if gui.Enabled then
-		self:_press(gui.Panel.Buttons.Close)
+		self:_press(self:_item("Cameras", "Close"))
 	end
 end
 
 -- Reports the customer at the counter if something about them is wrong.
-function Bot:_report(panel): boolean
+function Bot:_report(): boolean
 	local customer = self:_atCounter()
 	local tell = customer and self.engine.evidence and self.engine.evidence[customer]
-	if not self.judges or not tell or not panel.Decide.Visible then
+	if not self.judges or not tell or not self:_item("Register", "Decide").Visible then
 		return false
 	end
-	self:_press(panel.Decide.Report)
+	self:_press(self:_item("Register", "Report"))
 	local report = self.player.PlayerGui:FindFirstChild("Report")
 	if report.Enabled then
-		self:_press(report.Panel:FindFirstChild(`Rule{RULES[tell]}`))
+		self:_press(self:_item("Report", `Rule{RULES[tell]}`))
 	end
 	return true
 end
@@ -304,15 +312,14 @@ function Bot:_serve()
 	self:_goTo(register, roblox.Vector3.new(4, 0, 0))
 	self:_prompt(register)
 	local gui = self.player.PlayerGui:FindFirstChild("Register")
-	local panel = gui.Panel
 	local idle = 0
 	while gui.Enabled and idle < 6 and not self:_isInDanger() do
-		if self:_report(panel) then
+		if self:_report() then
 			coroutine.yield(0.5)
 			continue
 		end
 		local buttons = {}
-		for _, child in panel.Buttons:GetChildren() do
+		for _, child in self:_item("Register", "Buttons"):GetChildren() do
 			if child:IsA("TextButton") then
 				table.insert(buttons, child)
 			end
@@ -320,7 +327,7 @@ function Bot:_serve()
 		table.sort(buttons, function(a, b)
 			return a.Name < b.Name
 		end)
-		local title = panel.Title.Text
+		local title = self:_item("Register", "Title").Text
 		if title:find("scan") then
 			idle = 0
 			for _, button in buttons do
@@ -330,7 +337,7 @@ function Bot:_serve()
 			end
 		elseif title:find("change") then
 			idle = 0
-			local change = cents(title) - cents(panel.Total.Text)
+			local change = cents(title) - cents(self:_item("Register", "Total").Text)
 			for _, button in buttons do
 				local isRight = cents(button.Text) == change
 				if self.mistakes > 0 and not isRight then
@@ -355,7 +362,7 @@ function Bot:_serve()
 		end
 	end
 	if gui.Enabled then
-		self:_press(panel.Leave)
+		self:_press(self:_item("Register", "Leave"))
 	end
 end
 
@@ -417,14 +424,22 @@ function Bot:_work()
 end
 
 -- Every line of the results screen: the station first, then the crew.
+-- Everything the results say, one line for each row.
 function Bot.results(player): { string }
-	local lines = {}
-	for _, side in { "Station", "Crew" } do
-		for _, child in
-			player.PlayerGui:FindFirstChild("Results").Panel.Columns:FindFirstChild(side):GetChildren()
-		do
-			if child:IsA("TextLabel") then
-				table.insert(lines, child.Text)
+	local gui = player.PlayerGui:FindFirstChild("Results")
+	local lines = { `Grade {gui:FindFirstChild("Grade", true).Text}` }
+	local columns = gui:FindFirstChild("Columns", true)
+	for _, name in { "You", "Station", "Crew" } do
+		for _, row in columns:FindFirstChild(name):GetChildren() do
+			if row:IsA("TextLabel") then
+				table.insert(lines, row.Text)
+			elseif row.Name == "Fact" then
+				table.insert(lines, `{row.Text.Text} {row.Value.Text}`)
+			elseif row.Name == "Worker" then
+				table.insert(
+					lines,
+					`{row.PlayerName.Text}  {row.Hours.Text}  {row.Pay.Text}  {row.Title.Text}`
+				)
 			end
 		end
 	end

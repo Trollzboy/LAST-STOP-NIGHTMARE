@@ -2,7 +2,6 @@
 	The Employee Handbook: always one button away, and also a book on the counter.
 	It has only the rules and advice for the chosen night.
 ]]
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -13,7 +12,8 @@ local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
-local Responsive = require(UI.Responsive)
+local Dock = require(UI.Dock)
+local Modal = require(UI.Modal)
 local Theme = require(UI.Theme)
 
 local HandbookController = {}
@@ -27,116 +27,86 @@ local function writePages(parent: Instance)
 	local number = SharedState.get("Night")
 	local rules = NightConfig[number].Rules
 	local order = 0
-	local function write(text: string, properties: { [string]: any }?)
+	local function write(text: string, properties: { [string]: any }?): TextLabel
 		order += 1
-		local label = Create.label({
-			Name = "Text",
-			LayoutOrder = order,
-			Text = text,
-			TextSize = 16,
-			TextWrapped = true,
-			TextTruncate = Enum.TextTruncate.None,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			AutomaticSize = Enum.AutomaticSize.Y,
-			Size = UDim2.new(1, -14, 0, 0), -- room for the scroll bar
-			Parent = parent,
-		})
+		local all =
+			{ Name = "Text", LayoutOrder = order, Text = text, TextColor3 = Theme.Ink, Parent = parent }
 		for name, value in properties or {} do
-			(label :: any)[name] = value
+			(all :: any)[name] = value
 		end
+		return Create.paragraph(all)
 	end
-	local heading = { FontFace = Theme.FontBold, TextColor3 = Theme.Accent, TextSize = 18 }
+	local rule = { Style = "Heading", TextColor3 = Theme.InkRed }
+	local heading = { Style = "Heading" }
 	write(HandbookText.Intro)
-	for i, rule in AnomalyConfig.Rules do
+	for i, entry in AnomalyConfig.Rules do
 		if i <= rules then
-			write(`{i}. {rule.Title}`, heading)
-			write(rule.Detail)
+			write(`{i}. {entry.Title}`, rule)
+			write(entry.Detail)
 		end
 	end
 	if rules < #AnomalyConfig.Rules then
-		write(HandbookText.Torn, { TextColor3 = Theme.Muted })
+		write(HandbookText.Torn, { TextColor3 = Theme.InkMuted })
 	end
 	for _, section in HandbookText.Sections do
 		if number >= (section.FromNight or 1) then
 			write(section.Title, heading)
 			for _, line in section.Lines do
-				write(`-  {line}`)
+				local label = write(line)
+				Create.instance("UIPadding", { PaddingLeft = UDim.new(0, 18), Parent = label })
+				Create.instance("Frame", { -- the bullet
+					Name = "Bullet",
+					BackgroundColor3 = Theme.InkRed,
+					BorderSizePixel = 0,
+					Position = UDim2.fromOffset(-14, 9),
+					Size = UDim2.fromOffset(6, 6),
+					Parent = label,
+				})
 			end
 		end
 	end
 end
 
 function HandbookController.start()
-	local gui, scale = Create.screen("Handbook", 7)
-	local openButton = Create.button({
-		Name = "Open",
-		Text = "Read the Handbook",
-		TextSize = 16,
-		BackgroundColor3 = Theme.Accent,
-		TextColor3 = Theme.OnAccent,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 8),
-		Size = UDim2.fromOffset(130, Theme.ButtonHeight),
-		Parent = gui,
-	})
-	local panel = Create.panel({
-		Name = "Panel",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(460, 0),
-		BackgroundTransparency = 0.04,
-		Visible = false,
-		Parent = gui,
-	})
-	Create.label({
-		Name = "Title",
-		LayoutOrder = 1,
-		Text = "Employee Handbook",
-		FontFace = Theme.FontBold,
-		TextSize = 22,
-		Size = UDim2.new(1, 0, 0, 28),
-		Parent = panel,
+	local modal = Modal.new({
+		Name = "Handbook",
+		Title = "Employee Handbook",
+		Tone = "Paper",
+		Width = 640,
+		Height = 600,
 	})
 	local pages = Create.scroll({
 		Name = "Pages",
-		LayoutOrder = 2,
-		Size = UDim2.new(1, 0, 0, 290),
-		Parent = panel,
+		ScrollBarImageColor3 = Theme.Ink,
+		Size = UDim2.fromScale(1, 1),
+		Parent = modal.body,
 	})
 	SharedState.changed("Night"):Connect(function()
 		writePages(pages)
 	end)
 	writePages(pages)
 
-	local function setOpen(isOpen: boolean)
-		panel.Visible = isOpen
-		openButton.Visible = not isOpen
-		if isOpen then
-			-- Read once, so it no longer needs to stand out.
-			openButton.Text = "Handbook"
-			openButton.BackgroundColor3 = Theme.Button
-			openButton.TextColor3 = Theme.Text
-		end
+	local tile: TextButton
+	local function open()
+		modal:open()
+		Create.setKind(tile, "Secondary") -- read once, so it no longer needs to stand out
 	end
-	openButton.Activated:Connect(function()
-		setOpen(true)
-	end)
-	Create.button({
-		Name = "Close",
-		LayoutOrder = 3,
-		Text = "Close",
-		Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
-		Parent = panel,
-	}).Activated
-		:Connect(function()
-			setOpen(false)
-		end)
-	Net.remote(Net.Names.HandbookOpen).OnClientEvent:Connect(function()
-		setOpen(true)
-	end)
-
-	Responsive.track(scale)
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	tile = Dock.add({
+		Name = "Handbook",
+		Label = "Handbook",
+		Icon = "Book",
+		Order = 1,
+		Key = Enum.KeyCode.H,
+		press = function()
+			if modal:isOpen() then
+				modal:close()
+			else
+				open()
+			end
+		end,
+	})
+	Create.setKind(tile, "Primary")
+	Net.remote(Net.Names.HandbookOpen).OnClientEvent:Connect(open)
 end
 
 return HandbookController

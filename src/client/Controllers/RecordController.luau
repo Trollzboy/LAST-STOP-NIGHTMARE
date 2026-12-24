@@ -7,8 +7,12 @@ local ProgressConfig = require(Shared.Config.ProgressConfig)
 local Progress = require(Shared.Logic.Progress)
 local ProgressView = require(script.Parent.Parent.ProgressView)
 local UI = script.Parent.Parent.UI
+local Create = require(UI.Create)
+local Icons = require(UI.Icons)
 local ListScreen = require(UI.ListScreen)
 local Theme = require(UI.Theme)
+
+local AMOUNT_WIDTH = 150
 
 local RecordController = {}
 
@@ -27,19 +31,47 @@ local function levelText(xp: number): string
 end
 
 function RecordController.start()
-	screen = ListScreen.new("Record", "Your record")
+	screen = ListScreen.new("Record", "Your achievements", 580)
 	local refreshers = {}
 	for order, achievement in AchievementConfig do
-		local _, heading, line = ListScreen.row(screen.list, achievement.Id, order, 0)
+		local row, heading, line = ListScreen.row(screen.list, achievement.Id, order, AMOUNT_WIDTH + 40)
+		for _, label in { heading, line } do
+			label.Position += UDim2.fromOffset(40, 0)
+		end
+		local icon = Icons.new("Trophy", 26, Theme.Muted, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 14, 0.5, 0),
+			Parent = row,
+		})
+		local amount = Create.label({
+			Name = "Amount",
+			Style = "Strong",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -14, 0, 11),
+			Size = UDim2.fromOffset(AMOUNT_WIDTH, 24),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = row,
+		})
+		local meter = Create.meter({
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -14, 0, 46),
+			Size = UDim2.fromOffset(AMOUNT_WIDTH, 7),
+			Parent = row,
+		})
+		heading.Text, line.Text = achievement.Title, achievement.Detail
 		table.insert(refreshers, function(profile)
 			local isDone = profile.achievements[achievement.Id] ~= nil
 			local count = math.min(profile.stats[achievement.Stat] or 0, achievement.Need)
-			heading.Text = achievement.Title
-			heading.TextColor3 = if isDone then Theme.Good else Theme.Text
-			line.Text = if isDone
-				then `{achievement.Detail}. Done`
-				else `{achievement.Detail}. {count}/{achievement.Need} for {achievement.Coins} coins`
-			line.TextColor3 = if isDone then Theme.Good else Theme.Muted
+			local color = if isDone then Theme.Good else Theme.Text
+			heading.TextColor3 = color
+			Icons.set(icon, "Trophy", if isDone then Theme.Good else Theme.Muted)
+			amount.Text = if isDone then "Done" else `{count}/{achievement.Need}, {achievement.Coins} coins`
+			amount.TextColor3 = color
+			Create.setMeter(
+				meter,
+				if isDone then 1 else count / achievement.Need,
+				if isDone then Theme.Good else Theme.Accent
+			)
 		end)
 	end
 	ProgressView.onChanged(function()

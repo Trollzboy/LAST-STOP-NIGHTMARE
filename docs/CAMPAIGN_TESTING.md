@@ -5,7 +5,7 @@ Keep the **Output** window open. Copy me any red text, and any orange line that 
 ## Before you start
 
 - **To keep your progress between tests**, let Studio save: see the first part of [PHASE5_TESTING.md](PHASE5_TESTING.md). Without it you start at Night 1 each time you press Play.
-- **The Test menu** (bottom left) has new buttons:
+- **The Test menu** (bottom right; bottom left on a phone) has new buttons:
 
 | Button | What it does |
 |---|---|

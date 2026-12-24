@@ -1,7 +1,8 @@
 --[[
 	The crew list: where everyone is, what needs doing, and tonight's shared goals.
 	The Crew button opens and closes it. It starts open on a wide screen. On a phone it only shows itself
-	for a moment when a shift starts. Everything here is worked out from state every client already has.
+	for a moment when a shift starts, and makes way for the register and the cameras.
+	Everything here is worked out from state every client already has.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
@@ -13,37 +14,48 @@ local MapTags = require(Shared.Config.MapTags)
 local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
+local Dock = require(UI.Dock)
+local Focus = require(UI.Focus)
+local Icons = require(UI.Icons)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
 local UPDATE_SECONDS = 0.4
 local WIDTH = 290
+local TOP = 126 -- under the clock and its alert
+local ROW = 23
 local WIDE_SCREEN = 1080 -- in UI units: room for this next to a panel in the middle
-local INTRO_SECONDS = 9
+local BESIDE_JUMP = 136 -- on a phone, this far from the right edge is clear of the jump button
+local INTRO_SECONDS = 15 -- of which the name of the night takes the first 6
 local MOST_TASKS = 4
 local JOBS = { Register = "at the register", Cameras = "on the cameras" }
 
 local CrewController = {}
 
-type Line = { text: string, color: Color3 }
+-- One row: an icon, a text and something at the right end.
+type Line = { text: string, value: string?, icon: string, color: Color3 }
 
 -- What a teammate is doing.
 local function describe(player: Player): Line
-	if player:GetAttribute("Downed") then
-		return { text = "is down", color = Theme.Bad }
-	elseif player:GetAttribute("Hunted") then
-		return { text = "is being chased", color = Theme.Bad }
-	elseif player:GetAttribute("Hiding") then
-		return { text = "hiding", color = Theme.Accent }
-	elseif player:GetAttribute("Away") then
-		return { text = "away", color = Theme.Muted }
-	elseif JOBS[player:GetAttribute("Job")] then
-		return { text = JOBS[player:GetAttribute("Job")], color = Theme.Text }
-	elseif player:GetAttribute("BoxCount") then
-		return { text = "carrying stock", color = Theme.Text }
+	local name = shortName(player.DisplayName)
+	local function line(value: string, icon: string, color: Color3): Line
+		return { text = name, value = value, icon = icon, color = color }
 	end
-	return { text = "free", color = Theme.Text }
+	if player:GetAttribute("Downed") then
+		return line("is down", "Aid", Theme.Bad)
+	elseif player:GetAttribute("Hunted") then
+		return line("is being chased", "Warning", Theme.Bad)
+	elseif player:GetAttribute("Hiding") then
+		return line("hiding", "Eye", Theme.Accent)
+	elseif player:GetAttribute("Away") then
+		return line("away", "Clock", Theme.Muted)
+	elseif JOBS[player:GetAttribute("Job")] then
+		return line(JOBS[player:GetAttribute("Job")], "Person", Theme.Text)
+	elseif player:GetAttribute("BoxCount") then
+		return line("carrying stock", "Box", Theme.Text)
+	end
+	return line("free", "Person", Theme.Text)
 end
 
 local function someoneAt(job: string): boolean
@@ -57,23 +69,24 @@ end
 
 -- What needs doing, most urgent first.
 local function tasks(): { Line }
-	local list = {}
-	local function add(text: string, isUrgent: boolean)
+	local list: { Line } = {}
+	local function add(text: string, icon: string, isUrgent: boolean, value: string?)
 		if #list < MOST_TASKS then
-			table.insert(list, { text = text, color = if isUrgent then Theme.Accent else Theme.Text })
+			local color = if isUrgent then Theme.Accent else Theme.Text
+			table.insert(list, { text = text, value = value, icon = icon, color = color })
 		end
 	end
 	if not SharedState.get("Power") then
-		add("Reset the generator", true)
+		add("Reset the generator", "Bolt", true)
 	end
 	for _, door in CollectionService:GetTagged(MapTags.RearDoor) do
 		if door:GetAttribute("IsOpen") then
-			add("Close the rear exit", true)
+			add("Close the rear exit", "Warning", true)
 		end
 	end
 	local queue = SharedState.get("Queue") or 0
 	if queue > 0 then
-		add(`Register: {queue} waiting`, not someoneAt("Register"))
+		add("Register", "Barcode", not someoneAt("Register"), `{queue} waiting`)
 	end
 	local cars = 0
 	for _, pump in CollectionService:GetTagged(MapTags.FuelPump) do
@@ -81,20 +94,20 @@ local function tasks(): { Line }
 		cars += if phase == "Waiting" or phase == "Payment" then 1 else 0
 	end
 	if cars > 0 then
-		add(`Pumps: {cars} waiting`, true)
+		add("Pumps", "Cash", true, `{cars} waiting`)
 	end
 	if SharedState.get("CamerasDown") then
-		add("Reset the cameras", false)
+		add("Reset the cameras", "Camera", false)
 	end
 	local empty = 0
 	for _, shelf in CollectionService:GetTagged(MapTags.Shelf) do
 		empty += if shelf:GetAttribute("Stock") == 0 then 1 else 0
 	end
 	if empty > 0 then
-		add(if empty == 1 then "1 empty shelf" else `{empty} empty shelves`, false)
+		add(if empty == 1 then "1 empty shelf" else `{empty} empty shelves`, "Box", false)
 	end
 	if #list == 0 then
-		add("All caught up", false)
+		add("All caught up", "Check", false)
 		list[1].color = Theme.Muted
 	end
 	return list
@@ -102,95 +115,118 @@ end
 
 local function goalLine(goal: any): Line
 	if goal.state == "Done" then
-		return { text = `{goal.text}  done`, color = Theme.Good }
+		return { text = goal.text, value = "done", icon = "Check", color = Theme.Good }
 	elseif goal.state == "Failed" then
-		return { text = `{goal.text}  missed`, color = Theme.Bad }
+		return { text = goal.text, value = "missed", icon = "Cross", color = Theme.Bad }
 	elseif goal.kind == "Limit" and goal.need == 0 then
-		return { text = goal.text, color = Theme.Text }
+		return { text = goal.text, icon = "Target", color = Theme.Text }
 	elseif goal.kind == "Level" then
-		return { text = `{goal.text}  now {goal.have}`, color = Theme.Text }
+		return { text = goal.text, value = `now {goal.have}`, icon = "Target", color = Theme.Text }
 	end
-	return { text = `{goal.text}  {goal.have}/{goal.need}`, color = Theme.Text }
+	return { text = goal.text, value = `{goal.have}/{goal.need}`, icon = "Target", color = Theme.Text }
+end
+
+-- One row that is used again and again, so refreshing creates nothing.
+local function createRow(name: string, order: number, parent: Frame): (Line?) -> ()
+	local row = Create.box({
+		Name = name,
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, ROW),
+		Parent = parent,
+	})
+	local icon = Icons.new("Dot", 16, Theme.Text, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
+		Parent = row,
+	})
+	local value = Create.label({
+		Name = "Value",
+		Style = "Small",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = row,
+	})
+	local text = Create.label({
+		Name = "Text",
+		TextSize = 16,
+		Position = UDim2.fromOffset(24, 0),
+		Parent = row,
+	})
+	return function(line: Line?)
+		row.Visible = line ~= nil
+		if line then
+			-- The text gets what the value leaves: about 8 units for each of its letters.
+			local room = if line.value then 8 * #line.value + 8 else 0
+			text.Text, text.TextColor3 = line.text, line.color
+			text.Size = UDim2.new(1, -24 - room, 1, 0)
+			value.Text = line.value or ""
+			value.TextColor3 = if line.color == Theme.Text then Theme.Muted else line.color
+			value.Size = UDim2.new(0, room, 1, 0)
+			Icons.set(icon, line.icon, if line.color == Theme.Text then Theme.Muted else line.color)
+		end
+	end
 end
 
 function CrewController.start()
 	local localPlayer = Players.LocalPlayer
-	local gui, scale = Create.screen("Crew", 3)
+	local gui = Create.screen("Crew", Theme.Layer.Crew, Enum.ScreenInsets.DeviceSafeInsets)
 	gui.Enabled = false
-	local toggle = Create.button({
-		Name = "Toggle",
-		Text = "Crew",
-		TextSize = 16,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 76),
-		Size = UDim2.fromOffset(130, Theme.ButtonHeight),
-		Parent = gui,
-	})
 	local panel = Create.panel({
 		Name = "Panel",
+		Gap = 2,
+		Active = false, -- nothing to press, so taps go through
 		AnchorPoint = Vector2.new(1, 0),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		Visible = false,
 		Parent = gui,
 	})
 
-	-- A heading and lines that are reused, so refreshing creates nothing.
 	local order = 0
 	local function section(name: string, title: string, count: number): ({ Line }) -> ()
 		order += 1
 		local heading = Create.label({
 			Name = name,
+			Style = "Label",
 			LayoutOrder = order,
 			Text = title,
-			FontFace = Theme.FontBold,
-			TextColor3 = Theme.Muted,
-			TextSize = 14,
-			Size = UDim2.new(1, 0, 0, 16),
-			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = panel,
 		})
-		local labels = {}
+		local rows = {}
 		for i = 1, count do
 			order += 1
-			labels[i] = Create.label({
-				Name = `{name}{i}`,
-				LayoutOrder = order,
-				TextSize = 15,
-				Size = UDim2.new(1, 0, 0, 18),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Parent = panel,
-			})
+			rows[i] = createRow(`{name}{i}`, order, panel)
 		end
 		return function(lines: { Line })
 			heading.Visible = #lines > 0
-			for i, label in labels do
-				local line = lines[i]
-				label.Visible = line ~= nil
-				if line then
-					label.Text = line.text
-					label.TextColor3 = line.color
-				end
+			for i, row in rows do
+				row(lines[i])
 			end
 		end
 	end
-	local showCrew = section("Mate", "CREW", 3)
-	local showTasks = section("Task", "TO DO", MOST_TASKS)
-	local showGoals = section("Goal", "GOALS TONIGHT", 3)
+	local showCrew = section("Mate", "Crew", 3)
+	local showTasks = section("Task", "To do", MOST_TASKS)
+	local showGoals = section("Goal", "Goals tonight", 3)
 
+	local toggle: TextButton
 	local choice: boolean? = nil -- open or closed, once the player has pressed the button
 	local isIntro = false
 	local function place()
-		local camera = workspace.CurrentCamera
-		local isWide = camera ~= nil and camera.ViewportSize.X / scale.Scale >= WIDE_SCREEN
-		-- Below the buttons. With little height: beside them, and below the clock.
-		panel.Position = if isWide then UDim2.new(1, -12, 0, 212) else UDim2.new(1, -154, 0, 150)
-		panel.Visible = if choice ~= nil then choice else isWide or isIntro
-		toggle.Text = if panel.Visible then "Hide crew" else "Crew"
+		local isCompact = Responsive.isCompact()
+		local isWide = not isCompact and Responsive.room(gui).X >= WIDE_SCREEN
+		panel.Position = UDim2.new(1, -(if isCompact then BESIDE_JUMP else Dock.Width), 0, TOP)
+		local isWanted = if choice ~= nil then choice else isWide or isIntro
+		-- The buttons for calling out open in the same place. On a small screen everything else is near it too.
+		local makesWay = Focus.has("CallOuts") or (not isWide and Focus.has())
+		panel.Visible = isWanted and not makesWay
+		Create.setKind(toggle, if panel.Visible then "Selected" else "Secondary")
 	end
 
 	local function refresh()
-		gui.Enabled = SharedState.get("State") == "Shift"
-		if not gui.Enabled then
+		local isShift = SharedState.get("State") == "Shift"
+		gui.Enabled = isShift
+		toggle.Visible = isShift
+		if not isShift then
 			return
 		end
 		place()
@@ -200,9 +236,7 @@ function CrewController.start()
 		local mates = {}
 		for _, player in Players:GetPlayers() do
 			if player ~= localPlayer then
-				local line = describe(player)
-				line.text = `{shortName(player.DisplayName)}  {line.text}`
-				table.insert(mates, line)
+				table.insert(mates, describe(player))
 			end
 		end
 		showCrew(mates)
@@ -215,10 +249,19 @@ function CrewController.start()
 		showGoals(goals)
 	end
 
-	toggle.Activated:Connect(function()
-		choice = not panel.Visible
-		refresh()
-	end)
+	toggle = Dock.add({
+		Name = "Crew",
+		Label = "Crew",
+		Icon = "Crew",
+		Order = 2,
+		Key = Enum.KeyCode.C,
+		press = function()
+			choice = not panel.Visible
+			refresh()
+		end,
+	})
+	Responsive.onResize(refresh, gui)
+	Focus.onChanged(refresh)
 	SharedState.changed("Goals"):Connect(refresh)
 	SharedState.changed("State"):Connect(function()
 		isIntro = SharedState.get("State") == "Shift"
@@ -230,8 +273,6 @@ function CrewController.start()
 			end)
 		end
 	end)
-
-	Responsive.track(scale)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 	task.spawn(function()
 		while true do

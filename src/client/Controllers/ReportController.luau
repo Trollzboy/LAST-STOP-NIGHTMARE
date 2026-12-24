@@ -1,5 +1,4 @@
 -- Asks which Handbook rule a reported customer broke. The server opens and closes it.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -9,72 +8,77 @@ local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
-local Responsive = require(UI.Responsive)
+local Modal = require(UI.Modal)
 local Theme = require(UI.Theme)
+
+local WIDTH = 520
+local AROUND = 48 + 10 + 2 * Theme.Pad -- the title and the edges of the window
+local NUMBER = 40
 
 local ReportController = {}
 
 function ReportController.start()
 	local submit = Net.remote(Net.Names.ReportSubmit)
-	local gui, scale = Create.screen("Report", 6)
-	gui.Enabled = false
-	local panel = Create.panel({
-		Name = "Panel",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(420, 0),
-		Parent = gui,
-	})
-	Create.label({
-		Name = "Title",
-		LayoutOrder = 0,
-		Text = "Which rule did they break?",
-		FontFace = Theme.FontBold,
-		TextColor3 = Theme.Accent,
-		TextSize = 20,
-		Size = UDim2.new(1, 0, 0, 26),
-		Parent = panel,
-	})
-	local function choose(number: number)
-		gui.Enabled = false
-		submit:FireServer(number)
+	local modal =
+		Modal.new({ Name = "Report", Title = "Which rule did they break?", Width = WIDTH, Height = 400 })
+	Create.list(Theme.Gap).Parent = modal.body
+
+	local isAnswered = true -- or nobody has asked yet
+	local function answer(number: number)
+		if not isAnswered then
+			isAnswered = true
+			submit:FireServer(number)
+		end
+		modal:close()
 	end
+	-- Closing it means "never mind". However that happens, the server is told.
+	modal.onClosed = function()
+		answer(0)
+	end
+
 	local buttons = {}
 	for i, rule in AnomalyConfig.Rules do
-		buttons[i] = Create.button({
+		local button = Create.button({
 			Name = `Rule{i}`,
 			LayoutOrder = i,
-			Text = `{i}. {rule.Title}`,
-			TextSize = 17,
-			BackgroundColor3 = Theme.Accent,
-			TextColor3 = Theme.OnAccent,
-			Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
-			Parent = panel,
-		})
-		buttons[i].Activated:Connect(function()
-			choose(i)
+			Text = rule.Title,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = modal.body,
+		});
+		(button:FindFirstChildOfClass("UIPadding") :: UIPadding).PaddingLeft = UDim.new(0, NUMBER + 22)
+		-- The number is how the Handbook and the results name the rule.
+		Create.instance("TextLabel", {
+			Name = "Number",
+			AnchorPoint = Vector2.new(0, 0.5),
+			BackgroundColor3 = Theme.Red,
+			BorderSizePixel = 0,
+			FontFace = Theme.Display,
+			Position = UDim2.new(0, -NUMBER - 12, 0.5, 0),
+			Size = UDim2.fromOffset(NUMBER, NUMBER),
+			Text = tostring(i),
+			TextColor3 = Theme.OnRed,
+			TextSize = 24,
+			Parent = button,
+		}, { Create.corner(Theme.CornerSmall) })
+		button.Activated:Connect(function()
+			answer(i)
 		end)
+		buttons[i] = button
 	end
-	Create.button({
-		Name = "Cancel",
-		LayoutOrder = 100,
-		Text = "Never mind",
-		TextSize = 16,
-		Size = UDim2.new(1, 0, 0, Theme.ButtonHeight),
-		Parent = panel,
-	}).Activated
-		:Connect(function()
-			choose(0)
-		end)
-
 	Net.remote(Net.Names.ReportView).OnClientEvent:Connect(function(isOpen: boolean)
-		for i, button in buttons do
-			button.Visible = i <= NightConfig[SharedState.get("Night")].Rules
+		if not isOpen then
+			isAnswered = true -- the server has closed it, so it needs no answer
+			modal:close()
+			return
 		end
-		gui.Enabled = isOpen
+		local rules = NightConfig[SharedState.get("Night")].Rules
+		for i, button in buttons do
+			button.Visible = i <= rules
+		end
+		modal:setHeight(AROUND + rules * (Theme.ButtonHeight + Theme.Gap) - Theme.Gap)
+		isAnswered = false
+		modal:open()
 	end)
-	Responsive.track(scale)
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
 return ReportController

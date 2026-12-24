@@ -816,14 +816,14 @@ case("two shifts of work with the props in leave nothing behind", function()
 	for shift = 1, 2 do
 		if shift > 1 then
 			for _, player in players do
-				Play.press(engine, player.PlayerGui.Lobby.Panel.Ready)
+				Play.press(engine, Play.item(player, "Lobby", "Ready"))
 			end
 		end
 		Bot.run(engine, { Bot.new(engine, players[1]), Bot.new(engine, players[2]) }, 140)
 		equal(Play.state(engine, "State"), "Lobby")
 		equal(#tagged(engine, "Customer"), 0)
 		engine:run(5)
-		local now = #engine.game:GetDescendants()
+		local now = Play.countObjects(engine)
 		equal(now, before or now, "instances")
 		before = now
 	end

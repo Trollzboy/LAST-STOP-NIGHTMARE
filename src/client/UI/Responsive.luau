@@ -1,28 +1,62 @@
--- Keeps UIScale objects matched to the screen height, including rotation and window resizing.
+--[[
+	Turns UI units into pixels. A screen is designed about 720 units high; UIScale objects shrink it on phones
+	and grow it on large monitors. Also tells how many units there are, so that windows can be cut to size.
+]]
 local Responsive = {}
 
 local DESIGN_HEIGHT = 720
-local MIN_SCALE = 0.75 -- a 60 px button stays above the 44 px touch minimum
+local MIN_SCALE = 0.75 -- a 60 unit button stays above the 44 px touch minimum
 local MAX_SCALE = 1.3
+local COMPACT_BELOW = 620 -- units high: phones
 
 local scales: { UIScale } = {}
+local listeners: { () -> () } = {}
 
-local function scaleFor(height: number): number
-	return math.clamp(height / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
+local function viewport(): Vector2
+	local camera = workspace.CurrentCamera
+	return if camera then camera.ViewportSize else Vector2.new(1280, 720)
+end
+
+function Responsive.scale(): number
+	return math.clamp(viewport().Y / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
+end
+
+-- A phone, or a window that is just as low.
+function Responsive.isCompact(): boolean
+	return viewport().Y / Responsive.scale() < COMPACT_BELOW
+end
+
+-- The size of a screen in units, without the parts Roblox and notches take from it.
+function Responsive.room(gui: ScreenGui): Vector2
+	local size = gui.AbsoluteSize
+	if size.Y < 1 then -- not on the screen yet
+		size = viewport() - Vector2.new(0, 58)
+	end
+	return size / Responsive.scale()
 end
 
 local function refresh()
-	local camera = workspace.CurrentCamera
-	if camera then
-		for _, scale in scales do
-			scale.Scale = scaleFor(camera.ViewportSize.Y)
-		end
+	local scale = Responsive.scale()
+	for _, item in scales do
+		item.Scale = scale
+	end
+	for _, listener in listeners do
+		listener()
 	end
 end
 
 function Responsive.track(scale: UIScale)
 	table.insert(scales, scale)
-	refresh()
+	scale.Scale = Responsive.scale()
+end
+
+-- Calls back now, and whenever the size of the screen changes. `gui` when its own size matters.
+function Responsive.onResize(listener: () -> (), gui: ScreenGui?)
+	table.insert(listeners, listener)
+	if gui then
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(listener)
+	end
+	listener()
 end
 
 function Responsive.start()

@@ -2,7 +2,7 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 5 (Progression) built, including the campaign, and waiting for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) for what to test first, and [docs/STORY.md](docs/STORY.md) for the story (it gives everything away).
+**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned. Both wait for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, and [docs/STORY.md](docs/STORY.md) for the story (it gives everything away).
 
 **The detailed props are imported in Studio, not in this folder.** A place built from here shows the simple blocks until the two imports are saved here too: see [docs/PROPS.md](docs/PROPS.md).
 
@@ -36,6 +36,7 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | The nights: length, rules, events, special customers | `src/shared/Config/NightConfig.luau` |
 | The pages players find | `src/shared/Config/PageConfig.luau` |
 | Endings, the last customer, word from town | `src/shared/Config/StoryConfig.luau` |
+| Colours, letters, spacing of the interface | `src/client/UI/Theme.luau` |
 | Sounds (all empty for now) | `src/shared/Config/SoundConfig.luau` |
 | No anomalies or events by themselves (Studio only) | Workspace attribute `TestCalm` |
 | Short test shift (Studio only) | Workspace attribute `TestShiftSeconds`; set to 0 for each night's own length |
@@ -45,7 +46,7 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 
 ```
 rojo build -o build/LastStop.rbxl
-lune run tests/all       # everything, in parallel (about a minute)
+lune run tests/all       # everything, in parallel (about two minutes)
 lune run tests/logic     # only the rules
 lune run tests/map       # only the map: it has everything the code needs
 lune run tests/game      # only full shifts, played in the built place by simulated players
@@ -54,6 +55,7 @@ lune run tests/team      # only playing together: goals, call-outs, leaving and 
 lune run tests/progress  # only saving, rewards and upgrades
 lune run tests/story     # only the campaign: nights, pages, special customers, endings
 lune run tests/props     # only the detailed props: finding the import, and covering the blocks exactly
+lune run tests/ui        # only the interface: every screen on every device, windows, keys, prompts
 stylua --check src tests tools
 selene src
 ```

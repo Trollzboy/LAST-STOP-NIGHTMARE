@@ -15,7 +15,7 @@ Roblox advises against this setting on a game that is already public. Keep this 
 
 Studio also saves to its own data store, called `ProgressStudio`, so testing never touches the progress of real players.
 
-The **Test menu** (bottom left) now also works in the lobby. Its **Coins** button gives you 1000 coins and 1000 XP.
+The **Test menu** (bottom right; bottom left on a phone) now also works in the lobby. Its **Coins** button gives you 1000 coins and 1000 XP.
 
 ## Saving
 
