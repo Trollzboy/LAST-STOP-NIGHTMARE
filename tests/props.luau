@@ -265,6 +265,18 @@ case("import: blocks are hidden from players only, and stay solid", function()
 	equal(engine.game:GetService("ReplicatedStorage").Props:GetAttribute("Count"), total)
 end)
 
+case("import: also found when Rojo brings it in from assets/Props.rbxm", function()
+	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
+		local model = import(engine, { lying = -90 })
+		model.Name = "ImportedProps" -- as in default.project.json
+		model.Parent = engine.game:GetService("ReplicatedStorage")
+	end)
+	local storage = engine.game:GetService("ReplicatedStorage")
+	equal(storage.Props:GetAttribute("Count"), total)
+	equal(storage:FindFirstChild("ImportedProps"), nil)
+	equal(tagged(engine, "Generator")[1].LocalTransparencyModifier, 1)
+end)
+
 case("import: see-through props get holes, the others do not", function()
 	local engine = boot()
 	for _, mesh in engine.game:GetService("ReplicatedStorage").Props:GetChildren() do
@@ -354,8 +366,8 @@ case("box: looks like a box in someone's hands", function()
 	local mesh = meshesIn(box)[1]
 	assert(mesh and box.LocalTransparencyModifier == 1)
 	assert((mesh.Position - box.Position).Magnitude < 0.05)
-	Play.place(player, -20, 0)
-	engine:run(0.2)
+	box.CFrame *= CFrame.new(10, 0, 4) * CFrame.Angles(0, 2, 0) -- as its weld to a walking player would
+	engine:run(0.1)
 	assert((mesh.Position - box.Position).Magnitude < 0.05, "stays in their hands")
 end)
 
@@ -437,6 +449,37 @@ case("cars: the right body in the right paint, wherever the car goes", function(
 		end
 	end
 	assert(kinds.Saloon and kinds.Pickup)
+end)
+
+case("screens glow, just in front of the glass, until the power goes", function()
+	local engine = boot({ lying = -90 })
+	local glows, lamps = {}, 0
+	for _, light in tagged(engine, "PowerLight") do
+		if light.Name == "ScreenGlow" and light:FindFirstChildOfClass("PointLight") then
+			equal(light.Transparency, 1)
+			lamps += 1
+		elseif light.Name == "ScreenGlow" then
+			table.insert(glows, light)
+			local mesh = meshesIn(light.Parent)[1]
+			local low, high = edges({ mesh })
+			local at = light.Position
+			assert(at.X > low.X and at.X < high.X and at.Y > low.Y and at.Y < high.Y, light.Parent.Name)
+			assert(at.Z > low.Z and at.Z < high.Z, light.Parent.Name)
+			assert(not (light.CanCollide or light.CanQuery or light.CanTouch))
+		end
+	end
+	equal(#glows, 13, "four on each stack of monitors, and the register")
+	equal(lamps, 3)
+	local bright = glows[1].Color
+	engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("Power", false)
+	engine:run(0.2)
+	for _, light in glows do
+		assert(light.Color.G < bright.G * 0.5, "dark in a blackout")
+	end
+	for _, light in tagged(engine, "PowerLight") do
+		local lamp = light.Name == "ScreenGlow" and light:FindFirstChildOfClass("PointLight")
+		assert(not lamp or not lamp.Enabled)
+	end
 end)
 
 case("two shifts of work with the props in leave nothing behind", function()

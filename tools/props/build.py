@@ -165,6 +165,7 @@ def join(folder):
     fbx = os.path.join(out, "LastStopProps.fbx")
     bpy.ops.export_scene.fbx(
         filepath=fbx, object_types={"MESH"}, path_mode="COPY", embed_textures=True, apply_scale_options="FBX_SCALE_UNITS",
+        axis_forward="Z", axis_up="Y",  # what Roblox recommends; the game would cope with any
         add_leaf_bones=False, bake_anim=False, use_tspace=False, use_custom_props=False,
     )
     glb = os.path.join(folder, "LastStopProps.glb")

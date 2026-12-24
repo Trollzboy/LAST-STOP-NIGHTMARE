@@ -247,11 +247,12 @@ def storage(big, tall):
 def cooler():
     head = Card(4.6, 0.62, (24, 60, 92, 255), 170)
     head.rect(0, 0.5, 4.6, 0.12, fill=(206, 214, 214, 255))
-    head.text(2.3, 0.27, "ICE COLD DRINKS", 0.42, (226, 236, 238, 255), "Anton-Regular", fit=3.4)
+    # The door frame covers the lower part of the banner
+    head.text(2.3, 0.205, "ICE COLD DRINKS", 0.27, (226, 236, 238, 255), "Anton-Regular", fit=3.4)
     for x in (0.35, 4.25):
         for a in range(3):
-            c, s = math.cos(a * math.pi / 3) * 0.17, math.sin(a * math.pi / 3) * 0.17
-            head.draw.line([((x - c) * 170, (0.27 - s) * 170), ((x + c) * 170, (0.27 + s) * 170)], fill=(170, 206, 222, 255), width=6)
+            c, s = math.cos(a * math.pi / 3) * 0.12, math.sin(a * math.pi / 3) * 0.12
+            head.draw.line([((x - c) * 170, (0.205 - s) * 170), ((x + c) * 170, (0.205 + s) * 170)], fill=(170, 206, 222, 255), width=5)
     pull = Card(0.4, 0.22, (196, 44, 36, 255), 220)
     pull.text(0.2, 0.12, "PULL", 0.16, WHITE, "Anton-Regular")
     surface("fridge", rgb(150, 154, 154), rough=0.38, wear=0.3, rust=0.3, runs=0.4, grime=0.5, splash=(-4.25, 1.2), seed=51)

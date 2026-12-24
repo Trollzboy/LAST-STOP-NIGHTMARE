@@ -10,6 +10,7 @@ Status: **Phase 5 built except for the campaign, and passing its Auto tests. Wai
 | 4 Multiplayer | Done | **Waiting for you** ([checklist](PHASE4_TESTING.md)) |
 | 5 Progression: saving, XP, coins, upgrades, achievements | Done | **Waiting for you** |
 | 5 Progression: campaign and endings | Not started: needs your answer to the [story proposal](STORY.md) | |
+| Art pass: detailed props | Done | **Waiting for you to import them** ([guide](PROPS.md)) |
 
 ## 1. Concept analysis
 
@@ -80,7 +81,7 @@ src/
     Controllers/            HUD, Interaction, Register, CCTV, Report, Audio, Effects
     UI/                     reusable UI components
 assets/                     map and models (.rbxm)
-tools/                      greybox map generator
+tools/                      map patches, and tools/props: the detailed props, modelled in Blender from code
 tests/                      automated tests
 docs/
 ```
@@ -173,10 +174,11 @@ It holds a budget that grows with the hour, player count and Threat. Every few s
 | Item | MVP source | Final source |
 |---|---|---|
 | Map | Greybox generated from code | Built in Studio, or licensed models |
+| Props *(since the art pass)* | Original models from `tools/props`, imported by you ([guide](PROPS.md)) | Same |
 | Spawns, waypoints, queue slots, cameras, hiding spots | Tagged parts in the greybox | Same tags, moved in Studio |
 | Customers | Standard R15 rigs with varied clothing colours | Original outfits and faces |
 | Hostile | Modified R15 silhouette | Custom model and animations |
-| Vehicles | 2 simple block models that slide along a path | Detailed models |
+| Vehicles | Saloon and pickup from `tools/props` over simple blocks that slide along a path | Same, or more kinds |
 | Animations | Roblox defaults | Custom: stare, twitch, scan, revive |
 | Audio | Licensed sounds from the Creator Store, **chosen and checked by you** | Same, or original recordings |
 | UI | Built in code | Same, restyled |
@@ -362,8 +364,20 @@ All four recommendations were approved.
 | Choice | Reason |
 |---|---|
 | Realistic lighting style, with quality kept over view distance | Fog already hides the distance, and shadows carry the mood. |
-| Built-in Roblox materials only | Free, licensed, nothing to download. Custom textures and models come once the layout is final. |
+| Built-in Roblox materials only | Free, licensed, nothing to download. Since the art pass this is true only of floors, walls, ground and signs. |
 | 27 lights in the map (30 since Phase 3), 4 with shadows | Shadow lights cost the most on phones. The map test enforces a limit. |
 | Light, fog and colour follow the in-game hour | The night gets worse until 3 AM and dawn feels like relief. |
 | One faulty light at a time, at most two dips, off with Reduced Motion | Fast flashing can trigger seizures. The tests enforce it. **Phase 3 scares must follow the same limit.** |
 | Decoration is never solid | It cannot block players, customers or cars. |
+
+### Art pass: detailed props (after Phase 5)
+
+| Choice | Reason |
+|---|---|
+| Models are written as code and built by Blender | Everything is original, every size matches the map, and any change can be rebuilt and reviewed. |
+| The blocks stay as collision, one box per prop | The cheapest collision there is. Players cannot catch on a hose or a shelf bracket, and nothing already tested changes. |
+| Props exist only on each player's screen | The server, the Attendant's sight and saved progress never touch them. A missing or broken import cannot break the game. |
+| All 48 props share 13 sets of textures, most 1024 pixels | Fewer pictures to load and fewer switches while drawing, which matters most on phones. |
+| Worn, but believable: a 1990s station that is still open | Fits the brief, and leaves room for the store to get worse over the nights if the story wants that. |
+| Small jokes and clues on labels only (3:33 on the video recorders, a missing person on the milk) | They reward looking closely and promise nothing about the story. |
+| Floors, walls, ground, signs, the shed and people are unchanged | Outside this pass. People need rigged characters, which is a job of its own. |

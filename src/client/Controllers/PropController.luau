@@ -11,14 +11,42 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local MapTags = require(ReplicatedStorage.Shared.Config.MapTags)
+local Shared = ReplicatedStorage.Shared
+local MapTags = require(Shared.Config.MapTags)
+local PropGlow = require(Shared.Config.PropGlow)
 local Props = require(script.Parent.Parent.Props)
+
+local GLOW_TRANSPARENCY = 0.92 -- fainter than it sounds: more would wash out the picture behind it
 
 local PropController = {}
 
-type Piece = { mesh: MeshPart, offset: CFrame }
+type Piece = { mesh: BasePart, offset: CFrame }
 local dressed: { [BasePart]: { Piece } } = {}
 local moving: { [BasePart]: { Piece } } = {} -- doors, and boxes in someone's hands
+
+local function glow(spec): Part
+	local sheet = Instance.new("Part")
+	sheet.Name = "ScreenGlow"
+	sheet.Anchored = true
+	sheet.CanCollide = false
+	sheet.CanQuery = false
+	sheet.CanTouch = false
+	sheet.CastShadow = false
+	sheet.Material = Enum.Material.Neon
+	sheet.Transparency = GLOW_TRANSPARENCY
+	sheet.Color = spec.Color
+	sheet.Size = spec.Size
+	if spec.Light then
+		sheet.Transparency = 1
+		local light = Instance.new("PointLight")
+		light.Color = spec.Color
+		light.Range = spec.Light.Range
+		light.Brightness = spec.Light.Brightness
+		light.Shadows = false
+		light.Parent = sheet
+	end
+	return sheet
+end
 
 local function dress(part: BasePart)
 	local name = part:GetAttribute("Prop")
@@ -28,12 +56,20 @@ local function dress(part: BasePart)
 	local turn = CFrame.Angles(0, math.rad(part:GetAttribute("PropTurn") or 0), 0)
 	local count, step = part:GetAttribute("PropCount") or 1, part:GetAttribute("PropStep") or Vector3.zero
 	local pieces = {}
-	for i = 1, count do
-		local mesh, middle = Props.clone(name, part:GetAttribute("PropScale"))
-		local offset = CFrame.new(step * (i - (count + 1) / 2)) * turn * middle
+	local function add(mesh: BasePart, offset: CFrame)
 		mesh.CFrame = part.CFrame * offset
 		mesh.Parent = part
 		table.insert(pieces, { mesh = mesh, offset = offset })
+	end
+	for i = 1, count do
+		local origin = CFrame.new(step * (i - (count + 1) / 2)) * turn
+		local mesh, middle = Props.clone(name, part:GetAttribute("PropScale"))
+		add(mesh, origin * middle)
+		for _, spec in PropGlow[name] or {} do
+			local sheet = glow(spec)
+			add(sheet, origin * CFrame.new(spec.At))
+			CollectionService:AddTag(sheet, MapTags.PowerLight)
+		end
 	end
 	if not part:GetAttribute("PropKeep") then
 		Props.hide(part)
