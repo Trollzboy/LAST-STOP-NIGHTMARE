@@ -1,6 +1,6 @@
 # LAST STOP: NIGHTMARE: architecture and MVP plan
 
-Status: **Phase 5 is built, including the campaign, and the whole interface is redesigned. Both pass their Auto tests. Waiting for Studio testing: [the interface](UI_TESTING.md), [the campaign](CAMPAIGN_TESTING.md), [Phase 5](PHASE5_TESTING.md) and [Phase 4](PHASE4_TESTING.md).**
+Status: **Phase 5 is built, including the campaign, and the whole interface is redesigned, with a loading screen, a title screen and transitions. All pass their Auto tests. Waiting for Studio testing: [the interface](UI_TESTING.md), [the campaign](CAMPAIGN_TESTING.md), [Phase 5](PHASE5_TESTING.md) and [Phase 4](PHASE4_TESTING.md).**
 
 | Phase | Auto | Studio |
 |---|---|---|
@@ -13,6 +13,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | Art pass 1: 48 detailed props | Done | Approved. Still to do: save the import as `assets/Props.rbxm`, so that new builds include it ([guide](PROPS.md)) |
 | Art pass 2: 51 more, for the building, signs, walls and clutter | Done | **Waiting for you**: import `LastStopDetails.fbx` and look around ([guide](PROPS.md)) |
 | Interface redesign: every screen, and what hangs in the world | Done | **Waiting for you** ([checklist](UI_TESTING.md), [design system](UI.md)) |
+| Loading screen, title screen, main menu and transitions | Done | **Waiting for you** ([checklist](UI_TESTING.md)) |
 
 ## 1. Concept analysis
 
@@ -430,9 +431,23 @@ The design system itself is in [UI.md](UI.md).
 | Choice | Reason |
 |---|---|
 | Measure first: every screen on five device sizes, by fixed rules | "It looks better" cannot be tested. The same measurements now run with every test. |
-| Panels at the edges, the middle free | The player has to watch customers. The old lobby hid the station. |
+| Panels at the edges, the middle free | The player has to watch customers. The old lobby hid the room behind it. |
 | Icons drawn from frames in code | Nothing to upload or license. They can be swapped for pictures later in one file. |
 | Our own buttons at things in the world, chosen on each player's side | One look on keyboard, gamepad and touch. If the script fails, Roblox's own buttons return and the game can still be played. |
 | Roblox's player list is hidden | It lies where the crew list is, and says less. |
 | Windows close by themselves in danger | Nobody should be caught because they were reading. |
 | No change on the server | A redesign must not touch rules, rewards or saving. |
+
+### Loading screen, title screen and transitions (after the interface redesign)
+
+| Choice | Reason |
+|---|---|
+| The logo is drawn from text and frames, not a picture | It is there at once, sharp on every screen, and there is nothing to upload. |
+| The clock in the logo and the stripe of the canopy carry everything | One idea from the first second to the first customer. Both come from the game itself: midnight, and the station's sign. |
+| The title shows the real map with the camera, not a picture | Nothing extra to load, and it changes with the map. |
+| The shots are parts in the map | You can move the camera in Studio without touching code. |
+| Every player has their own title, and the server does not know about it | Nobody waits for someone who reads the menu, and there is nothing to cheat with. |
+| Who joins during a shift skips it | The crew needs them now. |
+| The menu says *Play*, with the four windows that already exist | A first-time player needs one clear button. Settings can join when there is something to set. |
+| The curtain closes shortly before the server moves everyone | The time is already known to every player, so the jump is never seen and the server did not change. |
+| Between a shift and its results there is no curtain | Nobody is moved, and seeing how it ended matters. |

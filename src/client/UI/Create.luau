@@ -404,6 +404,30 @@ function Create.button(properties: Properties): TextButton
 	return button
 end
 
+-- A button with its icon above a small Label.
+function Create.tile(properties: Properties): TextButton
+	local all = table.clone(properties)
+	all.Label = nil
+	local tile = Create.button(all)
+	local icon = tile:FindFirstChild("Icon") :: Frame
+	icon.Position = UDim2.new(0.5, 0, 0, 20)
+	local label = Create.label({
+		Name = "Label",
+		Style = "Small",
+		Text = properties.Label,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, -5),
+		Parent = tile,
+	})
+	local function matchLabel()
+		label.TextColor3 = tile.TextColor3
+	end
+	tile:GetPropertyChangedSignal("TextColor3"):Connect(matchLabel)
+	matchLabel()
+	return tile
+end
+
 function Create.setKind(button: TextButton, kind: string)
 	button:SetAttribute("Kind", kind)
 end

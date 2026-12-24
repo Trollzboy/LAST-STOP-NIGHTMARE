@@ -1,6 +1,6 @@
 # The interface
 
-Everything a player sees and presses is built in code: `src/client/UI` holds the shared parts, `src/client/Controllers` the screens. This page is the audit it started from, the design system, and how it is checked.
+Everything a player sees and presses is built in code: `src/first` holds the loading screen and the logo, `src/client/UI` the shared parts, `src/client/Controllers` the screens. This page is the audit it started from, the design system, and how it is checked.
 
 ## The audit
 
@@ -20,7 +20,7 @@ Results and Ending are left out of the old count. The measurement opens them in 
 What was wrong, in words:
 
 - **No order of importance.** Nearly every button had the same size and weight, and amber meant four different things.
-- **Panels in the middle.** The lobby hid the station, and its lowest buttons were cut off on a phone.
+- **Panels in the middle.** The lobby hid the room behind it, and its lowest buttons were cut off on a phone.
 - **Things on top of each other** on phones: the crew list under the register, messages under the clock.
 - **Windows without a background**, so two could be read through each other.
 - **Empty space at the top**, because everything started below Roblox's own buttons.
@@ -36,9 +36,38 @@ A night shift at an old gas station: ink-dark panels, cream print, sodium-lamp a
 4. **Nothing flashes, and nothing is waited for.** What the server closes is gone at once.
 5. **One hand on a phone.** Buttons are at least 44 pixels, and none is under the jump button.
 
+## From joining to the first shift
+
+| Moment | What a player sees | Where |
+|---|---|---|
+| Loading | The logo. The O in STOP is a clock that runs from 11:48 to midnight, and the stripe under it fills. One line of advice | `src/first/Loading.luau` |
+| Title | The logo slides to its place in the menu, over slow camera shots of the station at night | `TitleScreenController` |
+| Play | The curtain closes, the lobby is behind it | `UI/Curtain.luau` |
+| Shift starts | The curtain closes just before everyone is moved. The name of the night stands on it, and it opens on the station | `TransitionController`, `NightTitleController` |
+| Back to the lobby | The same curtain | `TransitionController` |
+
+**One stripe holds it together.** The red and cream stripe of the canopy is the progress line, the line in the logo, the seam where the curtain closes, and the line under the name of the night.
+
+- **Loading never makes anyone wait.** The logo is text and plain frames, so there is no picture to download first. It ends when the game says it is ready, waits 3 seconds at most for pictures, and goes away by itself after 25 seconds if something is broken.
+- **The title is private.** Every player has their own, and the server does not know about it. Whoever joins during a shift skips it, and it closes when a shift starts.
+- **The curtain cannot get stuck.** It opens by itself after 6 seconds.
+- **Less motion:** the camera and the logo keep still, and the curtain is a fade.
+- **Nothing flashes.** The last four letters of the logo slowly lose their light and get it back. A test checks that nothing on these screens changes twice within half a second.
+
+**The camera shots** are invisible parts in `Workspace.Map.TitleShots`. To change a shot in Studio, move and turn its part: the camera looks out of its front. To add one, copy a part.
+
+| Attribute | Meaning |
+|---|---|
+| `Order` | When it comes |
+| `Caption` | The words at the bottom right |
+| `FieldOfView` | 25 to 70. A small number is like a long lens |
+| `Drift` | How far the camera moves during the shot: X right, Y up, Z backwards |
+
+Keep the subject in the right half: the menu is at the left.
+
 ## Design tokens
 
-All in `UI/Theme.luau`. Controllers never write their own colours, fonts or layers.
+The colours, letters and scale that the loading screen needs too are in `src/first/Identity.luau`. The rest is in `UI/Theme.luau`, which passes those on. Controllers never write their own colours, fonts or layers.
 
 | Token | Value |
 |---|---|
@@ -66,6 +95,7 @@ Sizes are in units. `UI/Responsive.luau` makes them 0.75 pixels each on a phone 
 | `Dock` | The buttons at the top right, with the keys H, C and Q |
 | `Focus` | Which screen wants the middle now. Others make way |
 | `Motion` | Sliding and fading. Off for players who ask Roblox for less motion |
+| `Curtain` | The change between two parts of the game: `close`, `open`, `cut` (closed at once) and `through` |
 | `Chat` | Moves Roblox's chat window to the bottom left on computers |
 
 ## Rules when you add a screen
@@ -81,6 +111,7 @@ Sizes are in units. `UI/Responsive.luau` makes them 0.75 pixels each on a phone 
 ```
 rojo build -o build/LastStop.rbxl
 lune run tests/ui                        # every screen on every device, and how it behaves
+lune run tests/title                     # loading, title and curtain
 lune run tools/ui/audit Phone,Desktop    # the same measurements as a list
 ```
 

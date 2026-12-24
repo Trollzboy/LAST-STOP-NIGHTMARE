@@ -2,6 +2,9 @@
   "name": "LAST STOP NIGHTMARE",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "First": { "$path": "src/first" }
+    },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
       "ImportedProps": { "$path": { "optional": "assets/Props.rbxm" } },
@@ -24,7 +27,7 @@
     },
     "Workspace": {
       "$properties": { "StreamingEnabled": true, "PlayerCharacterDestroyBehavior": "Enabled" },
-      "$attributes": { "TestShiftSeconds": 300, "TestCalm": false, "TestNight": 0 },
+      "$attributes": { "TestShiftSeconds": 300, "TestCalm": false, "TestNight": 0, "SkipTitle": false },
       "Map": { "$path": "assets/Map.rbxm" }
     },
     "MaterialService": {

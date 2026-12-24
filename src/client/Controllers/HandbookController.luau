@@ -18,6 +18,12 @@ local Theme = require(UI.Theme)
 
 local HandbookController = {}
 
+local open: () -> ()
+
+function HandbookController.open()
+	open()
+end
+
 local function writePages(parent: Instance)
 	for _, child in parent:GetChildren() do
 		if child:IsA("TextLabel") then
@@ -87,7 +93,7 @@ function HandbookController.start()
 	writePages(pages)
 
 	local tile: TextButton
-	local function open()
+	function open()
 		modal:open()
 		Create.setKind(tile, "Secondary") -- read once, so it no longer needs to stand out
 	end

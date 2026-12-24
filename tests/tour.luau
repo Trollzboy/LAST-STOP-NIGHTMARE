@@ -12,6 +12,31 @@ local Play = require("./play")
 local gui, press, tagged, trigger, place = Play.gui, Play.press, Play.tagged, Play.trigger, Play.place
 local NAMES = { "Casey", "Robin", "NightOwl_1989", "ALongDisplayNameX20c" } -- 20 letters is the longest there is
 
+local REST = { -- every screen after the title
+	"Lobby",
+	"Upgrades",
+	"Record",
+	"Pages",
+	"Page",
+	"Countdown",
+	"NightCard",
+	"NightTitle",
+	"Crew",
+	"Hud",
+	"Handbook",
+	"CallOuts",
+	"RegisterEmpty",
+	"Decide",
+	"Register",
+	"Report",
+	"Cameras",
+	"Hiding",
+	"Danger",
+	"Down",
+	"Results",
+	"Ending",
+}
+
 local Tour = {}
 
 local function find(root, name: string)
@@ -122,6 +147,33 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 		visit(name, engine, player)
 	end
 
+	-- From joining to the lobby. The loading screen waits for pictures, so that there is time to look at it.
+	if wantsAny({ "Loading", "Title", "TitleWindow" }) then
+		local first = newEngine(size)
+		first.workspace:SetAttribute("SkipTitle", false)
+		local content = first.game:GetService("ContentProvider")
+		content.RequestQueueSize = 9
+		Play.given(first.cloud, 1, progress(6))
+		first:startServer()
+		first:join(NAMES[2], 2)
+		first:join(NAMES[3], 3)
+		local new = first:join(NAMES[1], 1)
+		first:run(0.5)
+		if wants("Loading") then
+			visit("Loading", first, new)
+		end
+		content.RequestQueueSize = 0
+		first:run(4)
+		if wants("Title") then
+			visit("Title", first, new)
+		end
+		if wants("TitleWindow") then
+			press(first, find(gui(new, "TitleScreen"), "Record"))
+			first:run(0.5)
+			visit("TitleWindow", first, new)
+		end
+	end
+
 	-- The lobby and the screens that open from it, for a crew that has come far.
 	local engine = newEngine(size)
 	for i = 1, 4 do
@@ -131,6 +183,9 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 	local players = {}
 	for i, name in NAMES do
 		players[i] = engine:join(name, i)
+	end
+	if not wantsAny(REST) then
+		return
 	end
 	local p = players[1]
 	engine:run(1)
@@ -159,6 +214,7 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 	show("Countdown", engine, p)
 	if
 		not wantsAny({
+			"NightCard",
 			"NightTitle",
 			"Handbook",
 			"CallOuts",
@@ -174,9 +230,13 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 			return
 		end
 	end
-	engine:run(ShiftConfig.CountdownSeconds + 1.5)
+	engine:run(ShiftConfig.CountdownSeconds + 0.8)
+	if wants("NightCard") then
+		visit("NightCard", engine, p) -- on the closed curtain
+	end
+	engine:run(2.2)
 	show("NightTitle", engine, p)
-	engine:run(6)
+	engine:run(4.5)
 
 	-- The shift.
 	show("Crew", engine, p)

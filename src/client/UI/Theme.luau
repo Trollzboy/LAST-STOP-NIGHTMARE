@@ -1,11 +1,16 @@
 --[[
 	The design tokens: every colour, letter size, space and layer the interface uses. See docs/UI.md.
+	What the loading screen needs too is in ReplicatedFirst, in First/Identity.
 	The look is a night shift at an old gas station: ink-dark panels, cream print, sodium-lamp amber and
 	the red of the canopy. Controllers take values from here and never write their own.
 
 	Sizes are in UI units. Responsive turns them into pixels: one unit is 0.75 px on a phone, so the smallest
 	text (16) is 12 px there and the smallest button (60) is 45 px.
 ]]
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+
+local Identity = require(ReplicatedFirst:WaitForChild("First").Identity)
+
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
@@ -16,7 +21,7 @@ end
 local Theme = {}
 
 -- Surfaces, from the back to the front.
-Theme.Shade = rgb(5, 6, 8) -- behind windows
+Theme.Shade = Identity.Shade -- behind windows
 Theme.Panel = rgb(19, 21, 27)
 Theme.Raised = rgb(37, 41, 51) -- rows and ordinary buttons
 Theme.RaisedHover = rgb(52, 57, 70)
@@ -25,18 +30,18 @@ Theme.PanelTransparency = 0.07
 Theme.ShadeTransparency = 0.35
 
 -- Print. All of it has at least 4.5:1 contrast on every dark surface.
-Theme.Text = rgb(240, 235, 222)
-Theme.Muted = rgb(176, 177, 182)
+Theme.Text = Identity.Text
+Theme.Muted = Identity.Muted
 Theme.Line = rgb(240, 235, 222) -- hairlines, mostly see-through
 Theme.LineTransparency = 0.86
 
 -- What a colour means is always in words or in an icon as well.
-Theme.Accent = rgb(246, 184, 82) -- the one thing to do next; the clock
+Theme.Accent = Identity.Accent -- the one thing to do next; the clock
 Theme.OnAccent = rgb(28, 19, 6)
 Theme.Good = rgb(142, 212, 156)
 Theme.Bad = rgb(246, 130, 116)
 Theme.Call = rgb(150, 204, 242) -- from another player
-Theme.Red = rgb(178, 44, 38) -- the station's red: stripes and dangerous buttons
+Theme.Red = Identity.Red -- the station's red: stripes and dangerous buttons
 Theme.OnRed = rgb(255, 240, 232)
 
 -- Paper: the Handbook and the pages of the story.
@@ -47,11 +52,12 @@ Theme.InkMuted = rgb(92, 76, 58)
 Theme.InkRed = rgb(140, 34, 28)
 
 -- Letters. Display is the condensed face of road signs; Mono is the till and the clock.
-Theme.Display = face("Oswald", Enum.FontWeight.SemiBold)
+Theme.Logo = Identity.Logo -- only for the logo
+Theme.Display = Identity.Display
 Theme.Heading = face("Oswald", Enum.FontWeight.Medium)
-Theme.Font = face("Roboto", Enum.FontWeight.Regular)
+Theme.Font = Identity.Font
 Theme.FontBold = face("Roboto", Enum.FontWeight.Bold)
-Theme.Mono = face("RobotoMono", Enum.FontWeight.Medium)
+Theme.Mono = Identity.Mono
 Theme.Typewriter = face("SpecialElite", Enum.FontWeight.Regular)
 Theme.Handwriting = face("PatrickHand", Enum.FontWeight.Regular)
 Theme.Newsprint = face("Merriweather", Enum.FontWeight.Regular)
@@ -91,6 +97,7 @@ Theme.Layer = table.freeze({
 	Work = 16, -- the register, the cameras, hiding
 	Danger = 18,
 	Results = 20,
+	Menu = 24, -- the title screen
 	Window = 30, -- one at a time, with a shade just below
 	Page = 34, -- can be opened from a window
 	Fade = 40,

@@ -86,16 +86,42 @@ local function contrast(a: number, b: number): number
 	return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
 end
 
+-- How transparent an object is at a point, with a UIGradient that runs across (0) or down (90).
+local function transparencyAt(object, rect, x: number, y: number): number
+	local gradient = object:FindFirstChildOfClass("UIGradient")
+	local fade = 0
+	if gradient then
+		local at = if gradient.Rotation == 90 then (y - rect.y) / rect.h else (x - rect.x) / rect.w
+		local keys = gradient.Transparency.Keypoints
+		for i = 2, #keys do
+			local from, to = keys[i - 1], keys[i]
+			if at >= from.Time and at <= to.Time then
+				fade = from.Value + (to.Value - from.Value) * (at - from.Time) / (to.Time - from.Time)
+			end
+		end
+	end
+	return 1 - (1 - object.BackgroundTransparency) * (1 - fade)
+end
+
 -- The part of a rectangle that is not cut off.
 local function visiblePart(rect, clip)
 	return if clip then Layout.overlap(rect, clip) else rect
 end
 
+-- What of Roblox's own interface is on the screen now, for the options of `run`.
+function Checks.around(engine): { canJump: boolean, hasChat: boolean }
+	return {
+		canJump = engine.game:GetService("GuiService").TouchControlsEnabled,
+		hasChat = engine.coreGui.Chat ~= false,
+	}
+end
+
 --[[
 	`device` is one of Layout.Devices. `options`:
 	  canJump   the jump button is on the screen
+	  hasChat   the chat window is on the screen; true when left out
 ]]
-function Checks.run(screens: { any }, device, options: { canJump: boolean? }?)
+function Checks.run(screens: { any }, device, options: { canJump: boolean?, hasChat: boolean? }?)
 	local faults = {}
 	local function fault(kind: string, item, detail: string)
 		table.insert(faults, { kind = kind, where = pathOf(item.object), detail = detail })
@@ -126,6 +152,7 @@ function Checks.run(screens: { any }, device, options: { canJump: boolean? }?)
 		end
 	end
 
+	local hasChat = device.chat and not (options and options.hasChat == false)
 	local jump = nil
 	if device.jump and options and options.canJump then
 		local size, right, bottom = table.unpack(device.jump)
@@ -184,7 +211,7 @@ function Checks.run(screens: { any }, device, options: { canJump: boolean? }?)
 				for j = 1, i do
 					local back = order[j]
 					local area = visiblePart(back.rect, back.clip)
-					local t = back.object.BackgroundTransparency
+					local t = transparencyAt(back.object, back.rect, cx, cy)
 					if
 						t < 1
 						and back.object.Rotation == 0
@@ -251,6 +278,10 @@ function Checks.run(screens: { any }, device, options: { canJump: boolean? }?)
 			end
 			local area = if above.BackgroundTransparency < 0.95 then over.rect else lettersOf(over)
 			area = visiblePart(area, over.clip)
+			if pathOf(above):find("^Curtain%.") then
+				isDimmed = true -- nothing is meant to be seen through it
+				break
+			end
 			if area.w >= device.width * 0.98 and area.h >= device.height * 0.98 then
 				if above.BackgroundTransparency < 0.75 then
 					isDimmed = true
@@ -265,7 +296,7 @@ function Checks.run(screens: { any }, device, options: { canJump: boolean? }?)
 			end
 		end
 		-- The chat may be over a window that is open for a moment, but not over what stays.
-		if device.chat and not isDimmed and not hasWindow then
+		if hasChat and not isDimmed and not hasWindow then
 			local w, h = device.chat[1], device.chat[2]
 			local over = Layout.overlap(own, { x = 0, y = device.height - h, w = w, h = h })
 			if over.w > 1 and over.h > 1 then

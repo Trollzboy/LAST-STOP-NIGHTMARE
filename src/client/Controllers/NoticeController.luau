@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
+local Focus = require(UI.Focus)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
 local Responsive = require(UI.Responsive)
@@ -68,6 +69,9 @@ function NoticeController.start()
 		end
 	end
 	Responsive.onResize(trim)
+	Focus.onChanged(function()
+		gui.Enabled = not Focus.has("Menu")
+	end)
 
 	function show(text: string, tone: string)
 		for _, label in shown do -- the same message again takes the place of the first

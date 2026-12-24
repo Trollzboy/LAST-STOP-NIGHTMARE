@@ -18,7 +18,10 @@ return table.freeze({
 	ReportRight = slot(0.6),
 	ReportWrong = slot(0.6),
 
+	Start = slot(0.6), -- the button on the title screen
+
 	-- Loops
+	Title = slot(0.5), -- music for the title screen
 	Heartbeat = slot(0.7), -- while hunted; faster while chased
 	Static = slot(0.3), -- while watching the cameras
 })

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Create = require(script.Parent.Create)
+local Focus = require(script.Parent.Focus)
 local Theme = require(script.Parent.Theme)
 
 local WIDTH = 84
@@ -29,29 +30,14 @@ function Dock.add(options: {
 	Key: Enum.KeyCode,
 	press: () -> (),
 }): TextButton
-	local tile = Create.button({
+	local tile = Create.tile({
 		Name = options.Name,
+		Label = options.Label,
 		LayoutOrder = options.Order,
 		Icon = options.Icon,
 		Size = UDim2.fromOffset(WIDTH, Theme.ButtonHeight),
 		Parent = column,
 	})
-	local icon = tile:FindFirstChild("Icon") :: Frame
-	icon.Position = UDim2.new(0.5, 0, 0, 20)
-	local label = Create.label({
-		Name = "Label",
-		Style = "Small",
-		Text = options.Label,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -5),
-		Parent = tile,
-	})
-	local function matchLabel()
-		label.TextColor3 = tile.TextColor3
-	end
-	tile:GetPropertyChangedSignal("TextColor3"):Connect(matchLabel)
-	matchLabel()
 
 	local key = Create.keycap({
 		Text = UserInputService:GetStringForKeyCode(options.Key),
@@ -67,7 +53,7 @@ function Dock.add(options: {
 
 	tile.Activated:Connect(options.press)
 	UserInputService.InputBegan:Connect(function(input: InputObject, isUsed: boolean)
-		if input.KeyCode == options.Key and not isUsed and tile.Visible then
+		if input.KeyCode == options.Key and not isUsed and tile.Visible and not Focus.has("Menu") then
 			options.press()
 		end
 	end)
@@ -83,6 +69,9 @@ function Dock.start()
 		Size = UDim2.fromOffset(WIDTH, 3 * Theme.ButtonHeight + 2 * Theme.Gap),
 		Parent = gui,
 	}, { Create.list(Theme.Gap) })
+	Focus.onChanged(function()
+		gui.Enabled = not Focus.has("Menu") -- the title screen has its own
+	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 

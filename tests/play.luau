@@ -192,7 +192,7 @@ local function assertFitsPhone(engine, player, name: string)
 	if debugMenu then
 		debugMenu.Enabled = false -- only in Studio
 	end
-	local faults = Checks.run((Layout.screens(player.PlayerGui, device)), device, { canJump = true })
+	local faults = Checks.run((Layout.screens(player.PlayerGui, device)), device, Checks.around(engine))
 	if debugMenu then
 		debugMenu.Enabled = true
 	end

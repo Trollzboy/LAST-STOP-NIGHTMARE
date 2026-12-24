@@ -199,6 +199,10 @@ local function front(): any
 	return best
 end
 
+function Modal.isAnyOpen(): boolean
+	return front() ~= nil
+end
+
 function Modal.start()
 	local player = Players.LocalPlayer
 	for _, danger in { "Hunted", "Downed" } do

@@ -1,6 +1,6 @@
 --[[
 	The lobby: the crew at the left, tonight's shift and the ready button at the right, what the crew waits for
-	at the top, and your own progress at the bottom. The middle stays free, so that you see the station.
+	at the top, and your own progress at the bottom. The middle stays free, so that you see the room.
 	Anyone may change the night; the server then asks everyone to be ready again.
 ]]
 local Players = game:GetService("Players")
@@ -20,6 +20,7 @@ local RecordController = require(script.Parent.RecordController)
 local UpgradeController = require(script.Parent.UpgradeController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
+local Focus = require(UI.Focus)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
@@ -353,7 +354,7 @@ function LobbyController.start()
 	local countdown: thread? = nil
 	local function refreshState()
 		local state = SharedState.get("State")
-		local isOpen = state == "Lobby" or state == "Intermission"
+		local isOpen = (state == "Lobby" or state == "Intermission") and not Focus.has("Menu")
 		if isOpen and not gui.Enabled then
 			Motion.enter(tonight, 40, 0)
 		end
@@ -391,6 +392,7 @@ function LobbyController.start()
 		watch(player)
 	end
 	SharedState.changed("State"):Connect(refreshState)
+	Focus.onChanged(refreshState)
 	refreshState()
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 end

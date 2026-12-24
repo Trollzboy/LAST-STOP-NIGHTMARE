@@ -11,6 +11,7 @@ local Net = require(Shared.Net)
 local UI = script.Parent.Parent.UI
 local Chat = require(UI.Chat)
 local Create = require(UI.Create)
+local Focus = require(UI.Focus)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 
@@ -75,6 +76,9 @@ function DebugController.start()
 	})
 	toggle.Activated:Connect(function()
 		panel.Visible = not panel.Visible
+	end)
+	Focus.onChanged(function()
+		gui.Enabled = not Focus.has("Menu")
 	end)
 	-- At the bottom, on the side where the chat is not.
 	Responsive.onResize(function()

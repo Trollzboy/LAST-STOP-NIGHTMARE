@@ -881,7 +881,8 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 	assert(results:find("Saving is not working", 1, true), results)
 end)
 
-case("a crew that reports nothing and ignores every event never does well", function()
+-- True for these two nights, not for all: of 16 nights, a tireless crew that lets everyone in got an A in three.
+case("a crew that reports nothing and ignores every event does not do well", function()
 	for night = 1, 2 do
 		local engine, players = boot({ "Casey" }, nil, night)
 		Bot.run(engine, { Bot.new(engine, players[1], { judges = false, careful = false }) }, 1100, function()

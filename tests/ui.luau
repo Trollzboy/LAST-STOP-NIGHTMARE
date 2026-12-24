@@ -15,7 +15,7 @@ local Tour = require("./tour")
 local case, equal = Check.case, Check.equal
 local gui, item, press, isShowing = Play.gui, Play.item, Play.press, Play.isShowing
 
-local SCREENS = 21 -- that the tour visits
+local SCREENS = 25 -- that the tour visits
 local ROUNDING = 0.5 -- pixels of extra text size that must still fit, because Roblox may draw a little wider
 
 local function client(engine): any
@@ -62,7 +62,7 @@ for name, device in Layout.Devices do
 				gui(player, "Debug").Enabled = false -- only in Studio
 				for _, growth in { 0, ROUNDING } do
 					local screens = Layout.screens(player.PlayerGui, device, growth)
-					local faults, stats = Checks.run(screens, device, { canJump = true })
+					local faults, stats = Checks.run(screens, device, Checks.around(engine))
 					for _, fault in faults do
 						table.insert(problems, `{screen}: {fault.kind}  {fault.where}: {fault.detail}`)
 					end

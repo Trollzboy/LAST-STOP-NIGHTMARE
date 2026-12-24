@@ -3,9 +3,11 @@
 	computer it moves to the bottom left, where nothing of ours is. On a touch screen the thumb is there, so
 	the window stays where Roblox puts it, and players close it with Roblox's chat button.
 ]]
+local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
+local Focus = require(script.Parent.Focus)
 local Responsive = require(script.Parent.Responsive)
 local Theme = require(script.Parent.Theme)
 
@@ -47,6 +49,13 @@ function Chat.start()
 	for _, child in TextChatService:GetChildren() do
 		find(child)
 	end
+	local isOn = true
+	Focus.onChanged(function()
+		if isOn == Focus.has("Menu") then -- the title screen has the left side for itself
+			isOn = not isOn
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, isOn)
+		end
+	end)
 	Responsive.onResize(refresh)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 end

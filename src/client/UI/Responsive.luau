@@ -2,11 +2,12 @@
 	Turns UI units into pixels. A screen is designed about 720 units high; UIScale objects shrink it on phones
 	and grow it on large monitors. Also tells how many units there are, so that windows can be cut to size.
 ]]
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+
+local Identity = require(ReplicatedFirst:WaitForChild("First").Identity)
+
 local Responsive = {}
 
-local DESIGN_HEIGHT = 720
-local MIN_SCALE = 0.75 -- a 60 unit button stays above the 44 px touch minimum
-local MAX_SCALE = 1.3
 local COMPACT_BELOW = 620 -- units high: phones
 
 local scales: { UIScale } = {}
@@ -18,7 +19,7 @@ local function viewport(): Vector2
 end
 
 function Responsive.scale(): number
-	return math.clamp(viewport().Y / DESIGN_HEIGHT, MIN_SCALE, MAX_SCALE)
+	return Identity.scale(viewport().Y)
 end
 
 -- A phone, or a window that is just as low.

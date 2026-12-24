@@ -29,5 +29,6 @@ return table.freeze({
 	HuntNode = "HuntNode", -- somewhere the Attendant can walk to; links are worked out by the game
 	Prop = "Prop", -- drawn as a detailed prop; see Controllers/PropController
 	PropCover = "PropCover", -- hidden once the prop named in its CoveredBy attribute is there
+	TitleShot = "TitleShot", -- a camera shot for the title screen; see Controllers/TitleScreenController
 	HuntSpawn = "HuntSpawn", -- where the Attendant first appears; must also be a HuntNode
 })

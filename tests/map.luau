@@ -476,6 +476,34 @@ case("there is nowhere to stand that the Attendant cannot get to", function()
 	assert(#lost == 0, `{#lost} of {checked} spots: {table.concat(lost, " ", 1, math.min(#lost, 60))}`)
 end)
 
+case("title: every camera shot is in the open, turned to the station, and always loaded", function()
+	local shots, orders = tagged[MapTags.TitleShot], {}
+	for _, shot in shots do
+		local where = shot:GetFullName()
+		equal(shot.Transparency, 1, where)
+		assert(not shot.CanCollide and not shot.CanQuery and not shot.CanTouch, `{where} is in the way`)
+		equal(tostring(shot.Parent.ModelStreamingMode):match("%w+$"), "Persistent", where)
+		local order, view = shot:GetAttribute("Order"), shot:GetAttribute("FieldOfView")
+		assert(order and not orders[order], `{where} has the order of another`)
+		orders[order] = true
+		assert(view >= 25 and view <= 70, `{where} has a field of view of {view}`)
+		assert(#(shot:GetAttribute("Caption") or "") > 0, `{where} has no caption`)
+		local drift = shot:GetAttribute("Drift")
+		assert(drift.Magnitude > 0.3 and drift.Magnitude < 12, `{where} drifts {drift.Magnitude} studs`)
+		equal(math.round(shot.CFrame.RightVector.Y * 1000), 0, `{where} is tilted`)
+		-- The whole way of the camera, one second longer than a shot.
+		for step = 0, 22 do
+			local at = shot.CFrame * roblox.CFrame.new(drift * step / 20)
+			for _, part in parts do
+				assert(
+					part == shot or part.Transparency >= 1 or not contains(part, at.Position, 0.3, 0.3),
+					`{where} goes through {part:GetFullName()}`
+				)
+			end
+		end
+	end
+end)
+
 case("hiding places and jobs can be reached, and each hiding place is somewhere different", function()
 	local inside = {}
 	for _, spot in tagged[MapTags.HidingSpot] do

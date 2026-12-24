@@ -98,12 +98,35 @@ local function draw(item)
 	return out
 end
 
+-- Roblox turns what is inside a turned object with it, around the middle of that object.
+local function turn(out, node, at)
+	local parent = node.Parent
+	while parent and at[parent] do
+		local angle = if parent:IsA("GuiObject") then parent.Rotation else 0
+		if angle ~= 0 then
+			local rect, a = at[parent], math.rad(angle)
+			local px, py = rect.x + rect.w / 2, rect.y + rect.h / 2
+			local dx, dy = out.x + out.w / 2 - px, out.y + out.h / 2 - py
+			out.x = px + dx * math.cos(a) - dy * math.sin(a) - out.w / 2
+			out.y = py + dx * math.sin(a) + dy * math.cos(a) - out.h / 2
+			out.rotation += angle
+		end
+		parent = parent.Parent
+	end
+end
+
 -- `screens` from Layout.screens, or a list with one Layout.board.
 function Drawing.of(screens: { any }): { any }
 	local list = {}
 	for _, screen in screens do
+		local at = {}
 		for _, item in screen.items do
-			table.insert(list, draw(item))
+			at[item.object] = item.rect
+		end
+		for _, item in screen.items do
+			local out = draw(item)
+			turn(out, item.object, at)
+			table.insert(list, out)
 		end
 	end
 	return list

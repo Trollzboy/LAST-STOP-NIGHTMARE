@@ -24,7 +24,7 @@ Tour.run(function(name, engine, player)
 			player.PlayerGui.Debug.Enabled = false
 		end
 		local faults, stats =
-			Checks.run((Layout.screens(player.PlayerGui, device)), device, { canJump = true })
+			Checks.run((Layout.screens(player.PlayerGui, device)), device, Checks.around(engine))
 		local kinds, seen = {}, {}
 		for _, f in faults do
 			kinds[f.kind] = (kinds[f.kind] or 0) + 1

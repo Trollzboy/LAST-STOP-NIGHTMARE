@@ -1,5 +1,5 @@
 --[[
-	Moves this player's camera somewhere else, for the security cameras and hiding places.
+	Moves this player's camera somewhere else, for the title, the security cameras and hiding places.
 	World prompts are switched off meanwhile, and while the player is down, because none would work.
 ]]
 local Players = game:GetService("Players")
@@ -8,7 +8,10 @@ local RunService = game:GetService("RunService")
 
 local ViewPoint = {}
 
+local NORMAL_VIEW = 70 -- Roblox's own field of view, in degrees
+
 local current: CFrame? = nil
+local currentView = NORMAL_VIEW
 local connection: RBXScriptConnection? = nil
 
 local function refreshPrompts()
@@ -20,18 +23,20 @@ local function hold()
 	if current and camera then
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = current
+		camera.FieldOfView = currentView
 	end
 end
 
--- nil gives the normal camera back.
-function ViewPoint.set(cframe: CFrame?)
-	current = cframe
+-- nil gives the normal camera back. A small `fieldOfView` is like a long lens.
+function ViewPoint.set(cframe: CFrame?, fieldOfView: number?)
+	current, currentView = cframe, fieldOfView or NORMAL_VIEW
 	if cframe and not connection then
 		connection = RunService.RenderStepped:Connect(hold)
 	elseif not cframe and connection then
 		connection:Disconnect()
 		connection = nil
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+		workspace.CurrentCamera.FieldOfView = NORMAL_VIEW
 	end
 	hold()
 	refreshPrompts()

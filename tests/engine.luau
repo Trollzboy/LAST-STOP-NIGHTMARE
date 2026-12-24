@@ -12,6 +12,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
 local serde = require("@lune/serde")
+local Layout = require("./layout")
 
 local db = roblox.getReflectionDatabase()
 local Engine = {}
@@ -30,6 +31,7 @@ local EVENTS = {
 	GuiButton = { "Activated" },
 	GuiObject = { "InputBegan", "InputEnded" },
 	TweenBase = { "Completed" },
+	DataModel = { "Loaded" },
 }
 
 -- Defaults missing from the class data.
@@ -40,6 +42,9 @@ local DEFAULTS = {
 	["Humanoid.WalkSpeed"] = 16,
 	["AnimationTrack.IsPlaying"] = false,
 	["GuiService.ReducedMotionEnabled"] = false,
+	["GuiService.TouchControlsEnabled"] = true,
+	["ContentProvider.RequestQueueSize"] = 0,
+	["Camera.FieldOfView"] = 70,
 	["Humanoid.AutoRotate"] = true,
 	["Part.LocalTransparencyModifier"] = 0,
 	["MeshPart.LocalTransparencyModifier"] = 0,
@@ -97,6 +102,8 @@ function Engine.new(placePath: string)
 	local self = setmetatable({
 		time = 1000,
 		studio = false,
+		isLoaded = true, -- what game:IsLoaded() tells a client
+		hasDefaultLoading = true, -- Roblox's own loading screen, until a script takes it away
 		coreGui = {}, -- [name] = whether a script left Roblox's own interface on
 		insets = { top = 58, left = 0, right = 0, bottom = 0 }, -- pixels of the screen that are not free
 		epoch = 0, -- added to os.time(), so that engines started at different moments can agree on the time
@@ -109,6 +116,7 @@ function Engine.new(placePath: string)
 		_sequence = 0,
 		_owners = {},
 		_modules = {},
+		_clientMath = {}, -- [player] = its own math library
 		_signals = 0,
 		_walkers = {},
 		traffic = { attributes = {}, remotes = {} }, -- what the server sent to clients, counted by name
@@ -276,6 +284,14 @@ function Signal:Once(fn)
 		fn(...)
 	end)
 	return connection
+end
+
+function Signal:Wait()
+	local thread = coroutine.running()
+	self:Once(function(...)
+		self.engine:_push(0, thread, ...)
+	end)
+	return coroutine.yield()
 end
 
 -- Handlers run later in the same moment, like Roblox's deferred signals.
@@ -452,6 +468,11 @@ function Engine:_buildInstanceApi()
 			return engine.owner
 		elseif key == "AbsoluteSize" and data.class == "ScreenGui" then
 			return engine:screenSize(instance)
+		elseif (key == "AbsoluteSize" or key == "AbsolutePosition") and isA(data.class, "GuiObject") then
+			local rect = engine:_rectOf(instance)
+			return if key == "AbsoluteSize"
+				then roblox.Vector2.new(rect.w, rect.h)
+				else roblox.Vector2.new(rect.x, rect.y - engine.insets.top)
 		end
 		local value = data.values[key]
 		if value ~= nil then
@@ -603,6 +624,13 @@ function Engine:_buildInstanceApi()
 		end,
 		IsA = function(self, className)
 			return isA(dataOf[self].class, className)
+		end,
+		IsDescendantOf = function(self, ancestor)
+			local parent = dataOf[self].parent
+			while parent and parent ~= ancestor do
+				parent = dataOf[parent].parent
+			end
+			return parent ~= nil
 		end,
 		GetFullName = function(self)
 			local data = dataOf[self]
@@ -823,7 +851,15 @@ function Engine:_buildInstanceApi()
 			)
 		end,
 	}
+	Methods.ReplicatedFirst = {
+		RemoveDefaultLoadingScreen = function()
+			engine.hasDefaultLoading = false
+		end,
+	}
 	Methods.DataModel = {
+		IsLoaded = function()
+			return engine.isLoaded
+		end,
 		BindToClose = function(_, fn)
 			table.insert(engine._onClose, fn)
 		end,
@@ -992,7 +1028,7 @@ function Engine:_buildInstanceApi()
 			local play = dataOf[self].play
 			play.run += 1
 			local run = play.run
-			engine.globals.task.delay(play.info.Time, function()
+			engine.globals.task.delay(play.info.Time + play.info.DelayTime, function()
 				if play.run == run then
 					for key, value in play.goals do
 						play.target[key] = value
@@ -1063,6 +1099,18 @@ function Engine:screenSize(gui)
 	return roblox.Vector2.new(size.X - insets.left - insets.right, size.Y - top - insets.bottom)
 end
 
+-- Where a GuiObject is on the screen, in pixels.
+function Engine:_rectOf(object)
+	local root = object
+	while root.Parent and root.Parent.ClassName ~= "PlayerGui" do
+		root = root.Parent
+	end
+	local size, insets = self.workspace.CurrentCamera.ViewportSize, table.clone(self.insets)
+	insets.width, insets.height = size.X, size.Y
+	local _, all = Layout.screens(root.Parent, insets)
+	return if all[object] then all[object].rect else { x = 0, y = 0, w = 0, h = 0 }
+end
+
 function Engine:_buildGlobals()
 	local engine = self
 	local function start(fnOrThread, owner)
@@ -1131,8 +1179,13 @@ function Engine:_buildGlobals()
 			end,
 		},
 		TweenInfo = {
-			new = function(time)
-				return { Time = time }
+			new = function(time, style, direction, repeats, reverses, delay)
+				return {
+					Time = time or 1,
+					EasingStyle = style,
+					EasingDirection = direction,
+					DelayTime = delay or 0,
+				}
 			end,
 		},
 	}
@@ -1185,12 +1238,32 @@ function Engine:_loadPlace(path: string)
 	self.workspace.CurrentCamera = camera
 	self.globals.game = self.game
 	self.globals.workspace = self.workspace
+	self.workspace:SetAttribute("SkipTitle", true) -- most tests begin in the lobby; tests/title does not
 	self._queue = {}
 	self.ready = true
 end
 
+-- Chance on a client has nothing to do with chance on the server, so it must not change which night is played.
+local function clientMath(seed: number)
+	local own, state = table.clone(math), seed
+	own.random = function(low: number?, high: number?)
+		state = (state * 16807) % 2147483647
+		local share = state / 2147483647
+		if not low then
+			return share
+		end
+		local from, to = if high then low else 1, high or low
+		return from + math.floor(share * (to - from + 1))
+	end
+	return own
+end
+
 function Engine:_load(scriptInstance)
 	local environment = table.clone(self.globals)
+	if self.owner then
+		self._clientMath[self.owner] = self._clientMath[self.owner] or clientMath(self.owner.UserId + 77)
+		environment.math = self._clientMath[self.owner]
+	end
 	environment.script = scriptInstance
 	environment.require = function(target)
 		if type(target) == "string" then
@@ -1252,10 +1325,12 @@ function Engine:join(name: string, userId: number)
 	self.signal(self.players, "PlayerAdded"):fire(function(owner)
 		return owner ~= player
 	end, player)
-	-- Client scripts start from StarterPlayerScripts.
-	for _, instance in self.game:GetService("StarterPlayer"):GetDescendants() do
-		if instance.ClassName == "LocalScript" then
-			self:_resume(self:_thread(self:_load(instance), player))
+	-- What is in ReplicatedFirst runs before the rest of the client.
+	for _, service in { "ReplicatedFirst", "StarterPlayer" } do
+		for _, instance in self.game:GetService(service):GetDescendants() do
+			if instance.ClassName == "LocalScript" then
+				self:_resume(self:_thread(self:_load(instance), player))
+			end
 		end
 	end
 	self:run(0.5)
