@@ -25,7 +25,7 @@ Only you can do this step: meshes and pictures have to be uploaded from your own
 5. Press **Play**. The Output window should say `[Props] 48 of 48 props in use`, and the rows of props are gone from the world: each one now stands where it belongs.
 6. Stop. Right-click the imported model in the Explorer, choose **Save to File**, and save it as `assets/Props.rbxm`. From now on every build includes it, and you can delete the model from Workspace.
 
-If the file does not import, `LastStopProps.glb` holds the same props in the other format Studio accepts.
+If that file does not import, use `LastStopProps.glb` instead: the same props in the other format Studio accepts. It is not in the repository because of its size. I sent it to you separately, and `build.py --join` writes it too.
 
 ## If something looks wrong
 
