@@ -194,6 +194,17 @@ case("nothing that stays on screen overlaps, on a phone, a tablet or a computer"
 			crewShape = rectangle(crew, width, height, tallOf(crew))
 		end
 		assert(crewShape.bottom <= height, `{name}: the crew list ends at {crewShape.bottom} of {height}`)
+		-- At its longest: three teammates, four things to do and three goals.
+		local longest = 24
+		for _, label in crew:GetChildren() do
+			longest += if label:IsA("TextLabel") then label.Size.Y.Offset + 6 else 0
+		end
+		assert(crewShape.y + longest - 6 <= height, `{name}: a full crew list does not fit`)
+		-- Opened on a small screen, it may cover the register but not the clock, and neither may a chase.
+		local danger = rectangle(gui(p, "Danger").Panel, width, height, 24 + 36 + 6 + 22)
+		assert(crewShape.y >= pieces.clock.bottom, `{name}: the crew list covers the clock`)
+		assert(danger.y >= pieces.clock.bottom, `{name}: the chase warning covers the clock`)
+		assert(danger.bottom <= height * 0.55, `{name}: the chase warning covers what is chasing you`)
 		for a, first in pieces do
 			assert(first.x >= 0 and first.right <= width, `{name}: {a} is off the side`)
 			assert(first.y >= 0 and first.bottom <= height, `{name}: {a} is off the top or bottom`)

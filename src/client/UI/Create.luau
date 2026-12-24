@@ -80,7 +80,7 @@ function Create.marker(name: string, part: BasePart, color: Color3, lift: number
 		Name = name,
 		Adornee = part,
 		AlwaysOnTop = true,
-		Size = UDim2.fromOffset(190, 40),
+		Size = UDim2.fromOffset(240, 40),
 		StudsOffsetWorldSpace = Vector3.new(0, lift, 0),
 		Parent = part,
 	})
@@ -108,7 +108,8 @@ function Create.row(properties: { [string]: any }, count: number): Frame
 		Create.instance("UIGridLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			CellPadding = UDim2.fromOffset(gap, gap),
-			CellSize = UDim2.new(1 / count, -gap * (count - 1) / count, 1, 0),
+			-- Offsets are whole numbers, so round down: one pixel too many moves the last button to a new row.
+			CellSize = UDim2.new(1 / count, -math.ceil(gap * (count - 1) / count), 1, 0),
 		}),
 	})
 	for name, value in properties do

@@ -16,6 +16,7 @@ local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
+local shortName = require(UI.shortName)
 
 local SHOW_SECONDS = 6
 local PART_TIMEOUT = 10
@@ -28,7 +29,7 @@ local function onCalledOut(userId: number, number: number)
 		if player.UserId ~= userId then
 			continue
 		end
-		NoticeController.show(`{player.DisplayName}: {callOut.Text}`, "Call")
+		NoticeController.show(`{shortName(player.DisplayName)}: {callOut.Text}`, "Call")
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		-- Someone hiding is under the floor, and their own message needs no marker.
 		if root and player ~= Players.LocalPlayer and not player:GetAttribute("Hiding") then

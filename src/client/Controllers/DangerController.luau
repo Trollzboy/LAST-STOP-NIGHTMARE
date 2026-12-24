@@ -11,6 +11,7 @@ local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
+local shortName = require(UI.shortName)
 
 local UPDATE_SECONDS = 0.2
 local EDGE = 0.22 -- how far the dark edges reach into the screen
@@ -63,7 +64,7 @@ local function refreshMarker(player: Player)
 	if not marker then
 		marker = Create.marker("DownMarker", root, Theme.Bad, 3)
 	end
-	marker:FindFirstChild("Text").Text = `{player.DisplayName} is down  {secondsLeft(player)}s`
+	marker:FindFirstChild("Text").Text = `{shortName(player.DisplayName)} is down  {secondsLeft(player)}s`
 end
 
 function DangerController.start()
@@ -77,8 +78,9 @@ function DangerController.start()
 	gui.Enabled = false
 	local panel = Create.panel({
 		Name = "Panel",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42),
+		-- Under the clock, not in the middle: what they are running from is there.
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 150),
 		Size = UDim2.fromOffset(420, 0),
 		Parent = gui,
 	})

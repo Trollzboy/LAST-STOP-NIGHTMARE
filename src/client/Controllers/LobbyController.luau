@@ -9,6 +9,7 @@ local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
+local shortName = require(UI.shortName)
 
 local LobbyController = {}
 
@@ -21,7 +22,7 @@ function LobbyController.start()
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(300, 0),
+		Size = UDim2.fromOffset(380, 0),
 		Parent = gui,
 	})
 	local title = Create.label({
@@ -73,13 +74,13 @@ function LobbyController.start()
 				else "Not ready"
 			Create.label({
 				Name = player.Name,
-				Text = `{player.DisplayName}  -  {status}`,
+				Text = `{shortName(player.DisplayName)}  -  {status}`,
 				TextColor3 = if ready then Theme.Good else Theme.Muted,
 				Parent = rows,
 			})
 		end
 		local isReady = localPlayer:GetAttribute("Ready") == true
-		button.Text = if isReady then "Not ready yet" else "Ready to clock in"
+		button.Text = if isReady then "Cancel ready" else "Ready to clock in"
 		button.BackgroundColor3 = if isReady then Theme.Button else Theme.Accent
 		button.TextColor3 = if isReady then Theme.Text else Theme.OnAccent
 	end

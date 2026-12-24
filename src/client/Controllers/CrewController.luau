@@ -15,6 +15,7 @@ local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
+local shortName = require(UI.shortName)
 
 local UPDATE_SECONDS = 0.4
 local WIDTH = 290
@@ -181,8 +182,8 @@ function CrewController.start()
 	local function place()
 		local camera = workspace.CurrentCamera
 		local isWide = camera ~= nil and camera.ViewportSize.X / scale.Scale >= WIDE_SCREEN
-		-- Below the buttons, or beside them where there is little height.
-		panel.Position = if isWide then UDim2.new(1, -12, 0, 212) else UDim2.new(1, -154, 0, 8)
+		-- Below the buttons. With little height: beside them, and below the clock.
+		panel.Position = if isWide then UDim2.new(1, -12, 0, 212) else UDim2.new(1, -154, 0, 150)
 		panel.Visible = if choice ~= nil then choice else isWide or isIntro
 		toggle.Text = if panel.Visible then "Hide crew" else "Crew"
 	end
@@ -200,7 +201,7 @@ function CrewController.start()
 		for _, player in Players:GetPlayers() do
 			if player ~= localPlayer then
 				local line = describe(player)
-				line.text = `{player.DisplayName}  {line.text}`
+				line.text = `{shortName(player.DisplayName)}  {line.text}`
 				table.insert(mates, line)
 			end
 		end

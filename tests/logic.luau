@@ -1,4 +1,5 @@
 -- Rules that do not need Roblox.   Run: lune run tests/logic
+local shortName = require("../src/client/UI/shortName")
 local Check = require("./check")
 local ShiftConfig = require("../src/shared/Config/ShiftConfig")
 local Clock = require("../src/shared/Logic/Clock")
@@ -1045,6 +1046,15 @@ case("goals: being caught is allowed once for a crew, never alone", function()
 	equal(goals:list()[3].state, "Open")
 	goals:add("Downed", 1)
 	equal(goals:list()[3].state, "Failed")
+end)
+
+case("names: long ones are shortened by letters, never cutting one in half", function()
+	equal(shortName("Casey"), "Casey")
+	equal(shortName("FourteenLetter"), "FourteenLetter")
+	equal(shortName("ShadowHunterMaximus1"), "ShadowHunterM…")
+	local korean = string.rep("가", 20)
+	equal(utf8.len(shortName(korean)), 14)
+	equal(shortName(string.rep("가", 14)), string.rep("가", 14))
 end)
 
 case("titles: one each, for what they did most of", function()

@@ -822,6 +822,15 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 		local height = heightOf(panel)
 		assert(height + (spare or 16) <= HEIGHT, `{name} is {height} high, of {HEIGHT}`)
 		assert(panel.Size.X.Offset + 16 <= WIDTH, `{name} is too wide`)
+		for _, grid in panel:GetDescendants() do
+			if grid:IsA("UIGridLayout") and grid.CellSize.Y.Scale == 1 then
+				local count = #grid.Parent:GetChildren() - 1
+				local space = panel.Size.X.Offset - 32
+				local cell = grid.CellSize.X.Scale * space + grid.CellSize.X.Offset
+				local used = count * cell + (count - 1) * grid.CellPadding.X.Offset
+				assert(used <= space + 0.01, `{name}: {count} buttons need {used} of {space}, so one wraps`)
+			end
+		end
 		for _, button in panel:GetDescendants() do
 			if button:IsA("TextButton") and button.Parent:IsA("Frame") then
 				local offset = if button.Size.Y.Offset > 0

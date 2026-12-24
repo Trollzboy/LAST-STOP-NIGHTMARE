@@ -11,6 +11,7 @@ local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
+local shortName = require(UI.shortName)
 
 local ResultsController = {}
 
@@ -119,7 +120,7 @@ function ResultsController.start()
 		end
 		for _, worker in summary.crew do
 			local hours = string.format("%.1f hours", worker.hours)
-			line(right, `{worker.name}  {hours}  {worker.pay} coins`).FontFace = Theme.FontBold
+			line(right, `{shortName(worker.name)}  {hours}  {worker.pay} coins`).FontFace = Theme.FontBold
 			if worker.title then
 				line(right, worker.title, Theme.Good).TextSize = 15
 			end
