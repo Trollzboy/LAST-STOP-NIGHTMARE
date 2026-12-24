@@ -5,6 +5,8 @@
 	and colours what is near them.
 ]]
 local PHOSPHOR = Color3.fromRGB(120, 176, 140)
+local CREAM = Color3.fromRGB(255, 232, 190)
+local WARM = Color3.fromRGB(236, 150, 120)
 
 local tubes = {}
 for _, x in { -1.08, 0.8 } do
@@ -26,5 +28,23 @@ return table.freeze({
 	Monitors = tubes,
 	Register = {
 		{ At = Vector3.new(0.03, 0.42, 0.12), Size = Vector3.new(0.02, 0.56, 0.98), Color = PHOSPHOR },
+	},
+	CanopyBadge = {
+		{ At = Vector3.new(0, 0, 0.22), Size = Vector3.new(8.7, 1.4, 0.02), Color = CREAM },
+		{
+			At = Vector3.new(0, -0.2, 2.4),
+			Size = Vector3.new(0.2, 0.2, 0.2),
+			Color = CREAM,
+			Light = { Range = 11, Brightness = 0.7 },
+		},
+	},
+	SodaMachine = {
+		{ At = Vector3.new(-0.35, 0.75, 1.47), Size = Vector3.new(2.5, 5.4, 0.02), Color = WARM },
+		{
+			At = Vector3.new(-0.2, 0.6, 2.6),
+			Size = Vector3.new(0.2, 0.2, 0.2),
+			Color = WARM,
+			Light = { Range = 9, Brightness = 0.6 },
+		},
 	},
 })

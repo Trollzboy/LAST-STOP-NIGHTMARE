@@ -10,7 +10,9 @@ local Check = require("./check")
 local Engine = require("./engine")
 local Play = require("./play")
 local PropFit = require("./load")("src/shared/Logic/PropFit")
+local EntityConfig = require("./load")("src/shared/Config/EntityConfig")
 local Manifest = require("./load")("src/shared/Config/PropManifest")
+local PageConfig = require("./load")("src/shared/Config/PageConfig")
 local Products = require("./load")("src/shared/Config/Products")
 local case, equal, near = Check.case, Check.equal, Check.near
 
@@ -71,29 +73,34 @@ end)
 
 ---------------------------------------------------------------- a stand-in for the import
 
--- What Studio's Importer leaves in Workspace: every mesh with its own axes, maybe turned and scaled.
-local function import(engine, options: { [string]: any }?)
+-- What Studio's Importer leaves in Workspace for each file: every mesh with its own axes, maybe turned and scaled.
+local FILES = { "LastStopProps", "LastStopDetails" }
+local function import(engine, options: { [string]: any }?): { any }
 	local o = options or {}
 	local scale = o.scale or 1
-	local place = o.place or CFrame.new(30, 0, 40)
 	local own = CFrame.Angles(math.rad(o.lying or 0), 0, 0)
-	local model = engine.create("Model")
-	model.Name = "LastStopProps"
-	for name, prop in Manifest do
-		if o.only and not table.find(o.only, name) then
-			continue
+	local models = {}
+	for i, file in o.files or FILES do
+		local place = (o.place or CFrame.new(30, 0, 40)) * CFrame.new(0, 0, i * 300)
+		local model = engine.create("Model")
+		model.Name = file
+		for name, prop in Manifest do
+			if prop.File ~= file or o.only and not table.find(o.only, name) then
+				continue
+			end
+			local mesh = engine.create("MeshPart")
+			mesh.Name = `LSN_{name}{o.ending or ""}`
+			mesh.Size = PropFit.bounds(prop.Size, own:Inverse()) * scale * (if o.wrong == name then 2 else 1)
+			mesh.CFrame = place * CFrame.new(prop.At * scale) * own
+			mesh.Anchored = false
+			mesh.CanCollide = true
+			engine.create("SurfaceAppearance").Parent = mesh
+			mesh.Parent = model
 		end
-		local mesh = engine.create("MeshPart")
-		mesh.Name = `LSN_{name}{o.ending or ""}`
-		mesh.Size = PropFit.bounds(prop.Size, own:Inverse()) * scale * (if o.wrong == name then 2 else 1)
-		mesh.CFrame = place * CFrame.new(prop.At * scale) * own
-		mesh.Anchored = false
-		mesh.CanCollide = true
-		engine.create("SurfaceAppearance").Parent = mesh
-		mesh.Parent = model
+		model.Parent = o.into or engine.workspace
+		table.insert(models, model)
 	end
-	model.Parent = engine.workspace
-	return model
+	return models
 end
 
 -- The props drawn over a block, not counting what stands on a shelf.
@@ -145,6 +152,9 @@ local ROOM = {
 }
 -- These are not the size of their block on purpose, and have a case of their own.
 local FREE = { DoorCasing = true, CounterClutter = true, PineA = true, PineB = true }
+for name, prop in Manifest do -- so has the second file, further down
+	FREE[name] = FREE[name] or prop.File == "LastStopDetails"
+end
 
 case("import: every prop covers its own block, neither short nor sticking out", function()
 	local engine = boot({ lying = -90 })
@@ -190,7 +200,7 @@ case("import: doorways, trees and the counter's small things", function()
 	local seen, cased = {}, 0
 	for _, part in tagged(engine, "Prop") do
 		local name = part:GetAttribute("Prop")
-		if not FREE[name] then
+		if not FREE[name] or Manifest[name].File == "LastStopDetails" then
 			continue
 		end
 		seen[name] = (seen[name] or 0) + 1
@@ -261,19 +271,23 @@ case("import: blocks are hidden from players only, and stay solid", function()
 		end
 	end
 	assert(kept > 25, kept)
-	equal(engine.workspace:FindFirstChild("LastStopProps"), nil, "the import itself is gone")
+	for _, file in FILES do
+		equal(engine.workspace:FindFirstChild(file), nil, "the import itself is gone")
+	end
 	equal(engine.game:GetService("ReplicatedStorage").Props:GetAttribute("Count"), total)
 end)
 
-case("import: also found when Rojo brings it in from assets/Props.rbxm", function()
+case("import: also found when Rojo brings them in from assets", function()
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
-		local model = import(engine, { lying = -90 })
-		model.Name = "ImportedProps" -- as in default.project.json
-		model.Parent = engine.game:GetService("ReplicatedStorage")
+		for i, model in import(engine, { lying = -90 }) do
+			model.Name = if i == 1 then "ImportedProps" else "ImportedDetails" -- as in default.project.json
+			model.Parent = engine.game:GetService("ReplicatedStorage")
+		end
 	end)
 	local storage = engine.game:GetService("ReplicatedStorage")
 	equal(storage.Props:GetAttribute("Count"), total)
 	equal(storage:FindFirstChild("ImportedProps"), nil)
+	equal(storage:FindFirstChild("ImportedDetails"), nil)
 	equal(tagged(engine, "Generator")[1].LocalTransparencyModifier, 1)
 end)
 
@@ -313,9 +327,10 @@ end)
 
 case("import: pieces dragged apart still come out upright and the right size", function()
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
-		local model = import(engine, { scale = 3 })
-		for i, mesh in model:GetChildren() do
-			mesh.CFrame += v(i % 5 * 9, 0, i % 3 * 14)
+		for _, model in import(engine, { scale = 3 }) do
+			for i, mesh in model:GetChildren() do
+				mesh.CFrame += v(i % 5 * 9, 0, i % 3 * 14)
+			end
 		end
 	end)
 	for _, part in tagged(engine, "Generator") do
@@ -328,11 +343,320 @@ case("import: twice uses one, and leaves someone's own crate alone", function()
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
 		import(engine)
 		import(engine, { place = CFrame.new(0, 0, 200) })
-		import(engine, { only = { "Crate" } }).Name = "MyDecoration"
+		import(engine, { files = { "LastStopProps" }, only = { "Crate" } })[1].Name = "MyDecoration"
 	end)
-	equal(engine.workspace:FindFirstChild("LastStopProps"), nil)
+	for _, file in FILES do
+		equal(engine.workspace:FindFirstChild(file), nil)
+	end
 	assert(engine.workspace:FindFirstChild("MyDecoration"), "one mesh on its own is not an import")
 	equal(engine.game:GetService("ReplicatedStorage").Props:GetAttribute("Count"), total)
+end)
+
+case("import: either file works without the other", function()
+	for i, file in FILES do
+		local engine = boot({ files = { file }, scale = 1 / i })
+		local shown = 0
+		for _, part in tagged(engine, "Prop") do
+			local isThere = Manifest[part:GetAttribute("Prop")].File == file
+			equal(#meshesIn(part) > 0, isThere, part.Name)
+			if part.Transparency < 1 and not part:GetAttribute("PropKeep") then
+				equal(part.LocalTransparencyModifier, if isThere then 1 else 0, part.Name)
+			end
+			shown += if isThere then 1 else 0
+		end
+		assert(shown > 50, shown)
+	end
+end)
+
+case("import: both files in one model, and one of them a second time in another", function()
+	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
+		local group = engine.create("Model")
+		group.Name = "Props"
+		group.Parent = engine.workspace
+		import(engine, { into = group, scale = 2 })
+		import(engine, { files = { "LastStopDetails" }, place = CFrame.new(0, 50, 0) })
+	end)
+	equal(engine.workspace:FindFirstChild("Props"), nil)
+	equal(engine.workspace:FindFirstChild("LastStopDetails"), nil)
+	equal(engine.game:GetService("ReplicatedStorage").Props:GetAttribute("Count"), total)
+end)
+
+---------------------------------------------------------------- the second file
+
+local function detailsOf(engine): any
+	return engine.workspace.Map.Details
+end
+
+-- How far a mesh reaches along a part's own axes, measured from its middle.
+local function reachIn(part, mesh): (any, any)
+	local at = part.CFrame:ToObjectSpace(mesh.CFrame)
+	local half = PropFit.bounds(mesh.Size, at.Rotation) / 2
+	return at.Position - half, at.Position + half
+end
+
+-- How deep two boxes, each { low, high }, are inside each other. Below zero they are apart.
+local function overlap(a, b): number
+	local deep = a[2]:Min(b[2]) - a[1]:Max(b[1])
+	return math.min(deep.X, deep.Y, deep.Z)
+end
+
+-- What may stick out of its solid block, in studs
+local OUT = {
+	Default = 0.2,
+	MopBucket = 3.8, -- the handle
+	OfficeChair = 0.25,
+	PalletPile = 0.25,
+	Tyres = 0.7, -- one leans against the others
+	WaterCooler = 0.3, -- its cups and taps
+	NewsBox = 0.25, -- where the coins go
+}
+
+case("details: you bump into what you see, and only that", function()
+	local engine = boot({ lying = -90 })
+	local solid, unseen = 0, 0
+	for _, part in detailsOf(engine):GetChildren() do
+		if not part.CanCollide then
+			unseen += 1
+			assert(part.Transparency == 1 and not part.CanQuery and not part.CanTouch, part.Name)
+			equal(#meshesIn(part), part:GetAttribute("PropCount") or 1, part.Name)
+			for _, mesh in meshesIn(part) do
+				equal(mesh.CastShadow, part:GetAttribute("PropShadow") ~= false, `{part.Name}: shadow`)
+			end
+			continue
+		end
+		solid += 1
+		local holder = if part:GetAttribute("Prop")
+			then part
+			else detailsOf(engine):FindFirstChild(part.Name .. "Prop")
+		equal(part.LocalTransparencyModifier, 1, `{part.Name} is hidden behind its prop`)
+		local name = holder:GetAttribute("Prop")
+		local low, high = reachIn(part, meshesIn(holder)[1])
+		local half, allowed = part.Size / 2, OUT[name] or OUT.Default
+		for _, axis in { "X", "Y", "Z" } do
+			local a, b = -half[axis] - low[axis], high[axis] - half[axis]
+			assert(a < allowed and b < allowed, `{part.Name} sticks out: {axis} {a} {b}`)
+			assert(a > -0.2 and b > -0.2, `{part.Name} is smaller than its block: {axis} {a} {b}`)
+		end
+	end
+	assert(solid >= 19 and unseen > 80, `{solid} solid, {unseen} unseen`)
+end)
+
+-- These run along whole walls and ceilings, behind everything else.
+local SURFACES = {}
+for name in
+	(
+		"WallBase Skirting CeilingPanel CeilingWorn CanopyDeck CanopyEdge RoofEdge RoofEdgeLow Gutter FloorMat "
+		.. "StoreSign CameraArm Shed RoadSign"
+	):gmatch("%w+")
+do
+	SURFACES[name] = true
+end
+
+case("details: nothing floats in the air", function()
+	local engine = boot()
+	local solids = {}
+	for _, part in engine.workspace.Map:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 and part.ClassName ~= "MeshPart" then
+			table.insert(solids, { edges({ part }) })
+		end
+	end
+	for _, part in detailsOf(engine):GetChildren() do
+		local prop = part:GetAttribute("Prop")
+		if not prop or prop == "SecurityCamera" or prop == "CanopyBadge" then -- on their arms, and on the edge
+			continue
+		end
+		for i, mesh in meshesIn(part) do
+			local low, high = edges({ mesh })
+			local closest = -math.huge
+			for _, box in solids do
+				closest = math.max(closest, overlap({ low, high }, box))
+			end
+			assert(closest > -0.07, `{part.Name} {i} is {-closest} studs from anything`)
+		end
+	end
+	for i = 1, 3 do
+		local body, armPart = detailsOf(engine)[`Camera{i}Body`], detailsOf(engine)[`Camera{i}Arm`]
+		local a, b = { edges(meshesIn(body)) }, { edges(meshesIn(armPart)) }
+		assert(overlap(a, b) > 0, `camera {i} is loose`)
+	end
+end)
+
+case("details: nothing hangs in front of a page, a door or something else", function()
+	local engine = boot({ lying = -90 })
+	local items, wrong = {}, {}
+	for _, part in tagged(engine, "Prop") do
+		local name = part:GetAttribute("Prop")
+		if not SURFACES[name] then
+			for _, mesh in meshesIn(part) do
+				local isDetail = part.Parent == detailsOf(engine)
+				table.insert(items, { name = part.Name, box = { edges({ mesh }) }, isDetail = isDetail })
+			end
+		end
+	end
+	for _, spot in tagged(engine, "PageSpot") do
+		table.insert(items, { name = spot.Name, box = { edges({ spot }) } })
+	end
+	for _, door in tagged(engine, "AutoDoor") do -- open
+		local moved = door.CFrame * CFrame.new(door:GetAttribute("SlideOffset"), 0, 0)
+		local half = door.Size / 2
+		table.insert(items, { name = "OpenDoor", box = { moved.Position - half, moved.Position + half } })
+	end
+	for i, a in items do
+		for j, b in items do
+			if a.isDetail and (j > i or not b.isDetail) and overlap(a.box, b.box) > 0.03 then
+				table.insert(wrong, `{a.name} and {b.name}`)
+			end
+		end
+	end
+	equal(table.concat(wrong, "\n"), "")
+	assert(#items > 150, #items)
+end)
+
+case("details: roof, canopy, ceilings and walls are covered from end to end", function()
+	local engine = boot()
+	local function span(prefix: string, axis: string): (number, number, number)
+		local pieces = {}
+		for _, part in detailsOf(engine):GetChildren() do
+			if part.Name:find("^" .. prefix) then
+				for _, mesh in meshesIn(part) do
+					local low, high = edges({ mesh })
+					table.insert(pieces, { low[axis], high[axis] })
+				end
+			end
+		end
+		table.sort(pieces, function(a, b)
+			return a[1] < b[1]
+		end)
+		local widest, reach = 0, pieces[1][2]
+		for _, piece in pieces do
+			widest = math.max(widest, piece[1] - reach)
+			reach = math.max(reach, piece[2])
+		end
+		return pieces[1][1], reach, widest
+	end
+	for _, row in
+		{
+			{ "RoofEdge", "X", -37, 37 },
+			{ "CanopyEdgeRoad", "X", -10.32, 34.32 },
+			{ "CanopyEdgeStore", "X", -10.32, 34.32 },
+			{ "CanopyEdgeEast", "Z", 35, 61 },
+			{ "CanopyDeck1", "X", -10, 34 },
+			{ "CanopyDeck", "Z", 35, 61 },
+			{ "GutterRear", "X", -37, 37 },
+			{ "GutterEast", "Z", -27, 23 },
+			{ "Ceiling%d", "Z", -25.5, 19.5 },
+			{ "LobbyCeiling", "X", -17.5, 17.5 },
+			{ "LobbyCeiling", "Z", -431.5, -408.5 },
+			{ "LobbyWallNorth", "X", -17.5, 17.5 },
+			{ "ShopWallSouth2", "X", 4, 35.5 },
+			{ "SecurityWallWest", "Z", -25.5, -8.5 },
+		}
+	do
+		local low, high, gap = span(row[1], row[2])
+		near(low, row[3], 0.03, row[1])
+		near(high, row[4], 0.03, row[1])
+		assert(gap < 0.02, `{row[1]} has a gap of {gap}`)
+	end
+	for row = 1, 5 do
+		local low, high, gap = span(`Ceiling{row}`, "X")
+		near(low, -35.5, 0.03)
+		near(high, 35.5, 0.03)
+		assert(gap < 0.02, `ceiling row {row} has a gap of {gap}`)
+	end
+end)
+
+case("details: signs keep their lit letters in front of the new boards", function()
+	local engine = boot()
+	local letters = 0
+	for _, gui in engine.workspace.Map:GetDescendants() do
+		if gui.ClassName ~= "SurfaceGui" then
+			continue
+		end
+		local block = gui.Parent
+		local normal = ({ Back = v(0, 0, 1), Left = v(-1, 0, 0), Right = v(1, 0, 0) })[gui.Face.Name]
+		local face = block.Position + block.CFrame:VectorToWorldSpace(normal * block.Size / 2)
+		for _, part in tagged(engine, "Prop") do
+			if (part.Position - block.Position).Magnitude > 13 or part:GetAttribute("Prop") == "RoofEdge" then
+				continue
+			end
+			if part ~= block and part.Name ~= "SignPost" then
+				continue
+			end
+			letters += 1
+			-- The board behind the letters, known from the model: its frame may stand out further.
+			local board = ({ RoadSign = 0.54, StoreSign = 0.24, SignBoard = 0.08 })[part:GetAttribute("Prop")]
+			local distance = (face - part.Position):Dot(block.CFrame:VectorToWorldSpace(normal))
+			assert(distance > board + 0.01 and distance < board + 0.1, `{block.Name}: {distance - board}`)
+			equal(block.LocalTransparencyModifier, 1)
+		end
+	end
+	equal(letters, 5)
+end)
+
+case("pages: each kind has its own paper, flat on its spot", function()
+	for _, page in PageConfig do
+		assert(Manifest[`Page{page.Look}`], `{page.Id} looks like {page.Look}`)
+	end
+	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
+		import(engine)
+		engine.workspace:SetAttribute("TestNight", 1)
+	end)
+	local seen = {}
+	for _, part in engine.workspace:GetChildren() do
+		if part.Name == "Page" then
+			table.insert(seen, part:GetAttribute("Prop"))
+			local mesh = meshesIn(part)[1]
+			assert(mesh and part.LocalTransparencyModifier == 1, "the plain sheet is still showing")
+			local low, high = reachIn(part, mesh)
+			assert(low.Y > -0.05 and high.Y < 0.15, "it sticks out")
+			assert(high.X - low.X > 0.7 and high.Z - low.Z > 1.2)
+		end
+	end
+	table.sort(seen)
+	equal(table.concat(seen, " "), "PageNews PageNote", "the job advert and the page from the handbook")
+end)
+
+case("the Attendant: a cap and a name tag that fit and move with him", function()
+	local SCALE = EntityConfig.Attendant.Scale
+	local engine, players = Play.boot({ "Ann" }, nil, 3, import)
+	Play.place(players[1], -30, -18)
+	Play.command(engine, players[1], "Event:Attendant")
+	Play.waitUntil(engine, 40, "the Attendant", function()
+		return tagged(engine, "Attendant")[1] ~= nil
+	end)
+	engine:run(0.2)
+	local body = tagged(engine, "Attendant")[1]
+	for name, limb in { AttendantCap = "Head", AttendantTag = "UpperTorso" } do
+		local part = body[name]
+		equal(part.WeldConstraint.Part0, body[limb])
+		assert(part.Transparency == 1 and part.Massless and not (part.CanCollide or part.CanQuery), name)
+		local mesh = meshesIn(part)[1]
+		assert(mesh, `{name} is not drawn`)
+
+		-- Where it sits on him, as a share of the limb: the whole body is made larger afterwards.
+		local half = body[limb].Size / 2
+		local at = body[limb].CFrame:PointToObjectSpace(part.Position)
+		local low, high = reachIn(part, mesh)
+		low, high = (at + low / SCALE) / half, (at + high / SCALE) / half
+		if name == "AttendantCap" then
+			assert(low.Y > 0.1 and low.Y < 0.5, `the cap starts at {low.Y} of his head`)
+			assert(high.Y > 1.1, "his head comes through the cap")
+			assert(
+				math.abs(low.X + 1.43) < 0.05 and math.abs(high.X - 1.43) < 0.05,
+				"it does not fit his head"
+			)
+			assert(low.Z < -1.4, "the peak is not in front")
+		else
+			assert(low.X > -0.95 and high.X < 0, "it is not on his left")
+			assert(low.Y > 0 and high.Y < 0.9)
+			assert(low.Z < -1 and low.Z > -1.2 and high.Z < -0.95, "it is not on his chest")
+		end
+
+		part.CFrame *= CFrame.new(3, 0, 2) * CFrame.Angles(0, 1, 0) -- as its weld to him would
+		engine:run(0.1)
+		local middle = Manifest[name].Middle * part:GetAttribute("PropScale")
+		assert((part.CFrame * middle - mesh.Position).Magnitude < 0.05, `{name} stays behind`)
+	end
 end)
 
 ---------------------------------------------------------------- things that move or change
@@ -468,8 +792,12 @@ case("screens glow, just in front of the glass, until the power goes", function(
 			assert(not (light.CanCollide or light.CanQuery or light.CanTouch))
 		end
 	end
-	equal(#glows, 13, "four on each stack of monitors, and the register")
-	equal(lamps, 3)
+	equal(
+		#glows,
+		19,
+		"four on each stack of monitors, the register, two soda machines, four sides of the canopy"
+	)
+	equal(lamps, 9)
 	local bright = glows[1].Color
 	engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("Power", false)
 	engine:run(0.2)

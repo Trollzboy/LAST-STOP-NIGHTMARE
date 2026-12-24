@@ -4,7 +4,8 @@
     "$className": "DataModel",
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
-      "ImportedProps": { "$path": { "optional": "assets/Props.rbxm" } }
+      "ImportedProps": { "$path": { "optional": "assets/Props.rbxm" } },
+      "ImportedDetails": { "$path": { "optional": "assets/Details.rbxm" } }
     },
     "ServerScriptService": {
       "Server": { "$path": "src/server" }

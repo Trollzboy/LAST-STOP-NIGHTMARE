@@ -28,7 +28,7 @@ class Piece:
     beside   transforms of its own copies that touch it in the finished prop, so the shadows are right
     reach    how far details may stand out, in studs
     density  how much of the texture it deserves; 1 is normal
-    cut      False keeps faces that nothing can see (needed for single sheets)
+    cut      False keeps faces that nothing can see, and treats undersides like the rest (for single sheets)
     card     True if the mesh is only a see-through card for the detail (leaves, wire); ships with both sides
     bend     function((x, y, z)) -> (x, y, z), applied after baking: bakes flat, ships curved
     """
@@ -83,14 +83,14 @@ def unwrap(pieces, objects, size, gap):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode="OBJECT")
-    # Less texture where nobody looks: undersides.
+    # Less texture where nobody looks: undersides. (A ceiling is all underside, and is looked at.)
     for piece, ob in zip(pieces, objects):
         bm = bmesh.new()
         bm.from_mesh(ob.data)
         uv = bm.loops.layers.uv.active
         lowest = min(v.co.z for v in bm.verts)
         for island in islands(bm, uv):
-            under = all(f.normal.z < -0.95 and f.calc_center_median().z < lowest + 0.05 for f in island)
+            under = piece.cut and all(f.normal.z < -0.95 and f.calc_center_median().z < lowest + 0.05 for f in island)
             k = piece.density * (0.15 if under else 1.0)
             for f in island:
                 for loop in f.loops:

@@ -4,6 +4,7 @@
 	Id     saved with the player's progress, so never change or reuse one
 	Night  the night it can be found on
 	Area   which kind of spot it is left at: the Area of a map part tagged PageSpot
+	Look   the detailed prop: PageNews, PageNote, PageForm, PageCard, PageBlank or PagePhoto
 	Lines  short enough to read while scared
 ]]
 return table.freeze({
@@ -11,6 +12,7 @@ return table.freeze({
 		Id = "JobAd",
 		Night = 1,
 		Area = "Back",
+		Look = "News",
 		Title = "A job ad",
 		Lines = {
 			"NIGHT CLERK WANTED. Last Stop, Highway 9. Midnight to six. Good pay, quiet work.",
@@ -22,6 +24,7 @@ return table.freeze({
 		Id = "InsideCover",
 		Night = 1,
 		Area = "Store",
+		Look = "Note",
 		Title = "Torn from the Handbook",
 		Lines = {
 			"I wrote these rules down so that you do not have to learn them the way I did.",
@@ -34,6 +37,7 @@ return table.freeze({
 		Id = "ShiftNotes",
 		Night = 2,
 		Area = "Back",
+		Look = "Form",
 		Title = "Shift notes",
 		Lines = {
 			"1:15  Shelf fell over. Nobody near it.",
@@ -46,6 +50,7 @@ return table.freeze({
 		Id = "DeliverySlip",
 		Night = 2,
 		Area = "Store",
+		Look = "Form",
 		Title = "A delivery slip",
 		Lines = {
 			"NOT DELIVERED: 14 crates for Last Stop, Highway 9.",
@@ -57,6 +62,7 @@ return table.freeze({
 		Id = "TapeLog",
 		Night = 3,
 		Area = "Back",
+		Look = "Form",
 		Title = "The tape log",
 		Lines = {
 			"Crew 12: four nights. Crew 13: six nights. Crew 14: one night. Crew 15: four nights.",
@@ -68,6 +74,7 @@ return table.freeze({
 		Id = "CameraNote",
 		Night = 3,
 		Area = "Back",
+		Look = "Note",
 		Title = "A note from a monitor",
 		Lines = {
 			"If you see yourself on camera four, do not wave.",
@@ -78,6 +85,7 @@ return table.freeze({
 		Id = "Letter",
 		Night = 3,
 		Area = "Outside",
+		Look = "Note",
 		Title = "A letter, never sent",
 		Lines = {
 			"I have watched every crew that came here.",
@@ -89,6 +97,7 @@ return table.freeze({
 		Id = "RoadNotice",
 		Night = 4,
 		Area = "Outside",
+		Look = "News",
 		Title = "A road notice",
 		Lines = {
 			"HIGHWAY 9 IS CLOSED FROM 1 NOVEMBER 1989. Use the new road, 11 miles north.",
@@ -100,6 +109,7 @@ return table.freeze({
 		Id = "TimeCard",
 		Night = 4,
 		Area = "Back",
+		Look = "Card",
 		Title = "An old time card",
 		Lines = {
 			"WALTER HALE, night clerk.",
@@ -111,6 +121,7 @@ return table.freeze({
 		Id = "Postcard",
 		Night = 4,
 		Area = "Store",
+		Look = "Photo",
 		Title = "A postcard",
 		Lines = {
 			"Dear Walt, we got home, and I still do not know how. We were lost for good, and then there was your light.",
@@ -122,6 +133,7 @@ return table.freeze({
 		Id = "Incident",
 		Night = 5,
 		Area = "Back",
+		Look = "Form",
 		Title = "An incident report",
 		Lines = {
 			"It caught me behind the pumps. I remember being carried. A cold sleeve. Someone humming.",
@@ -133,6 +145,7 @@ return table.freeze({
 		Id = "RedPen",
 		Night = 5,
 		Area = "Outside",
+		Look = "Note",
 		Title = "A page in red pen",
 		Lines = {
 			"An empty counter is worse than a frightened clerk.",
@@ -144,6 +157,7 @@ return table.freeze({
 		Id = "Photograph",
 		Night = 5,
 		Area = "Store",
+		Look = "Photo",
 		Title = "A photograph",
 		Lines = {
 			"Five people behind the counter. On the back: Crew 9. All four of us made it!",
@@ -155,6 +169,7 @@ return table.freeze({
 		Id = "LastPage",
 		Night = 6,
 		Area = "Store",
+		Look = "Note",
 		Title = "The last page of the Handbook",
 		Lines = {
 			"5. A sale is permission. Whatever you serve may drive on, and the town is at the end of the road.",
@@ -166,6 +181,7 @@ return table.freeze({
 		Id = "Newspaper",
 		Night = 6,
 		Area = "Back",
+		Look = "News",
 		Title = "The Hollow Creek Courier",
 		Lines = {
 			"4 November 1989. FAMILY OF FOUR 'NOT THEMSELVES'",
@@ -177,6 +193,7 @@ return table.freeze({
 		Id = "Confession",
 		Night = 6,
 		Area = "Outside",
+		Look = "Note",
 		Title = "A confession",
 		Lines = {
 			"There were four of them, and it was late, and I was tired.",
@@ -189,6 +206,7 @@ return table.freeze({
 		Id = "Roster",
 		Night = 7,
 		Area = "Store",
+		Look = "Form",
 		Title = "Tonight's roster",
 		Lines = {
 			"Register: you. Cameras: you. The door: W. Hale, as always.",
@@ -199,6 +217,7 @@ return table.freeze({
 		Id = "BlankCard",
 		Night = 7,
 		Area = "Back",
+		Look = "Blank",
 		Title = "A blank time card",
 		Lines = {
 			"OUT needs another clerk's hand. It always did.",

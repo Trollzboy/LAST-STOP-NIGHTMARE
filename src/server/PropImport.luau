@@ -1,8 +1,9 @@
 --[[
 	Gets the detailed props ready for clients to copy. See docs/PROPS.md.
-	They come from Studio's Importer, as one model anywhere in Workspace, or as assets/Props.rbxm through Rojo.
+	They come in two files from Studio's Importer, each as one model anywhere in Workspace, or through Rojo as
+	assets/Props.rbxm and assets/Details.rbxm. Either file works without the other.
 	Meshes are recognised by name. This straightens them out, puts them in ReplicatedStorage.Props under
-	their plain names, and takes the model out of the world. Without them, the simple blocks stay visible.
+	their plain names, and takes the models out of the world. Without them, the simple blocks stay visible.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,10 +18,12 @@ local SIZE_CLOSE = 0.1
 
 local PropImport = {}
 
-type Import = { model: Instance, parts: { [string]: MeshPart }, count: number }
+type Import = { file: string, model: Instance, parts: { [string]: MeshPart }, count: number }
 
-local function newest(): Import?
-	local imports: { [Instance]: Import } = {}
+-- The fullest import of each file. Any others are taken out of the world.
+local function find(): { [string]: Import }
+	local imports: { Import } = {}
+	local known: { [Instance]: { [string]: Import } } = {}
 	for _, root in { workspace, ReplicatedStorage } do
 		for _, instance in root:GetDescendants() do
 			local name = if instance:IsA("MeshPart") then instance.Name:match(PREFIX) else nil
@@ -31,23 +34,32 @@ local function newest(): Import?
 			while model.Parent ~= root do
 				model = model.Parent :: Instance
 			end
-			local import = imports[model] or { model = model, parts = {}, count = 0 }
-			imports[model] = import
+			local file = PropManifest[name].File
+			known[model] = known[model] or {}
+			local import = known[model][file]
+			if not import then
+				import = { file = file, model = model, parts = {}, count = 0 }
+				known[model][file] = import
+				table.insert(imports, import)
+			end
 			if not import.parts[name] then
 				import.parts[name] = instance
 				import.count += 1
 			end
 		end
 	end
-	local best: Import?
+	local best: { [string]: Import } = {}
 	for _, import in imports do
-		if import.count >= FEWEST and import.count > (if best then best.count else 0) then
-			best = import
+		if
+			import.count >= FEWEST
+			and import.count > (if best[import.file] then best[import.file].count else 0)
+		then
+			best[import.file] = import
 		end
 	end
 	for _, import in imports do
-		if import.count >= FEWEST and import ~= best then
-			warn(`[Props] The props were imported more than once. Ignoring "{import.model.Name}".`)
+		if import.count >= FEWEST and import ~= best[import.file] then
+			warn(`[Props] {import.file} was imported more than once. Ignoring "{import.model.Name}".`)
 			import.model.Parent = nil
 		end
 	end
@@ -69,52 +81,63 @@ local function fitOf(import: Import): PropFit.Fit
 	return { scale = ratios[#ratios // 2 + 1], turn = CFrame.identity, miss = 0 }
 end
 
+local function collect(import: Import, folder: Folder): number
+	local fit = fitOf(import)
+	local ready = 0
+	for name, part in import.parts do
+		local prop = PropManifest[name]
+		local size = part.Size / fit.scale
+		local turn = fit.turn:Inverse() * part.CFrame.Rotation
+		local off = (PropFit.bounds(size, turn) - prop.Size).Magnitude / prop.Size.Magnitude
+		if off > SIZE_CLOSE then
+			warn(`[Props] {name} is not the shape the game expects. Import the newest {import.file} again.`)
+			continue
+		end
+		part.Name = name
+		part.Size = size
+		part:SetAttribute("Turn", turn)
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		if prop.Cutout then
+			-- The Importer fills see-through areas with the part's colour. These need holes.
+			part.CastShadow = false
+			local surface = part:FindFirstChildWhichIsA("SurfaceAppearance")
+			if surface then
+				surface.AlphaMode = Enum.AlphaMode.Transparency
+			end
+		end
+		part.Parent = folder
+		ready += 1
+	end
+	return ready
+end
+
 function PropImport.start()
 	local folder = Instance.new("Folder")
 	folder.Name = "Props"
-	local import = newest()
-	local total, ready = 0, 0
-	for _ in PropManifest do
-		total += 1
+	local totals: { [string]: number } = {}
+	for _, prop in PropManifest do
+		totals[prop.File] = (totals[prop.File] or 0) + 1
 	end
-	if import then
-		local fit = fitOf(import)
-		for name, part in import.parts do
-			local prop = PropManifest[name]
-			local size = part.Size / fit.scale
-			local turn = fit.turn:Inverse() * part.CFrame.Rotation
-			local off = (PropFit.bounds(size, turn) - prop.Size).Magnitude / prop.Size.Magnitude
-			if off > SIZE_CLOSE then
-				warn(`[Props] {name} is not the shape the game expects. Import the newest file again.`)
-				continue
-			end
-			part.Name = name
-			part.Size = size
-			part:SetAttribute("Turn", turn)
-			part.Anchored = true
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-			if prop.Cutout then
-				-- The Importer fills see-through areas with the part's colour. These need holes.
-				part.CastShadow = false
-				local surface = part:FindFirstChildWhichIsA("SurfaceAppearance")
-				if surface then
-					surface.AlphaMode = Enum.AlphaMode.Transparency
-				end
-			end
-			part.Parent = folder
-			ready += 1
+	local imports = find()
+	local ready = 0
+	for file, total in totals do
+		local import = imports[file]
+		if import then
+			local count = collect(import, folder)
+			ready += count
+			print(`[Props] {file}: {count} of {total} in use`)
+		else
+			print(`[Props] {file} is not in the place, so simple blocks are shown instead. See docs/PROPS.md`)
 		end
+	end
+	for _, import in imports do -- last, because both files may be in the same model
 		import.model:Destroy()
 	end
 	folder:SetAttribute("Count", ready) -- clients wait until they have this many
 	folder.Parent = ReplicatedStorage
-	print(
-		if ready == 0
-			then "[Props] No imported props, so the simple blocks are shown. See docs/PROPS.md"
-			else `[Props] {ready} of {total} props in use`
-	)
 end
 
 return PropImport

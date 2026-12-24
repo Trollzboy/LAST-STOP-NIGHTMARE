@@ -63,6 +63,8 @@ local function lay(page: any, spot: BasePart): BasePart
 	light.Brightness = 0.7
 	light.Range = 5
 	light.Parent = part
+	part:SetAttribute("Prop", "Page" .. page.Look)
+	CollectionService:AddTag(part, MapTags.Prop)
 	part.Parent = workspace
 	lying[part] = page
 	InteractionService.attach(part, {

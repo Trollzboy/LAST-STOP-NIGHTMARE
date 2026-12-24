@@ -10,7 +10,8 @@ Status: **Phase 5 is built, including the campaign, and passes its Auto tests. W
 | 4 Multiplayer | Done | **Waiting for you** ([checklist](PHASE4_TESTING.md)) |
 | 5 Progression: saving, XP, coins, upgrades, achievements | Done | **Waiting for you** |
 | 5 Progression: campaign and endings | Done | **Waiting for you** ([checklist](CAMPAIGN_TESTING.md)) |
-| Art pass: detailed props | Done | Approved. Still to do: save the import as `assets/Props.rbxm`, so that new builds include it ([guide](PROPS.md)) |
+| Art pass 1: 48 detailed props | Done | Approved. Still to do: save the import as `assets/Props.rbxm`, so that new builds include it ([guide](PROPS.md)) |
+| Art pass 2: 51 more, for the building, signs, walls and clutter | Done | **Waiting for you**: import `LastStopDetails.fbx` and look around ([guide](PROPS.md)) |
 
 ## 1. Concept analysis
 
@@ -402,7 +403,21 @@ All four recommendations were approved.
 | Models are written as code and built by Blender | Everything is original, every size matches the map, and any change can be rebuilt and reviewed. |
 | The blocks stay as collision, one box per prop | The cheapest collision there is. Players cannot catch on a hose or a shelf bracket, and nothing already tested changes. |
 | Props exist only on each player's screen | The server, the Attendant's sight and saved progress never touch them. A missing or broken import cannot break the game. |
-| All 48 props share 13 sets of textures, most 1024 pixels | Fewer pictures to load and fewer switches while drawing, which matters most on phones. |
+| The 48 props of the first pass share 13 sets of textures, most 1024 pixels | Fewer pictures to load and fewer switches while drawing, which matters most on phones. |
 | Worn, but believable: a 1990s station that is still open | Fits the brief, and leaves room for the store to get worse over the nights if the story wants that. |
 | Small jokes and clues on labels only (3:33 on the till and the camera pictures, a missing person notice) | They reward looking closely and promise nothing about the story. |
-| Floors, walls, ground, signs, the shed and people are unchanged | Outside this pass. People need rigged characters, which is a job of its own. |
+| Floors, walls, ground, signs, the shed and people are unchanged | Outside this pass. People need rigged characters, which is a job of its own. Signs and the shed followed in the second pass. |
+
+### Second art pass: the building and what fills it
+
+| Choice | Reason |
+|---|---|
+| A second file to import, and the first one untouched | Nobody has to import the first 48 again. Either file works without the other. |
+| 51 props share 7 sets of textures | Same reason as before: fewer pictures to load. |
+| What repeats (ceilings, canopy, roof edge, wall panels) is one short piece in a row | One small mesh instead of a large one for each wall, and the detail stays sharp. |
+| Anything you can bump into is a plain solid block with a mesh over it. What hangs or lies flat is not solid | Players, customers and the Attendant walk around exactly what they see, and still never catch on a poster. All routes are tested again. |
+| Flat pieces cast no shadow | Nobody would miss it, and it keeps phones faster. |
+| The map got about 300 more meshes and 34,000 more triangles (483 and 136,000 in all) | Most of it is a few small meshes used many times, which Roblox draws together. I have not measured it on a phone. If one struggles, ceilings and wall panels are the first to simplify. |
+| Pages look like what they are: cutting, note, form, card, photograph | Players can tell a page from litter at a glance. |
+| The Attendant wears the station's cap and a scratched name tag | Ties the figure to the story without giving it away: only the initials can be read. |
+| Floors, walls, the ground and people are still unchanged | Floors and walls use Roblox's own materials. People still need rigged characters. |

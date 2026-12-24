@@ -5,6 +5,7 @@
 	  PropScale  stretch along the prop's own axes, before turning
 	  PropCount, PropStep   several in a row, this far apart, centred on the part
 	  PropKeep   true if the part itself stays visible (glass, lights, walls)
+	  PropShadow false for flat things whose shadow nobody would miss, which keeps phones fast
 	Parts tagged "PropCover" disappear along with the blocks of the prop named in CoveredBy.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -64,6 +65,9 @@ local function dress(part: BasePart)
 	for i = 1, count do
 		local origin = CFrame.new(step * (i - (count + 1) / 2)) * turn
 		local mesh, middle = Props.clone(name, part:GetAttribute("PropScale"))
+		if part:GetAttribute("PropShadow") == false then
+			mesh.CastShadow = false
+		end
 		add(mesh, origin * middle)
 		for _, spec in PropGlow[name] or {} do
 			local sheet = glow(spec)

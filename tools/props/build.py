@@ -1,15 +1,16 @@
-"""Builds every prop: bakes the textures, checks the meshes and writes the file to import into Studio.
+"""Builds the props: bakes the textures, checks the meshes and writes the files to import into Studio.
 
-    python build.py [folder] [--only Pump,Cars] [--size 512] [--join]
+    python build.py [folder] [--file LastStopDetails] [--only Pump,Cars] [--size 512] [--join]
 
 folder  where the textures and working files go (default: build/props)
+--file  only this file. Whoever has imported the other one need not do so again
 --only  bake just these sets, then stop
 --size  a smaller texture size, for a quick look
 --join  skip baking; use what is already in the folder
---shapes  no textures and no export: only the sizes for the game, and layout.json. Takes seconds
+--shapes  no textures and no export: only the sizes for the game. Takes seconds
 
-Writes assets/props/LastStopProps.fbx (and .glb next to the working files), and
-src/shared/Config/PropManifest.luau, which tells the game how big each prop is and where it lay in the file.
+Writes assets/props/<file>.fbx (and .glb next to the working files), <file>.json with the sizes, and from those
+src/shared/Config/PropManifest.luau, which tells the game how big each prop is and where it lay in its file.
 """
 
 import argparse
@@ -23,14 +24,23 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-SETS = {
-    "forecourt": ("Pump",),
-    "store": ("Shelving", "Cooler", "Counter"),
-    "goods": ("Goods",),
-    "rooms": ("Generator", "Security", "Openings", "Lobby"),
-    "yard": ("Yard", "Fence", "Pine"),
-    "cars": ("Cars",),
+FILES = {
+    "LastStopProps": {
+        "forecourt": ("Pump",),
+        "store": ("Shelving", "Cooler", "Counter"),
+        "goods": ("Goods",),
+        "rooms": ("Generator", "Security", "Openings", "Lobby"),
+        "yard": ("Yard", "Fence", "Pine"),
+        "cars": ("Cars",),
+    },
+    "LastStopDetails": {
+        "signs": ("Signs", "Shell"),
+        "outside": ("Machines", "Shed"),
+        "dressing": ("Walls", "Clutter", "Papers"),
+    },
 }
+SETS = {module: names for sets in FILES.values() for module, names in sets.items()}
+OUT = os.path.join(ROOT, "assets", "props")
 PREFIX = "LSN_"  # so the game can recognise the import, whatever the model is called
 MOST_TRIANGLES = 6000  # Roblox allows 20,000; nothing here needs a third of that
 
@@ -88,9 +98,36 @@ def lay_out(props):
     return at
 
 
+# Where the game writes lit letters just in front of a mesh: which way they face, how far out they are, and
+# the area they fill (across, then up). Nothing may stand in front of them.
+LETTERS = {
+    "StoreSign": ("z", 0.3, (-5, 5), (-2.0, 2.0)),
+    "RoadSign": ("x", 0.56, (-5.8, 5.8), (8.7, 15.3)),
+}
+
+
+def hides_letters(ob):
+    import kit
+
+    facing, out, across, up = LETTERS[ob.name]
+    back = kit.TO_BLENDER.inverted()
+    points = [back @ v.co for v in ob.data.vertices]
+    for polygon in ob.data.polygons:
+        corners = [points[i] for i in polygon.vertices]
+        depth = [abs(p.x) if facing == "x" else p.z for p in corners]
+        sideways = [p.z if facing == "x" else p.x for p in corners]
+        height = [p.y for p in corners]
+        inside = all(max(v) > low + 1e-4 and min(v) < high - 1e-4 for v, (low, high) in ((sideways, across), (height, up)))
+        if inside and max(depth) > out - 0.01:
+            return True
+    return False
+
+
 def check(ob, size, triangles):
     data = ob.data
     problems = []
+    if ob.name in LETTERS and hides_letters(ob):
+        problems.append("stands in front of its letters")
     if triangles > MOST_TRIANGLES:
         problems.append(f"{triangles} triangles")
     if any(len(p.vertices) != 3 for p in data.polygons):
@@ -121,14 +158,14 @@ def tidy(ob):
     bm.free()
 
 
-def join(folder):
+def join(folder, file):
     import bpy
 
     import bake
 
     bake.reset()
     props, home = [], {}
-    for names in SETS.values():
+    for names in FILES[file].values():
         for atlas in names:
             path = os.path.join(folder, atlas + ".blend")
             with bpy.data.libraries.load(path) as (there, here):
@@ -160,60 +197,79 @@ def join(folder):
         ob["prop"] = name
     bpy.context.view_layer.update()
 
-    out = os.path.join(ROOT, "assets", "props")
-    os.makedirs(out, exist_ok=True)
-    fbx = os.path.join(out, "LastStopProps.fbx")
+    os.makedirs(OUT, exist_ok=True)
+    fbx = os.path.join(OUT, file + ".fbx")
     bpy.ops.export_scene.fbx(
         filepath=fbx, object_types={"MESH"}, path_mode="COPY", embed_textures=True, apply_scale_options="FBX_SCALE_UNITS",
         axis_forward="Z", axis_up="Y",  # what Roblox recommends; the game would cope with any
         add_leaf_bones=False, bake_anim=False, use_tspace=False, use_custom_props=False,
     )
-    glb = os.path.join(folder, "LastStopProps.glb")
+    glb = os.path.join(folder, file + ".glb")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_yup=True, export_animations=False, export_extras=False)
-    record(folder, info, at, home)
+    record(file, info, at, home)
     verify(fbx, info, at)
     verify(glb, info, at)
     for path in (fbx, glb):
         print(f"{path}: {os.path.getsize(path) / 1e6:.1f} MB")
 
 
-def shapes(folder):
+def shapes(file):
     """Builds every mesh without textures and writes down the sizes."""
     import bake
 
     bake.reset()
     props, home = [], {}
-    for module, names in SETS.items():
+    for module, names in FILES[file].items():
         for atlas in names:
             for ob in bake.shapes(importlib.import_module(module).ATLASES[atlas]["make"]()):
                 props.append(ob)
                 home[ob.name] = atlas
     info = {ob.name: bake.measure(ob) for ob in props}
-    record(folder, info, lay_out(props), home)
+    for ob in props:
+        if ob.name in LETTERS and hides_letters(ob):
+            sys.exit(f"{ob.name} stands in front of its letters.")
+    record(file, info, lay_out(props), home)
     return props
 
 
-def record(folder, info, at, home):
-    write_manifest(info, at, home)
-    with open(os.path.join(folder, "layout.json"), "w") as f:
-        json.dump({n: dict(size=list(s), middle=list(m), at=list(at[n]), triangles=t) for n, (s, m, t) in info.items()}, f)
+def record(file, info, at, home):
+    """Writes down the sizes of one file, then the manifest for all of them."""
+    os.makedirs(OUT, exist_ok=True)
+    cutouts = {a for m in FILES[file] for a, spec in importlib.import_module(m).ATLASES.items() if spec.get("cutout")}
+    sizes = {n: dict(size=list(s), middle=list(m), at=list(at[n]), triangles=t, cutout=home[n] in cutouts) for n, (s, m, t) in info.items()}
+    tidy_up = {n: {k: [round(c, 7) for c in v] if isinstance(v, list) else v for k, v in sizes[n].items()} for n in sorted(sizes)}
+    with open(os.path.join(OUT, file + ".json"), "w") as f:
+        f.write("{\n" + ",\n".join(f"  {json.dumps(n)}: {json.dumps(v)}" for n, v in tidy_up.items()) + "\n}\n")
+    write_manifest()
 
 
-def write_manifest(info, at, home):
+def write_manifest():
     number = lambda v: f"{v:.4f}".rstrip("0").rstrip(".") if abs(v) > 5e-5 else "0"
     vector = lambda v: f"Vector3.new({', '.join(number(c) for c in v)})"
-    cutouts = {a for m in SETS for a, spec in importlib.import_module(m).ATLASES.items() if spec.get("cutout")}
     lines = [
         "-- Written by tools/props/build.py. Do not edit: build the props again instead.",
         "-- Size: the finished mesh, in studs. Middle: from the anchor part's centre to the mesh's centre.",
-        "-- At: where the mesh lay in the exported file. Cutout: its colour texture has see-through parts.",
+        "-- At: where the mesh lay in its exported file. File: which one, in assets/props.",
+        "-- Cutout: its colour texture has see-through parts.",
         "-- stylua: ignore",
         "return table.freeze({",
     ]
-    for name in sorted(info):
-        size, middle, _ = info[name]
-        extra = ", Cutout = true" if home[name] in cutouts else ""
-        lines.append(f"\t{name} = {{ Size = {vector(size)}, Middle = {vector(middle)}, At = {vector(at[name])}{extra} }},")
+    seen = set()
+    for file in FILES:
+        path = os.path.join(OUT, file + ".json")
+        if not os.path.exists(path):
+            continue
+        with open(path) as f:
+            props = json.load(f)
+        if seen & set(props):
+            sys.exit(f"Two files have a prop with the same name: {sorted(seen & set(props))}")
+        seen |= set(props)
+        for name in sorted(props):
+            p = props[name]
+            extra = ", Cutout = true" if p["cutout"] else ""
+            lines.append(
+                f'\t{name} = {{ File = "{file}", Size = {vector(p["size"])}, Middle = {vector(p["middle"])}, At = {vector(p["at"])}{extra} }},'
+            )
     lines.append("})")
     with open(os.path.join(ROOT, "src", "shared", "Config", "PropManifest.luau"), "w") as f:
         f.write("\n".join(lines) + "\n")
@@ -258,6 +314,7 @@ if __name__ == "__main__":
     sys.path.insert(0, HERE)
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", nargs="?", default=os.path.join(ROOT, "build", "props"))
+    parser.add_argument("--file", choices=FILES)
     parser.add_argument("--only")
     parser.add_argument("--one")
     parser.add_argument("--size", type=int, default=1024)
@@ -266,14 +323,16 @@ if __name__ == "__main__":
     options = parser.parse_args()
     folder = os.path.abspath(options.folder)
     os.makedirs(folder, exist_ok=True)
+    files = [options.file] if options.file else list(FILES)
     if options.one:
         bake_one(folder, options.one, options.size)
-    elif options.shapes:
-        shapes(folder)
-    elif options.join:
-        join(folder)
-    else:
-        every = [a for names in SETS.values() for a in names]
+        sys.exit()
+    if not options.join and not options.shapes:
+        every = [a for file in files for names in FILES[file].values() for a in names]
         bake_all(folder, options.only.split(",") if options.only else every, options.size)
-        if not options.only:
-            join(folder)
+    if options.shapes:
+        for file in files:
+            shapes(file)
+    elif not options.only:
+        for file in files:
+            join(folder, file)

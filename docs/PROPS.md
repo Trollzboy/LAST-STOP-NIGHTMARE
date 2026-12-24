@@ -1,15 +1,24 @@
 # Detailed props
 
-48 models made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They replace the look of the simple blocks. The blocks stay underneath, invisible, and still do everything else: they stop players, block the Attendant's sight, carry prompts, lights and sounds.
+99 models made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in two files:
 
-**Until you import the file, the game looks and plays exactly as before.**
+| File | What is in it |
+|---|---|
+| `LastStopProps.fbx` (48) | The first pass: pumps, shelves, goods, coolers, counter, doors, generator, cars, trees, fence |
+| `LastStopDetails.fbx` (51) | The second pass: road sign, canopy, roof edge, ceilings, wall panels, soda machine, ice chest, notice boards, posters, chairs, pallets, cameras, the story's papers, the old shed, the Attendant's cap and name tag |
 
-## Import them (once, about 5 minutes)
+They replace the look of the simple blocks. The blocks stay underneath, invisible, and still do everything else: they stop players, block the Attendant's sight, carry prompts, lights and sounds. That is also the cheapest kind of collision there is.
+
+**Until you import the files, the game plays exactly as before.** Either file works without the other. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
+
+## Import them (once, about 5 minutes for each file)
 
 Only you can do this step: meshes and pictures have to be uploaded from your own Roblox account.
 
+If you have already imported `LastStopProps.fbx` into an older version of the place, you need not do it again. Copy the model `LastStopProps` from that place (Ctrl+C in the Explorer) and paste it into the new one. Then import only `LastStopDetails.fbx`.
+
 1. Build and open the place as usual (`rojo build -o build/LastStop.rbxl`).
-2. In Studio choose **File > Import** and pick `assets/props/LastStopProps.fbx`.
+2. In Studio choose **File > Import** and pick the file from `assets/props`.
 3. In the settings on the right:
 
    | Setting | Value |
@@ -24,21 +33,30 @@ Only you can do this step: meshes and pictures have to be uploaded from your own
 
    White or grey around the pine branches and in the fence is normal in the preview. The game makes it see-through.
 
-4. Press **Import** and wait. A model with everything laid out in rows appears in Workspace. Leave it there and do not rename the pieces.
-5. Press **Play**. The Output window should say `[Props] 48 of 48 props in use`, and the rows of props are gone from the world: each one now stands where it belongs.
-6. Stop. Right-click the imported model in the Explorer, choose **Save to File**, and save it as `assets/Props.rbxm`. From now on every build includes it, and you can delete the model from Workspace.
+4. Press **Import** and wait. A model with everything laid out in rows appears in Workspace. Leave it there and do not rename the pieces. It does not matter if the two models overlap.
+5. Press **Play**. The Output window should say
 
-If that file does not import, use `LastStopProps.glb` instead: the same props in the other format Studio accepts. It is not in the repository because of its size. I sent it to you separately, and `build.py --join` writes it too.
+   ```
+   [Props] LastStopProps: 48 of 48 in use
+   [Props] LastStopDetails: 51 of 51 in use
+   ```
+
+   and the rows of props are gone from the world: each one now stands where it belongs.
+6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
+
+If a file does not import, use the `.glb` of the same name instead: the same props in the other format Studio accepts. They are not in the repository because of their size. I sent them to you separately, and `build.py --join` writes them too.
 
 ## If something looks wrong
 
 | What you see | What to do |
 |---|---|
-| `[Props] No imported props` | The model is not in Workspace, or the pieces were renamed. Their names must start with `LSN_`. |
+| `[Props] ... is not in the place` | That model is not in Workspace, or its pieces were renamed. Their names must start with `LSN_`. |
+| `[Props] ... was imported more than once` | Harmless. Delete the extra model. |
 | `[Props] The pieces have been moved` | Import again with *Insert Using Scene Position* on, and do not move single pieces. |
 | `[Props] X is not the shape the game expects` | The file is older than the code. Import the newest one. |
 | Right shape but plain grey | The pictures were not uploaded. Check the importer's warnings, and that *Upload to Roblox* was on. |
 | You want the block back somewhere | Set that part's attribute `Prop` to `None`. |
+| You do not want one of the new objects | Select it in `Map > Details` and set `Prop` to `None`. For a solid one, move or delete the block instead. |
 
 A wrong turn or scale in the import does not matter: the game works both out from where the pieces lie.
 
@@ -53,6 +71,12 @@ I could not see any of this in Roblox, only in Blender, so please look at:
 - [ ] You can see through the fence, the gate and between the branches.
 - [ ] You cannot walk through a prop, and never bump into something you cannot see.
 - [ ] Text is readable and never mirrored: pump, register, handbook, time clock, labels.
+- [ ] The road sign and the store sign show their lit letters on the new boards, and nothing flickers where the two meet.
+- [ ] The ceilings, wall panels, canopy edge and roof edge run on without gaps or steps. Four ceiling panels are stained and have a tile missing: that is on purpose.
+- [ ] The four security cameras hang on the walls, and nothing blocks the picture on the monitors.
+- [ ] The soda machines and the name plates on the canopy glow, and go dark in a blackout.
+- [ ] A story page looks like paper and lies flat. Reading it works as before.
+- [ ] The Attendant wears a cap and a name tag that stay on while he walks. I sized the cap for Roblox's standard head, so this is the one most likely to need a small correction. Tell me "too high", "too low" or "too small".
 - [ ] A phone or the device emulator still runs smoothly on the forecourt with two cars. If not, tell me the frame rate.
 
 ## How it works
@@ -60,8 +84,10 @@ I could not see any of this in Roblox, only in Blender, so please look at:
 | Part | Where |
 |---|---|
 | Models and textures, as code | `tools/props/` |
-| The file to import | `assets/props/LastStopProps.fbx` |
-| Which block gets which prop | Attributes on the map's parts, added by `tools/patch-map-props.luau` |
+| The files to import, and the sizes of what is in them | `assets/props/` |
+| Which block gets which prop | Attributes on the map's parts, added by `tools/patch-map-props.luau` and `tools/patch-map-details.luau` |
+| What the second pass put into the map | `Map > Details`: unseen parts for what hangs or lies flat, plain blocks for what you can bump into |
+| Papers, and the Attendant's cap | `PageService.luau` and `Entities/Attendant.luau`, with the same attributes |
 | Size and position of each mesh | `src/shared/Config/PropManifest.luau`, written by the build |
 | Finding the import and working out its scale and turn | `src/server/PropImport.luau`, `src/shared/Logic/PropFit.luau` |
 | Drawing the props over the blocks | `src/client/Props.luau`, `src/client/Controllers/PropController.luau` |
@@ -75,19 +101,23 @@ To change where a prop goes, edit the attributes on the part in Studio:
 | `PropScale` | Stretch along the prop's own width, height and depth |
 | `PropCount`, `PropStep` | Several in a row, and how far apart |
 | `PropKeep` | The block itself stays visible, as glass and lights do |
+| `PropShadow` | `false` for flat things whose shadow nobody would miss. Keeps phones fast |
 
 A part you want hidden along with a prop gets the tag `PropCover` and the attribute `CoveredBy`.
 
 ## Changing or adding models
+
+To add one, put it into `LastStopDetails` (`FILES` in `build.py`) or start a third file there. The game takes the list of files from the manifest, so nobody has to import an unchanged file again. To save a third import with the project, give it a line in `default.project.json` like the other two.
 
 Needs Python 3.11, nothing else: Blender itself comes as a Python package.
 
 ```
 pip install -r tools/props/requirements.txt
 python tools/props/get_fonts.py
-python tools/props/build.py            # everything, about 20 minutes on 4 cores
+python tools/props/build.py            # everything, about 30 minutes on 4 cores
+python tools/props/build.py --file LastStopDetails  # only that file
 python tools/props/build.py --only Cars # one set of textures
 python tools/props/build.py --join     # put the file together from sets already baked
 ```
 
-The build stops if a mesh is not fit to ship: more than 6,000 triangles, stray texture coordinates, or if the exported file does not read back exactly as it was written.
+The build stops if a mesh is not fit to ship: more than 6,000 triangles, stray texture coordinates, a sign that stands in front of its own lit letters, or if the exported file does not read back exactly as it was written.

@@ -42,6 +42,7 @@ local DOOR_RANGE = 4.5
 local STUCK_SECONDS = 2.5
 local LEAVE_SECONDS = 30 -- gone by then even if it could not get out
 local SPAWN_DISTANCE = 35
+local HEAD_WIDTH = 1.2 -- what the cap was made for
 local EYE_HEIGHT = Vector3.new(0, 2.6, 0)
 local HEAD_HEIGHT = Vector3.new(0, 1.4, 0)
 local DANGER = {
@@ -93,7 +94,29 @@ local function chooseSpawn(): Vector3
 	return if #far > 0 then far[math.random(#far)] else furthest
 end
 
--- Makes a body from the "Attendant" rig look like him: tall, no face, only eyes.
+-- Something he wears: an unseen part that carries a detailed prop. Without the props nothing shows.
+local function wear(prop: string, limb: BasePart, at: Vector3, scale: number)
+	local part = Instance.new("Part")
+	part.Name = prop
+	part.Size = Vector3.one * 0.2
+	part.Transparency = 1
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Massless = true
+	part.CFrame = limb.CFrame * CFrame.new(at)
+	part:SetAttribute("Prop", prop)
+	part:SetAttribute("PropScale", Vector3.one * scale * CONFIG.Scale)
+	CollectionService:AddTag(part, MapTags.Prop)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = limb
+	weld.Part1 = part
+	weld.Parent = part
+	part.Parent = limb.Parent
+end
+
+-- Makes a body from the "Attendant" rig look like him: tall, no face, only eyes. The old uniform had a cap.
 function Attendant.dress(model: Model)
 	local head = model:FindFirstChild("Head")
 	local face = head:FindFirstChildOfClass("Decal")
@@ -114,6 +137,9 @@ function Attendant.dress(model: Model)
 	weld.Part1 = eyes
 	weld.Parent = eyes
 	eyes.Parent = model
+	local chest = model:FindFirstChild("UpperTorso")
+	wear("AttendantCap", head, Vector3.new(0, head.Size.Y * 0.3, 0), head.Size.X / HEAD_WIDTH)
+	wear("AttendantTag", chest, chest.Size * Vector3.new(-0.24, 0.2, -0.5) - Vector3.zAxis * 0.03, 1)
 	model:ScaleTo(CONFIG.Scale)
 end
 

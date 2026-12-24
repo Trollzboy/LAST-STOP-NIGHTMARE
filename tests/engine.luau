@@ -839,7 +839,12 @@ function Engine:_buildInstanceApi()
 			for i, name in
 				{ "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftHand", "LeftUpperLeg", "LeftFoot" }
 			do
-				add("MeshPart", name, model).CFrame = roblox.CFrame.new(0, 5 - i * 0.6, 0)
+				local limb = add("MeshPart", name, model)
+				limb.CFrame = roblox.CFrame.new(0, 5 - i * 0.6, 0)
+				limb.Size = if name == "Head"
+					then roblox.Vector3.new(1.2, 1.2, 1.2)
+					elseif name == "UpperTorso" then roblox.Vector3.new(2, 1.6, 1)
+					else limb.Size
 			end
 			add("Animator", "Animator", add("Humanoid", "Humanoid", model))
 			add("BodyColors", "Body Colors", model)
