@@ -11,6 +11,7 @@ local SharedState = require(Shared.SharedState)
 local Notify = require(script.Parent.Parent.Notify)
 local InteractionService = require(script.Parent.InteractionService)
 local ShiftService = require(script.Parent.ShiftService)
+local TeamService = require(script.Parent.TeamService)
 
 local RESET_SECONDS = 2.5
 
@@ -47,6 +48,7 @@ function PowerService.start()
 		action = function(player)
 			if not PowerService.isOn() then
 				PowerService.set(true)
+				TeamService.credit(player, "Fixed")
 				Notify.everyone(`{player.DisplayName} got the power back on`, "Good")
 			end
 		end,

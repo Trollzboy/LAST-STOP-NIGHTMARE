@@ -61,24 +61,7 @@ local function refreshMarker(player: Player)
 		return
 	end
 	if not marker then
-		marker = Create.instance("BillboardGui", {
-			Name = "DownMarker",
-			Adornee = root,
-			AlwaysOnTop = true, -- seen through walls, so teammates can find them
-			Size = UDim2.fromOffset(190, 44),
-			StudsOffsetWorldSpace = Vector3.new(0, 3, 0),
-			Parent = root,
-		})
-		Create.label({
-			Name = "Text",
-			FontFace = Theme.FontBold,
-			TextColor3 = Theme.Bad,
-			TextSize = 16,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.Panel,
-			BackgroundTransparency = Theme.PanelTransparency,
-			Parent = marker,
-		})
+		marker = Create.marker("DownMarker", root, Theme.Bad, 3)
 	end
 	marker:FindFirstChild("Text").Text = `{player.DisplayName} is down  {secondsLeft(player)}s`
 end

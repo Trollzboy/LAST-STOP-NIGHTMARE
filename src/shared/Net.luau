@@ -20,6 +20,8 @@ Net.Names = table.freeze({
 	CameraSwitch = "CameraSwitch", -- client -> server: (1 for the next camera, -1 for the previous)
 	CameraClose = "CameraClose", -- client -> server: ()
 	HideLeave = "HideLeave", -- client -> server: () gets out of a hiding place
+	CallOut = "CallOut", -- client -> server: (number in TeamConfig.CallOuts)
+	CameraMark = "CameraMark", -- client -> server: (VisitId of a customer) only while watching the cameras
 	DebugRun = "DebugRun", -- client -> server: (command). Does nothing outside Studio.
 
 	ShiftResults = "ShiftResults", -- server -> client: (summary)
@@ -28,6 +30,7 @@ Net.Names = table.freeze({
 	ReportView = "ReportView", -- server -> client: (true to ask which rule was broken, false to close)
 	CameraView = "CameraView", -- server -> client: ({ camera, label, wrong } or nil to stop watching)
 	HandbookOpen = "HandbookOpen", -- server -> client: ()
+	CalledOut = "CalledOut", -- server -> client: (UserId of the player, number in TeamConfig.CallOuts)
 	Cue = "Cue", -- server -> client: (name of a sound in SoundConfig)
 })
 

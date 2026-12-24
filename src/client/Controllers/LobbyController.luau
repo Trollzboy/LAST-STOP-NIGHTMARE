@@ -67,9 +67,13 @@ function LobbyController.start()
 				continue
 			end
 			local ready = player:GetAttribute("Ready") == true
+			local status = if ready
+				then "Ready"
+				elseif player:GetAttribute("Away") then "Away, not waited for"
+				else "Not ready"
 			Create.label({
 				Name = player.Name,
-				Text = `{player.DisplayName}  -  {if ready then "Ready" else "Not ready"}`,
+				Text = `{player.DisplayName}  -  {status}`,
 				TextColor3 = if ready then Theme.Good else Theme.Muted,
 				Parent = rows,
 			})
@@ -110,9 +114,11 @@ function LobbyController.start()
 	end
 
 	local function watch(player: Player)
-		player:GetAttributeChangedSignal("Ready"):Connect(function()
-			refreshRows()
-		end)
+		for _, name in { "Ready", "Away" } do
+			player:GetAttributeChangedSignal(name):Connect(function()
+				refreshRows()
+			end)
+		end
 		refreshRows()
 	end
 

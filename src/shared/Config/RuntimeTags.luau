@@ -5,6 +5,8 @@ return table.freeze({
 		  BubblePart    name of the part speech floats above
 		  Speech        what they last said; SpeechSerial goes up each time they speak
 		  Patience      0 to 1 while waiting for service, otherwise nil
+		  VisitId       a number clients use to say which customer they mean (walking customers only)
+		  MarkedBy      names of the players who marked them, or nil
 	]]
 	Customer = "Customer",
 	-- The Attendant's body.

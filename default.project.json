@@ -21,7 +21,7 @@
       "$properties": { "CharacterAutoLoads": false }
     },
     "Workspace": {
-      "$properties": { "StreamingEnabled": true },
+      "$properties": { "StreamingEnabled": true, "PlayerCharacterDestroyBehavior": "Enabled" },
       "$attributes": { "TestShiftSeconds": 300, "TestCalm": false },
       "Map": { "$path": "assets/Map.rbxm" }
     },

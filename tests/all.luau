@@ -4,7 +4,7 @@ local task = require("@lune/task")
 
 local SHARDS = 4
 local jobs = { { "tests/logic" }, { "tests/map" } }
-for _, file in { "tests/game", "tests/horror" } do
+for _, file in { "tests/game", "tests/horror", "tests/team" } do
 	for i = 1, SHARDS do
 		table.insert(jobs, { file, `{i}/{SHARDS}` })
 	end

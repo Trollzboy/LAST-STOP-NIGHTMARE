@@ -49,13 +49,13 @@ local function publish(pump: Pump)
 	end
 end
 
-local function onPump(_player: Player, part: BasePart)
+local function onPump(player: Player, part: BasePart)
 	for _, pump in pumps do
 		if pump.part == part and pump.job then
 			if not pump.job:start(workspace:GetServerTimeNow()) then
 				local price = pump.job:collect()
 				if price then
-					EconomyService.closeVisit(pump.customer, "Refueled", price)
+					EconomyService.closeVisit(pump.customer, "Refueled", price, player)
 				end
 			end
 			publish(pump)

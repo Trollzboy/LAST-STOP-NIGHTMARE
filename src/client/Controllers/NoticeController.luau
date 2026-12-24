@@ -10,10 +10,19 @@ local Theme = require(UI.Theme)
 
 local SHOW_SECONDS = 4
 local MOST_SHOWN = 3
-local TONES = { Good = Theme.Good, Bad = Theme.Bad, Info = Theme.Text, Warning = Theme.Accent }
+-- "Call" is a message from another player.
+local TONES =
+	{ Good = Theme.Good, Bad = Theme.Bad, Info = Theme.Text, Warning = Theme.Accent, Call = Theme.Call }
 local WARNING_SECONDS = 7 -- something is about to happen, so it stays longer
 
 local NoticeController = {}
+
+local show: (string, string) -> ()
+
+-- Shows a message from this client's own code.
+function NoticeController.show(text: string, tone: string)
+	show(text, tone)
+end
 
 function NoticeController.start()
 	local gui, scale = Create.screen("Notices", 5)
@@ -40,7 +49,18 @@ function NoticeController.start()
 		end
 	end
 
-	Net.remote(Net.Names.Notice).OnClientEvent:Connect(function(text: string, tone: string)
+	-- When there is no room, messages from players go first, so nobody can push out a warning.
+	local function makeRoom()
+		for _, label in shown do
+			if label:GetAttribute("Tone") == "Call" then
+				remove(label)
+				return
+			end
+		end
+		remove(shown[1])
+	end
+
+	function show(text: string, tone: string)
 		serial += 1
 		local label = Create.label({
 			Name = "Notice",
@@ -55,12 +75,14 @@ function NoticeController.start()
 			Parent = list,
 		})
 		Create.instance("UICorner", { CornerRadius = Theme.Corner, Parent = label })
+		label:SetAttribute("Tone", tone)
 		table.insert(shown, label)
 		if #shown > MOST_SHOWN then
-			remove(shown[1])
+			makeRoom()
 		end
 		task.delay(if tone == "Warning" then WARNING_SECONDS else SHOW_SECONDS, remove, label)
-	end)
+	end
+	Net.remote(Net.Names.Notice).OnClientEvent:Connect(show)
 
 	Responsive.track(scale)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

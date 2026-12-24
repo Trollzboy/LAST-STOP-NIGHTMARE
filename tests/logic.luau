@@ -9,6 +9,11 @@ local ArrivalSchedule = require("../src/shared/Logic/ArrivalSchedule")
 local CastList = require("../src/shared/Logic/CastList")
 local Checkout = require("../src/shared/Logic/Checkout")
 local CrewStatus = require("../src/shared/Logic/CrewStatus")
+local Goals = require("../src/shared/Logic/Goals")
+local Presence = require("../src/shared/Logic/Presence")
+local WorkLog = require("../src/shared/Logic/WorkLog")
+local GoalConfig = require("../src/shared/Config/GoalConfig")
+local TeamConfig = require("../src/shared/Config/TeamConfig")
 local Director = require("../src/shared/Logic/Director")
 local Flicker = require("../src/shared/Logic/Flicker")
 local FuelJob = require("../src/shared/Logic/FuelJob")
@@ -822,6 +827,277 @@ case("crew: waking, reviving, second chance, and losing", function()
 	c = crew()
 	c:update(0)
 	equal(c.isLost, false)
+end)
+
+case("crew: leaving the game is not a way to get up, and never loses a shift on its own", function()
+	local C = EntityConfig.Crew
+	local c = CrewStatus.new(C)
+	c:add("a")
+	c:add("b")
+	c:add("c")
+	c:down("a", 0)
+	c:remove("a")
+	equal(#c:update(1), 0)
+	equal(c.isLost, false, "the others are up")
+	c:add("a")
+	equal(c:isDown("a"), true, "still down after coming back")
+	equal(c:wakesAt("a"), C.WakeSeconds, "at the same time as before")
+	c:remove("a")
+	equal(#c:update(C.WakeSeconds + 5), 0, "nobody wakes while gone")
+	c:add("a")
+	equal(c:update(C.WakeSeconds + 6)[1], "a", "their time passed meanwhile")
+
+	-- Two down, and the last one standing disconnects: both get the second chance.
+	local t = 200
+	c:down("a", t)
+	c:down("b", t)
+	c:remove("c")
+	equal(#c:update(t + 1), 0)
+	equal(c.isLost, false)
+	equal(#c:update(t + 1 + C.SoloWakeSeconds), 2)
+	-- Only once: the next time everyone is down, it is over.
+	c:add("c")
+	t += 100
+	c:down("a", t)
+	c:down("b", t)
+	c:remove("c")
+	c:update(t + 1)
+	equal(c.isLost, true)
+
+	-- Being caught is still being caught: the last one down does not count as leaving.
+	c = CrewStatus.new(C)
+	c:add("a")
+	c:add("b")
+	c:down("a", 0)
+	c:down("b", 1)
+	c:update(1)
+	equal(c.isLost, true)
+end)
+
+case("presence: away after a while, back at once", function()
+	local p = Presence.new(120)
+	equal(p:isAway("a", 1000), false, "unknown")
+	p:note("a", 0)
+	equal(p:isAway("a", 119), false)
+	equal(p:isAway("a", 120), true)
+	p:note("a", 130)
+	equal(p:isAway("a", 131), false)
+	p:forget("a")
+	equal(p:isAway("a", 9999), false)
+end)
+
+case("flow: players who are away are not waited for", function()
+	local flow = GameFlow.new({ CountdownSeconds = 5, ResultsSeconds = 5 }, function() end)
+	flow:addPlayer("a")
+	flow:addPlayer("b")
+	flow:setReady("a", true)
+	flow:update(0)
+	equal(flow.state, "Lobby")
+	flow:setAway("b", true)
+	flow:update(1)
+	equal(flow.state, "Intermission")
+	flow:setAway("b", false)
+	flow:update(2)
+	equal(flow.state, "Lobby", "they came back, so ask them")
+	flow:setAway("a", true)
+	flow:setAway("b", true)
+	flow:setReady("a", false)
+	flow:update(3)
+	equal(flow.state, "Lobby", "nobody is ready")
+	flow:setAway("b", true)
+	flow:removePlayer("b")
+	flow:addPlayer("b")
+	flow:setReady("a", true)
+	flow:update(4)
+	equal(flow.state, "Lobby", "someone new is not away")
+end)
+
+local NIGHT = GoalConfig.FullNightSeconds
+local function newGoals(options: { [string]: any }?)
+	local all = { length = NIGHT, extraPerPlayer = 0.45, hasAnomalies = true, random = math.random }
+	for key, value in options or {} do
+		all[key] = value
+	end
+	return Goals.new(GoalConfig, all)
+end
+
+case("goals: one per group, different from last night, none impossible", function()
+	local seen = {}
+	local last = {}
+	for _ = 1, 500 do
+		local goals = newGoals({ avoid = last })
+		local ids = goals:ids()
+		equal(#ids, #GoalConfig.Groups)
+		for i, id in ids do
+			assert(id ~= last[i], `{id} two nights in a row`)
+			seen[id] = true
+		end
+		last = ids
+		for _, id in newGoals({ hasAnomalies = false }):ids() do
+			assert(id ~= "Reported", "impossible without anomalies")
+		end
+	end
+	for _, group in GoalConfig.Groups do
+		for _, goal in group do
+			assert(seen[goal.Id], `{goal.Id} never comes up`)
+			assert(goal.Text:find("{n}", 1, true), goal.Id)
+		end
+	end
+end)
+
+-- Goals with exactly these ids, whatever the dice say.
+local function exactly(ids: { string }, options: { [string]: any }?)
+	while true do
+		local goals = newGoals(options)
+		if table.concat(goals:ids(), ",") == table.concat(ids, ",") then
+			return goals
+		end
+	end
+end
+
+case("goals: sized to the crew over the whole night", function()
+	local ids = { "Served", "Reported", "WalkedOut" }
+	local function need(goals): number
+		return goals:list()[1].need
+	end
+	local base = GoalConfig.Groups[1][1].Need
+	equal(need(exactly(ids)), base)
+	local goals = exactly(ids)
+	goals:setPlayers(4, 0)
+	equal(need(goals), math.round(base * 2.35), "four players")
+	equal(goals:list()[1].text, `Serve {need(goals)} customers`)
+	-- Half the night with four, then alone: halfway between.
+	goals:setPlayers(1, NIGHT / 2)
+	near(need(goals), base * (1 + 2.35) / 2, 0.51)
+	-- Leaving and coming back at once changes nothing.
+	goals = exactly(ids)
+	goals:setPlayers(4, 0)
+	local before = need(goals)
+	goals:setPlayers(3, 500)
+	assert(need(goals) < before)
+	goals:setPlayers(4, 501)
+	equal(need(goals), before)
+	-- A short shift has small goals, and never none.
+	equal(need(exactly(ids, { length = NIGHT / 2 })), math.round(base / 2))
+	equal(need(exactly(ids, { length = 10 })), 1)
+end)
+
+case("goals: reached stays reached, limits fail at once, the rest is settled at sunrise", function()
+	local goals = exactly({ "Refueled", "Reputation", "Downed" })
+	local need = goals:list()[1].need
+	goals:add("Refueled", need - 1)
+	goals:add("Served", 50)
+	equal(goals:list()[1].state, "Open")
+	goals:add("Refueled", 1)
+	equal(goals:list()[1].state, "Done")
+	goals:setPlayers(4, 100)
+	equal(goals:list()[1].state, "Done", "more players do not undo it")
+	equal(goals:countDone(), 1)
+	goals:set("Reputation", 85)
+	equal(goals:list()[2].state, "Open", "it can still drop")
+	goals:finish(true)
+	equal(goals:countDone(), 3)
+
+	goals = exactly({ "Refueled", "Reputation", "Downed" })
+	goals:add("Downed", 1)
+	equal(goals:list()[3].state, "Failed")
+	goals:set("Reputation", 79)
+	goals:finish(true)
+	equal(goals:countDone(), 0)
+
+	goals = exactly({ "Refueled", "Reputation", "WalkedOut" })
+	goals:add("Refueled", 30)
+	goals:set("Reputation", 100)
+	goals:finish(false)
+	equal(goals:countDone(), 1, "a lost shift keeps only what was already reached")
+	-- When someone leaves, a smaller goal can already have been met.
+	goals = exactly({ "Refueled", "Reputation", "Downed" })
+	goals:setPlayers(4, 0)
+	goals:add("Refueled", 8)
+	equal(goals:list()[1].state, "Open")
+	goals:setPlayers(1, 10)
+	equal(goals:list()[1].state, "Done")
+end)
+
+case("goals: someone leaving never breaks a limit, but the next mistake does", function()
+	local goals = exactly({ "Refueled", "Reputation", "WalkedOut" })
+	goals:setPlayers(4, 0)
+	local four = goals:list()[3].need
+	goals:add("WalkedOut", four)
+	equal(goals:list()[3].state, "Open")
+	goals:setPlayers(1, 60)
+	equal(goals:list()[3].state, "Open", "nobody lost another customer")
+	equal(goals:list()[3].need, four)
+	goals:add("WalkedOut", 1)
+	equal(goals:list()[3].state, "Failed")
+	goals:setPlayers(4, 61)
+	equal(goals:list()[3].state, "Failed", "and stays missed")
+end)
+
+case("goals: being caught is allowed once for a crew, never alone", function()
+	local goals = exactly({ "Refueled", "Reputation", "Downed" })
+	equal(goals:list()[3].text, "Nobody gets caught")
+	for size = 2, 4 do
+		goals:setPlayers(size, 0)
+		equal(goals:list()[3].text, "No more than 1 caught")
+	end
+	goals:add("Downed", 1)
+	equal(goals:list()[3].state, "Open")
+	goals:add("Downed", 1)
+	equal(goals:list()[3].state, "Failed")
+end)
+
+case("titles: one each, for what they did most of", function()
+	local log = WorkLog.new()
+	equal(next(log:titles(TeamConfig.Titles)), nil, "nobody did anything")
+	log:add("a", "Served", 20)
+	log:add("a", "Refueled", 1)
+	log:add("b", "Served", 3)
+	log:add("b", "Refueled", 9)
+	log:add("c", "Revived", 1)
+	log:add("c", "Served", 2)
+	local titles = log:titles(TeamConfig.Titles)
+	equal(titles.a, "Face of the store: served 20")
+	equal(titles.b, "Pump captain: refueled 9")
+	equal(titles.c, "Lifesaver: helped 1 up")
+	equal(titles.d, nil)
+	-- Everyone doing the same work still gets different titles, or none.
+	log = WorkLog.new()
+	for _, key in { "a", "b", "c", "d" } do
+		log:add(key, "Served", 5)
+		log:add(key, "Restocked", 5)
+	end
+	local seen, count = {}, 0
+	for _, title in log:titles(TeamConfig.Titles) do
+		assert(not seen[title:match("^[^:]+")], title)
+		seen[title:match("^[^:]+")] = true
+		count += 1
+	end
+	equal(count, 2)
+end)
+
+case("pay: the same for everyone, by the hours they were there", function()
+	local P = TeamConfig.Pay
+	equal(WorkLog.pay(P, 6, 6, "S", 3), 135)
+	equal(WorkLog.pay(P, 3, 6, "S", 3), 68)
+	equal(WorkLog.pay(P, 0, 6, "S", 3), 0)
+	equal(WorkLog.pay(P, 99, 6, "S", 3), 135, "never more than a whole night")
+	assert(WorkLog.pay(P, 6, 6, "F", 0) < WorkLog.pay(P, 6, 6, "D", 0))
+	for _, grade in { "S", "A", "B", "C", "D", "F", "-" } do
+		assert(WorkLog.pay(P, 1, 6, grade, 0) >= 0)
+	end
+	-- Two half nights are never worth more than a whole one, apart from rounding.
+	near(WorkLog.pay(P, 3, 6, "B", 2) * 2, WorkLog.pay(P, 6, 6, "B", 2), 1)
+end)
+
+case("team: messages and titles are complete", function()
+	equal(#TeamConfig.CallOuts, 4, "one row of buttons")
+	local kinds = {}
+	for _, title in TeamConfig.Titles do
+		assert(title.Detail:find("{n}", 1, true) and title.Weight > 0)
+		assert(not kinds[title.Kind])
+		kinds[title.Kind] = true
+	end
 end)
 
 Check.finish()

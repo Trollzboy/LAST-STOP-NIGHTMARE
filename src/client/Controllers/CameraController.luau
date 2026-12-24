@@ -1,11 +1,15 @@
 --[[
 	The security cameras. Watching one moves this player's own camera to it.
+	Tapping a customer on the picture marks them for the whole crew.
 	The server says which customers look wrong on camera, only while watching; they are painted black here.
 ]]
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
+local RuntimeTags = require(Shared.Config.RuntimeTags)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local SoundController = require(script.Parent.SoundController)
@@ -16,6 +20,7 @@ local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 
 local LINES = 24
+local TAP_PIXELS = 70 -- how close to a customer a tap must be
 local BLACK = Color3.new(0, 0, 0)
 
 local CameraController = {}
@@ -36,6 +41,22 @@ local function paint(models: { Model })
 			end
 		end
 	end
+end
+
+-- The customer drawn nearest to this place on the screen.
+local function customerAt(x: number, y: number): Model?
+	local nearest, best = nil, TAP_PIXELS
+	for _, model in CollectionService:GetTagged(RuntimeTags.Customer) do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if root and model:GetAttribute("VisitId") then
+			local at, isVisible = workspace.CurrentCamera:WorldToScreenPoint(root.Position)
+			local distance = Vector2.new(at.X - x, at.Y - y).Magnitude
+			if isVisible and distance <= best then
+				nearest, best = model, distance
+			end
+		end
+	end
+	return nearest
 end
 
 function CameraController.start()
@@ -92,7 +113,16 @@ function CameraController.start()
 		TextSize = 20,
 		Parent = panel,
 	})
-	local row = Create.row({ Name = "Buttons", LayoutOrder = 2, Parent = panel }, 3)
+	Create.label({
+		Name = "Hint",
+		LayoutOrder = 2,
+		Text = "Tap a customer to mark them for everyone",
+		TextColor3 = Theme.Muted,
+		TextSize = 15,
+		Size = UDim2.new(1, 0, 0, 18),
+		Parent = panel,
+	})
+	local row = Create.row({ Name = "Buttons", LayoutOrder = 3, Parent = panel }, 3)
 	for i, spec in
 		{
 			{
@@ -140,6 +170,24 @@ function CameraController.start()
 	SharedState.changed("CamerasDown"):Connect(function()
 		if view then
 			draw()
+		end
+	end)
+
+	local mark = Net.remote(Net.Names.CameraMark)
+	local function tap(x: number, y: number)
+		local model = view and not SharedState.get("CamerasDown") and customerAt(x, y)
+		if model then
+			mark:FireServer(model:GetAttribute("VisitId"))
+		end
+	end
+	UserInputService.TouchTap:Connect(function(positions: { Vector2 }, isUsed: boolean)
+		if not isUsed then
+			tap(positions[1].X, positions[1].Y)
+		end
+	end)
+	UserInputService.InputBegan:Connect(function(input: InputObject, isUsed: boolean)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not isUsed then
+			tap(input.Position.X, input.Position.Y)
 		end
 	end)
 

@@ -74,6 +74,30 @@ function Create.button(properties: { [string]: any }): TextButton
 	return button
 end
 
+-- A line of text floating above a part, seen through walls. `lift` is studs above the part.
+function Create.marker(name: string, part: BasePart, color: Color3, lift: number): BillboardGui
+	local marker = Create.instance("BillboardGui", {
+		Name = name,
+		Adornee = part,
+		AlwaysOnTop = true,
+		Size = UDim2.fromOffset(190, 40),
+		StudsOffsetWorldSpace = Vector3.new(0, lift, 0),
+		Parent = part,
+	})
+	local label = Create.label({
+		Name = "Text",
+		FontFace = Theme.FontBold,
+		TextColor3 = color,
+		TextSize = 16,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = Theme.PanelTransparency,
+		Parent = marker,
+	})
+	Create.instance("UICorner", { CornerRadius = Theme.Corner, Parent = label })
+	return marker
+end
+
 -- A row that shares its width between `count` buttons.
 function Create.row(properties: { [string]: any }, count: number): Frame
 	local gap = 8

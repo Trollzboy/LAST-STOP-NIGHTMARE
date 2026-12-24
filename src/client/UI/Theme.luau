@@ -5,6 +5,7 @@ return table.freeze({
 	Muted = Color3.fromRGB(160, 162, 170),
 	Accent = Color3.fromRGB(240, 176, 72),
 	Good = Color3.fromRGB(126, 200, 140),
+	Call = Color3.fromRGB(132, 190, 232), -- from another player
 	Bad = Color3.fromRGB(214, 92, 84),
 	Button = Color3.fromRGB(58, 62, 76),
 	OnAccent = Color3.fromRGB(28, 20, 8),

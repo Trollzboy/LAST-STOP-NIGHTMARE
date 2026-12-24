@@ -33,8 +33,8 @@ function DebugController.start()
 	local gui, scale = Create.screen("Debug", 8)
 	local panel = Create.panel({
 		Name = "Panel",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 124),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 150, 1, -12),
 		Size = UDim2.fromOffset(190, 0),
 		Visible = false,
 		Parent = gui,
@@ -56,8 +56,8 @@ function DebugController.start()
 		Name = "Toggle",
 		Text = "Test menu",
 		TextSize = 14,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 76),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, 1, -12),
 		Size = UDim2.fromOffset(130, BUTTON_HEIGHT),
 		Parent = gui,
 	})

@@ -23,6 +23,8 @@ for _, name in
 		"CameraController",
 		"ReportController",
 		"HandbookController",
+		"CrewController",
+		"CallOutController",
 		"DebugController",
 	}
 do

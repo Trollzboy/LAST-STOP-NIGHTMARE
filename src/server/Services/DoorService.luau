@@ -9,20 +9,30 @@ local TweenService = game:GetService("TweenService")
 local MapTags = require(ReplicatedStorage.Shared.Config.MapTags)
 local InteractionService = require(script.Parent.InteractionService)
 
+local DOUBLE_PRESS_SECONDS = 0.6 -- two players pressing the same door at once must not undo each other
 local SWING = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local DoorService = {}
 
-type Door = { closed: CFrame, opened: CFrame, isOpen: boolean, tween: Tween? }
+type Door = {
+	closed: CFrame,
+	opened: CFrame,
+	isOpen: boolean,
+	tween: Tween?,
+	changedAt: number,
+	changedBy: Player?,
+}
 
 local doors: { [BasePart]: Door } = {}
 
-local function setOpen(part: BasePart, isOpen: boolean)
+local function setOpen(part: BasePart, isOpen: boolean, player: Player?)
 	local door = doors[part]
 	if not door or door.isOpen == isOpen then
 		return
 	end
 	door.isOpen = isOpen
+	door.changedAt, door.changedBy = os.clock(), player
+	part:SetAttribute("IsOpen", isOpen)
 	if door.tween then
 		door.tween:Cancel()
 	end
@@ -80,14 +90,19 @@ function DoorService.start()
 			opened = part.CFrame * hinge * swing * hinge:Inverse(),
 			isOpen = false,
 			tween = nil,
+			changedAt = -math.huge,
+			changedBy = nil,
 		}
 	end
 	InteractionService.register("Door", {
 		states = { Shift = true, Results = true },
-		action = function(_player, part)
+		action = function(player, part)
 			local door = doors[part]
-			if door then
-				setOpen(part, not door.isOpen)
+			local isDoublePress = door
+				and player ~= door.changedBy
+				and os.clock() - door.changedAt < DOUBLE_PRESS_SECONDS
+			if door and not isDoublePress then
+				setOpen(part, not door.isOpen, player)
 			end
 		end,
 	})

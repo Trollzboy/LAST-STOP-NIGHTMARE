@@ -15,6 +15,7 @@ local Inventory = require(Shared.Logic.Inventory)
 local Notify = require(script.Parent.Parent.Notify)
 local InteractionService = require(script.Parent.InteractionService)
 local ShiftService = require(script.Parent.ShiftService)
+local TeamService = require(script.Parent.TeamService)
 
 local SHIFT_ONLY = { Shift = true }
 
@@ -93,8 +94,12 @@ local function onShelf(player: Player, part: BasePart)
 		return
 	end
 	local productId = part:GetAttribute("ProductId")
-	box.count -= inventory:add(productId, box.count)
+	local added = inventory:add(productId, box.count)
+	box.count -= added
 	publish(productId)
+	if added > 0 then
+		TeamService.credit(player, "Restocked", added)
+	end
 	if box.count == 0 then
 		dropBox(player)
 		Notify.player(player, "Box empty", "Info")

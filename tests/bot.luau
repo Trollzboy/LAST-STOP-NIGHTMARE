@@ -416,6 +416,21 @@ function Bot:_work()
 	end
 end
 
+-- Every line of the results screen: the station first, then the crew.
+function Bot.results(player): { string }
+	local lines = {}
+	for _, side in { "Station", "Crew" } do
+		for _, child in
+			player.PlayerGui:FindFirstChild("Results").Panel.Columns:FindFirstChild(side):GetChildren()
+		do
+			if child:IsA("TextLabel") then
+				table.insert(lines, child.Text)
+			end
+		end
+	end
+	return lines
+end
+
 -- Runs several bots side by side for a while.
 function Bot.run(engine, bots, seconds: number, untilDone: (() -> boolean)?)
 	local finish = engine.time + seconds

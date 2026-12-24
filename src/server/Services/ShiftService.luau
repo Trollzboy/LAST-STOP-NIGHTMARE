@@ -11,6 +11,7 @@ local Cleanup = require(Shared.Cleanup)
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local ShiftSession = require(Shared.Logic.ShiftSession)
 local SharedState = require(Shared.SharedState)
+local Presence = require(script.Parent.Parent.Presence)
 local EconomyService = require(script.Parent.EconomyService)
 
 local ShiftService = {}
@@ -21,7 +22,7 @@ local session = nil
 local onFinished: ((any) -> ())? = nil
 local starters: { (any) -> () } = {}
 local dangers: { () -> string? } = {}
-local summaries: { [string]: () -> any } = {}
+local summaries: { [string]: (any) -> any } = {}
 
 -- `starter` runs at the start of every shift with that shift's cleanup object.
 function ShiftService.onShift(starter: (any) -> ())
@@ -33,8 +34,8 @@ function ShiftService.failWhen(check: () -> string?)
 	table.insert(dangers, check)
 end
 
--- Adds the result of `getter` to the end-of-shift summary, under `key`.
-function ShiftService.addToSummary(key: string, getter: () -> any)
+-- Adds the result of `getter` to the end-of-shift summary, under `key`. It is given the summary so far.
+function ShiftService.addToSummary(key: string, getter: (any) -> any)
 	summaries[key] = getter
 end
 
@@ -101,7 +102,7 @@ local function finish(outcome: ShiftSession.Outcome, now: number, reason: string
 	summary.reason = reason
 	summary.station = EconomyService.summary(outcome == "Survived")
 	for key, getter in summaries do
-		summary[key] = getter()
+		summary[key] = getter(summary)
 	end
 	local callback = onFinished
 	ShiftService.close()
@@ -131,6 +132,9 @@ end
 function ShiftService.addPlayer(player: Player, now: number)
 	if session then
 		session:addWorker(player.UserId, player.DisplayName, now)
+		if Presence.isAway(player) then
+			session:removeWorker(player.UserId, now)
+		end
 	end
 end
 

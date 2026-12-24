@@ -4,7 +4,6 @@
 	  run(cleanup)   yields until it is over. Whatever it adds to `cleanup` is undone however it ends.
 	The warning from EventConfig is always shown first.
 ]]
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -14,6 +13,7 @@ local ShiftConfig = require(Shared.Config.ShiftConfig)
 local Director = require(Shared.Logic.Director)
 local Server = script.Parent.Parent
 local Notify = require(Server.Notify)
+local Presence = require(Server.Presence)
 local TestMode = require(Server.TestMode)
 local Threat = require(Server.Threat)
 local ShiftService = require(script.Parent.ShiftService)
@@ -95,7 +95,7 @@ function NightDirectorService.start()
 				local hours = ShiftConfig.EndHour - ShiftConfig.StartHour
 				local name = director:update(now, {
 					hour = ShiftConfig.StartHour + ShiftService.progress(now) * hours,
-					players = #Players:GetPlayers(),
+					players = Presence.activeCount(),
 					threat = Threat.get(),
 					canRun = canRun,
 				})

@@ -12,138 +12,30 @@ local StationConfig = require("../src/shared/Config/StationConfig")
 local Bot = require("./bot")
 local Check = require("./check")
 local Engine = require("./engine")
+local Play = require("./play")
 local case, equal, near = Check.case, Check.equal, Check.near
 
 local CREW, ATTENDANT = EntityConfig.Crew, EntityConfig.Attendant
 local v = roblox.Vector3.new
 
--- `night` picks one full random night. Without it, nothing happens by itself.
-local function boot(names: { string }, length: number?, night: number?)
-	math.randomseed(night or 99)
-	local engine = Engine.new("build/LastStop.rbxl")
-	engine.studio = true
-	engine.workspace:SetAttribute("TestShiftSeconds", length or 1080)
-	engine.workspace:SetAttribute("TestCalm", night == nil)
-	engine:startServer()
-	local players = {}
-	for i, name in names do
-		players[i] = engine:join(name, i)
-	end
-	for _, player in players do
-		engine.signal(player.PlayerGui:FindFirstChild("Lobby").Panel.Ready, "Activated"):fire()
-	end
-	engine:run(ShiftConfig.CountdownSeconds + 1)
-	return engine, players
-end
-local function state(engine, name: string)
-	return engine.game:GetService("ReplicatedStorage").GameState:GetAttribute(name)
-end
-local function tagged(engine, tag: string)
-	return engine.game:GetService("CollectionService"):GetTagged(tag)
-end
-local function remote(engine, name: string)
-	return engine.game:GetService("ReplicatedStorage").Remotes:FindFirstChild(name)
-end
-local function gui(player, name: string)
-	return player.PlayerGui:FindFirstChild(name)
-end
-local function press(engine, button)
-	engine.signal(button, "Activated"):fire()
-	engine:run(0.2)
-end
-local function command(engine, player, text: string)
-	press(engine, gui(player, "Debug").Panel:FindFirstChild(text))
-end
-local function send(engine, player, name: string, ...)
-	local args = table.pack(...)
-	engine:asClient(player, function()
-		remote(engine, name):FireServer(table.unpack(args, 1, args.n))
-	end)
-end
-local function root(player)
-	return player.Character.HumanoidRootPart
-end
-local function place(player, x: number, z: number)
-	root(player).CFrame = roblox.CFrame.new(x, 3.5, z)
-end
-local function trigger(engine, part, player)
-	engine.signal(part.ProximityPrompt, "Triggered"):fire(nil, player)
-	engine:run(0.2)
-end
-local function waitUntil(engine, seconds: number, what: string, check: () -> any): any
-	local finish = engine.time + seconds
-	while engine.time < finish do
-		local result = check()
-		if result then
-			return result
-		end
-		engine:run(0.1)
-		Bot.observe(engine)
-	end
-	error(`Waited {seconds}s for {what}`, 2)
-end
-local function walkers(engine)
-	local found = {}
-	for _, model in tagged(engine, "Customer") do
-		if model:FindFirstChild("HumanoidRootPart") then
-			table.insert(found, model)
-		end
-	end
-	return found
-end
-local function assertClean(engine)
-	assert(#engine.errors == 0, table.concat(engine.errors, "\n"))
-	assert(#engine.warnings == 0, table.concat(engine.warnings, "\n"))
-end
-local function notices(player): string
-	local texts = {}
-	for _, label in gui(player, "Notices").List:GetChildren() do
-		if label:IsA("TextLabel") then
-			table.insert(texts, label.Text)
-		end
-	end
-	return table.concat(texts, " | ")
-end
+local boot = Play.boot
+local state = Play.state
+local tagged = Play.tagged
+local remote = Play.remote
+local gui = Play.gui
+local press = Play.press
+local command = Play.command
+local send = Play.send
+local root = Play.root
+local place = Play.place
+local trigger = Play.trigger
+local waitUntil = Play.waitUntil
+local walkers = Play.walkers
+local assertClean = Play.assertClean
+local notices = Play.notices
+local customerAtCounter = Play.customerAtCounter
+local REGISTER_SPOT = Play.REGISTER_SPOT
 
-local REGISTER_SPOT = { 26, 8 }
--- Makes the next customer an anomaly, and waits until it is at the counter with the player at the register.
-local function customerAtCounter(engine, player, tell: string?)
-	local known = {}
-	for _, model in walkers(engine) do
-		known[model] = true
-	end
-	if tell then
-		command(engine, player, `Tell:{tell}`)
-	end
-	local model = waitUntil(engine, 90, "a customer", function()
-		for _, other in walkers(engine) do
-			if not known[other] then
-				return other
-			end
-		end
-		return nil
-	end)
-	place(player, table.unpack(REGISTER_SPOT))
-	trigger(engine, tagged(engine, "Register")[1], player)
-	local register, decide = tagged(engine, "Register")[1], gui(player, "Register").Panel.Decide
-	waitUntil(engine, 120, "them at the counter", function()
-		if not decide.Visible then
-			return false
-		end
-		local first, best = nil, math.huge
-		for _, other in walkers(engine) do
-			local distance = (other.HumanoidRootPart.Position - register.Position).Magnitude
-			if distance < best then
-				first, best = other, distance
-			end
-		end
-		if first ~= model then
-			press(engine, decide.Refuse) -- someone else is ahead of them
-		end
-		return first == model
-	end)
-	return model
-end
 local RULE = {}
 for i, rule in AnomalyConfig.Rules do
 	RULE[rule.Id] = i
@@ -351,13 +243,7 @@ case("an anomaly that is served pays, is not announced, and shows up in the resu
 		return state(engine, "State") == "Results"
 	end)
 	engine:run(0.5)
-	local text = {}
-	for _, child in gui(p, "Results").Panel:GetChildren() do
-		if child.Name == "Line" then
-			table.insert(text, child.Text)
-		end
-	end
-	local all = table.concat(text, "; ")
+	local all = table.concat(Bot.results(p), "; ")
 	assert(all:find("One knew your name (rule 3)", 1, true), all)
 	assertClean(engine)
 end)
@@ -539,6 +425,9 @@ case("event: the rear exit opens; closing it is safe, ignoring it is not", funct
 	end
 	begin(engine, p, "UnlockedDoor", isOpen)
 	place(p, 3, -22)
+	trigger(engine, door, p)
+	equal(isOpen(), true, "someone who pressed Open just as it opened does not shut it by accident")
+	engine:run(0.7)
 	trigger(engine, door, p)
 	engine:run(1)
 	assert(notices(p):find("is closed"), notices(p))
@@ -837,7 +726,16 @@ case("everyone down loses; one still up does not; leaving players do not count",
 	command(engine, players[2], "Down")
 	engine:leave(players[3])
 	engine:run(0.6)
-	equal(state(engine, "State"), "Results", "the last one standing left")
+	equal(state(engine, "State"), "Shift", "a disconnect alone does not end the night")
+	engine:run(CREW.SoloWakeSeconds)
+	for i = 1, 2 do
+		equal(players[i]:GetAttribute("Downed"), nil, "their second chance")
+	end
+	engine:run(CREW.GraceSeconds)
+	command(engine, players[1], "Down")
+	command(engine, players[2], "Down")
+	engine:run(0.6)
+	equal(state(engine, "State"), "Results", "everyone was caught")
 	assertClean(engine)
 end)
 
@@ -901,11 +799,18 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 	local SCALE = 0.75 -- the smallest the UI gets (UI/Responsive)
 	local WIDTH, HEIGHT = 667 / SCALE, 375 / SCALE
 	-- Adds up a panel the way its list layout does.
-	local function heightOf(panel): number
+	local heightOf
+	function heightOf(panel): number
 		local total, count = 24, 0
 		for _, child in panel:GetChildren() do
 			if child:IsA("GuiObject") and child.Visible then
-				total += child.Size.Y.Offset
+				local tallest = child.Size.Y.Offset
+				if child.Name == "Columns" then
+					for _, side in child:GetChildren() do
+						tallest = math.max(tallest, heightOf(side) - 24)
+					end
+				end
+				total += tallest
 				count += 1
 			end
 		end
@@ -973,10 +878,18 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 		shiftNumber = 3,
 		reason = "The station lost its reputation",
 		crew = {
-			{ name = "A", hours = 1 },
-			{ name = "B", hours = 1 },
-			{ name = "C", hours = 1 },
-			{ name = "D", hours = 1 },
+			{ name = "A", hours = 1, pay = 100, title = "one" },
+			{ name = "B", hours = 1, pay = 100, title = "two" },
+			{ name = "C", hours = 1, pay = 100, title = "three" },
+			{ name = "D", hours = 1, pay = 100, title = "four" },
+		},
+		team = {
+			done = 1,
+			goals = {
+				{ text = "one", state = "Done" },
+				{ text = "two", state = "Failed" },
+				{ text = "three", state = "Failed" },
+			},
 		},
 		station = { grade = "F", served = 10, walkedOut = 9, reputation = 0, earnings = 1000 },
 		anomalies = { met = 9, stopped = 2, mistakes = { "one", "two" } },
@@ -993,10 +906,7 @@ case("a crew that reports nothing and ignores every event never does well", func
 			return state(engine, "State") == "Results"
 		end)
 		engine:run(0.5)
-		local grade = nil
-		for _, line in gui(players[1], "Results").Panel:GetChildren() do
-			grade = grade or (line:IsA("TextLabel") and line.Text:match("^Grade (%S+)"))
-		end
+		local grade = table.concat(Bot.results(players[1]), "\n"):match("Grade (%S+)")
 		assert(grade and grade ~= "S" and grade ~= "A", `grade {grade}`)
 		print(`        (grade {grade})`)
 		assertClean(engine)

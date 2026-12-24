@@ -10,6 +10,12 @@ local Notify = require(script.Parent.Parent.Notify)
 local EconomyService = {}
 
 local ledger = nil
+local listeners: { (string, Player?) -> () } = {}
+
+-- Calls back once for each visit that ends, with how it ended and the player who decided, if any.
+function EconomyService.onOutcome(listener: (string, Player?) -> ())
+	table.insert(listeners, listener)
+end
 
 local function publish()
 	SharedState.set("Reputation", ledger and ledger.reputation)
@@ -47,7 +53,12 @@ local ANNOUNCED = {
 }
 
 -- Ends a customer's visit. Returns false if it had already ended: only the first call counts.
-function EconomyService.closeVisit(customer: any, outcome: Ledger.Outcome, cents: number): boolean
+function EconomyService.closeVisit(
+	customer: any,
+	outcome: Ledger.Outcome,
+	cents: number,
+	player: Player?
+): boolean
 	if not ledger or not ledger:close(customer, outcome, cents) then
 		return false
 	end
@@ -57,6 +68,9 @@ function EconomyService.closeVisit(customer: any, outcome: Ledger.Outcome, cents
 		local change = StationConfig.Reputation[outcome]
 		local sign = if change > 0 then "+" else ""
 		Notify.everyone(`{announcement[1]}  ({sign}{change} reputation)`, announcement[2])
+	end
+	for _, listener in listeners do
+		listener(outcome, player)
 	end
 	return true
 end

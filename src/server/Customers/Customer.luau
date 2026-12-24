@@ -22,6 +22,8 @@ local ARRIVED = 1.6 -- studs; Humanoid:MoveTo may stop about one stud short
 local STUCK_SECONDS = 2.5
 local MOVE_REFRESH_SECONDS = 5 -- Humanoid:MoveTo gives up after 8
 
+local lastVisitId = 0
+
 local Customer = {}
 Customer.__index = Customer
 
@@ -51,7 +53,9 @@ end
 -- Creates a walking body at a waypoint.
 function Customer:appear(waypointId: string)
 	local model = Rig.create(self.archetypeName)
+	lastVisitId += 1
 	model:SetAttribute("BubblePart", "Head")
+	model:SetAttribute("VisitId", lastVisitId)
 	CollectionService:AddTag(model, RuntimeTags.Customer)
 	Collisions.apply(model, "Customers")
 	self:useBody(model)

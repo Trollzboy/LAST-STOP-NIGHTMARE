@@ -46,6 +46,7 @@ local function clockOut(worker, now: number)
 	end
 end
 
+-- They left, or are away from the keyboard. addWorker starts their clock again.
 function ShiftSession:removeWorker(key: any, now: number)
 	local worker = self._workers[key]
 	if worker then
@@ -77,6 +78,7 @@ function ShiftSession:summary()
 	for _, key in self._order do
 		local worker = self._workers[key]
 		table.insert(crew, {
+			key = key,
 			name = worker.name,
 			hours = Clock.hourAt(worker.seconds, self.length, 0, o.endHour - o.startHour),
 		})

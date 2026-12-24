@@ -1,4 +1,4 @@
--- The end-of-shift summary.
+-- The end-of-shift summary: the station on the left, the crew on the right.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,14 +14,17 @@ local Theme = require(UI.Theme)
 
 local ResultsController = {}
 
+local WIDTH = 780
+local STATE_WORDS = { Done = "done", Failed = "missed", Open = "missed" }
+
 function ResultsController.start()
 	local gui, scale = Create.screen("Results", 3)
 	gui.Enabled = false
 	local panel = Create.panel({
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(420, 0),
+		Position = UDim2.fromScale(0.5, 0.48),
+		Size = UDim2.fromOffset(WIDTH, 0),
 		Parent = gui,
 	})
 	local title = Create.label({
@@ -38,24 +41,90 @@ function ResultsController.start()
 		TextColor3 = Theme.Muted,
 		Parent = panel,
 	})
+	local columns = Create.instance("Frame", {
+		Name = "Columns",
+		LayoutOrder = 3,
+		BackgroundTransparency = 1,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 0),
+		Parent = panel,
+	})
+	local function column(name: string, x: number): Frame
+		return Create.instance("Frame", {
+			Name = name,
+			BackgroundTransparency = 1,
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Position = UDim2.new(x, if x > 0 then 8 else 0, 0, 0),
+			Size = UDim2.new(0.5, -8, 0, 0),
+			Parent = columns,
+		}, {
+			Create.instance("UIListLayout", {
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, 5),
+			}),
+		})
+	end
+	local left, right = column("Station", 0), column("Crew", 0.5)
 
-	local function line(order: number, text: string, color: Color3?): TextLabel
+	local order = 0
+	local function line(parent: Frame, text: string, color: Color3?, isSmall: boolean?): TextLabel
+		order += 1
 		return Create.label({
 			Name = "Line",
 			LayoutOrder = order,
 			Text = text,
 			TextColor3 = color or Theme.Text,
-			Parent = panel,
+			TextSize = if isSmall then 15 else 17,
+			TextWrapped = isSmall == true,
+			Size = UDim2.new(1, 0, 0, if isSmall then 34 else 21),
+			Parent = parent,
 		})
 	end
 
 	local function clear()
 		gui.Enabled = false
-		for _, child in panel:GetChildren() do
-			if child.Name == "Worker" or child.Name == "Line" then
-				child:Destroy()
+		for _, side in { left, right } do
+			for _, child in side:GetChildren() do
+				if child:IsA("TextLabel") then
+					child:Destroy()
+				end
 			end
 		end
+	end
+
+	local function showStation(summary)
+		local station = summary.station
+		if summary.reason then
+			line(left, summary.reason, Theme.Bad)
+		end
+		line(left, `Grade {station.grade}`, Theme.Accent).FontFace = Theme.FontBold
+		line(left, `{station.served} customers served, {station.walkedOut} walked out`)
+		line(left, `Reputation {station.reputation}`)
+		line(left, `Station earned {Money.format(station.earnings)}`)
+		local anomalies = summary.anomalies
+		if anomalies.met > 0 then
+			line(left, `{anomalies.stopped} of {anomalies.met} that were not people turned away`)
+			for _, mistake in anomalies.mistakes do
+				line(left, mistake, Theme.Bad, true)
+			end
+		end
+	end
+
+	local function showCrew(summary)
+		line(right, `Goals: {summary.team.done} of {#summary.team.goals}`, Theme.Accent).FontFace =
+			Theme.FontBold
+		for _, goal in summary.team.goals do
+			local color = if goal.state == "Done" then Theme.Good else Theme.Muted
+			line(right, `{goal.text}  {STATE_WORDS[goal.state]}`, color)
+		end
+		for _, worker in summary.crew do
+			local hours = string.format("%.1f hours", worker.hours)
+			line(right, `{worker.name}  {hours}  {worker.pay} coins`).FontFace = Theme.FontBold
+			if worker.title then
+				line(right, worker.title, Theme.Good).TextSize = 15
+			end
+		end
+		line(right, "Coins are not saved yet", Theme.Muted).TextSize = 15
 	end
 
 	local function show(summary)
@@ -64,33 +133,8 @@ function ResultsController.start()
 		title.Text = if survived then "Shift survived" else "Shift failed"
 		title.TextColor3 = if survived then Theme.Good else Theme.Bad
 		detail.Text = `Shift {summary.shiftNumber} ended at {Clock.format(summary.endedHour)}`
-		local station = summary.station
-		if summary.reason then
-			line(3, summary.reason, Theme.Bad)
-		end
-		line(4, `Grade {station.grade}`, Theme.Accent)
-		line(5, `{station.served} customers served, {station.walkedOut} walked out`)
-		line(6, `Reputation {station.reputation}`)
-		line(7, `Station earned {Money.format(station.earnings)}`)
-		local anomalies = summary.anomalies
-		if anomalies and anomalies.met > 0 then
-			line(8, `{anomalies.stopped} of {anomalies.met} things that were not people were turned away`)
-			for _, mistake in anomalies.mistakes do
-				local label = line(9, mistake, Theme.Bad)
-				label.TextSize = 15
-				label.TextWrapped = true
-				label.Size = UDim2.new(1, 0, 0, 36)
-			end
-		end
-		line(10, "Earnings are not saved yet", Theme.Muted)
-		for i, worker in summary.crew do
-			Create.label({
-				Name = "Worker",
-				LayoutOrder = 20 + i,
-				Text = string.format("%s  -  %.1f hours worked", worker.name, worker.hours),
-				Parent = panel,
-			})
-		end
+		showStation(summary)
+		showCrew(summary)
 		gui.Enabled = true
 	end
 

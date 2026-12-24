@@ -37,7 +37,7 @@ local function stopAsking(player: Player)
 end
 
 local function decide(player: Player, customer: any, action: "Refuse" | "Report", rule: string?)
-	local outcome = AnomalyService.decide(customer, action, rule, 0)
+	local outcome = AnomalyService.decide(customer, action, rule, 0, player)
 	if not outcome then
 		return
 	end

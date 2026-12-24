@@ -7,6 +7,8 @@ local ShiftConfig = require(Shared.Config.ShiftConfig)
 local GameFlow = require(Shared.Logic.GameFlow)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
+local Notify = require(script.Parent.Parent.Notify)
+local Presence = require(script.Parent.Parent.Presence)
 local Requests = require(script.Parent.Parent.Requests)
 local DoorService = require(script.Parent.DoorService)
 local InteractionService = require(script.Parent.InteractionService)
@@ -57,8 +59,28 @@ local function setReady(player: Player, ready: boolean)
 	end
 end
 
+-- Away players are not waited for, and are not paid until they are back.
+local function onPresence(player: Player, isHere: boolean)
+	if not isHere then
+		return
+	end
+	local isAway = Presence.isAway(player)
+	flow:setAway(player, isAway)
+	if isAway then
+		ShiftService.removePlayer(player, serverNow())
+		if flow.state == "Shift" then
+			Notify.player(player, "You are away. Move to start earning again", "Info")
+		end
+	else
+		ShiftService.addPlayer(player, serverNow())
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	flow:addPlayer(player)
+	if flow.state == "Shift" then
+		Notify.everyone(`{player.DisplayName} joined the shift`, "Info")
+	end
 	publishReady(player)
 	-- Someone who joins during a shift goes straight to work.
 	ShiftService.addPlayer(player, serverNow())
@@ -70,6 +92,9 @@ local function onPlayerRemoving(player: Player)
 	SpawnService.removePlayer(player)
 	Requests.forget(player)
 	flow:removePlayer(player)
+	if flow.state == "Shift" then
+		Notify.everyone(`{player.DisplayName} left the shift`, "Info")
+	end
 end
 
 function GameService.start()
@@ -88,6 +113,7 @@ end
 function GameService.run()
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	Players.PlayerAdded:Connect(onPlayerAdded)
+	Presence.onChanged(onPresence)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
 	end

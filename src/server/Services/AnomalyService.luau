@@ -52,10 +52,16 @@ end
 	Settles a customer's visit after a player's decision. `cents` is what they paid, if anything.
 	Returns the outcome, which is a Ledger outcome, or nil if the visit was already settled.
 ]]
-function AnomalyService.decide(customer: any, action: Verdict.Action, rule: string?, cents: number): string?
+function AnomalyService.decide(
+	customer: any,
+	action: Verdict.Action,
+	rule: string?,
+	cents: number,
+	player: Player?
+): string?
 	local case = cases[customer] or PERSON
 	local outcome, threat = Verdict.judge(case, action, rule)
-	if not EconomyService.closeVisit(customer, outcome, cents) then
+	if not EconomyService.closeVisit(customer, outcome, cents, player) then
 		return nil
 	end
 	if threat then

@@ -2,7 +2,7 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 3 (Horror slice) built, waiting for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, and [docs/PHASE3_TESTING.md](docs/PHASE3_TESTING.md) for what to test.
+**Status: Phase 4 (Multiplayer) built, waiting for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, and [docs/PHASE4_TESTING.md](docs/PHASE4_TESTING.md) for what to test.
 
 ## Open the game
 
@@ -26,6 +26,8 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | Handbook rules, odd habits, how often anomalies come | `src/shared/Config/AnomalyConfig.luau` |
 | Events: when, how often, warnings | `src/shared/Config/EventConfig.luau` |
 | The Attendant's speed and sight, being caught and waking | `src/shared/Config/EntityConfig.luau` |
+| Shared goals and how big they are | `src/shared/Config/GoalConfig.luau` |
+| Call-outs, pay, titles, when someone counts as away | `src/shared/Config/TeamConfig.luau` |
 | Sounds (all empty for now) | `src/shared/Config/SoundConfig.luau` |
 | No anomalies or events by themselves (Studio only) | Workspace attribute `TestCalm` |
 | Short test shift (Studio only) | Workspace attribute `TestShiftSeconds`; set to 0 for the full 18 minutes |
@@ -34,11 +36,12 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 
 ```
 rojo build -o build/LastStop.rbxl
-lune run tests/all       # everything, in parallel (about 20 seconds)
+lune run tests/all       # everything, in parallel (about 30 seconds)
 lune run tests/logic     # only the rules
 lune run tests/map       # only the map: it has everything the code needs
 lune run tests/game      # only full shifts, played in the built place by simulated players
 lune run tests/horror    # only the horror systems, one at a time
+lune run tests/team      # only playing together: goals, call-outs, leaving and coming back
 stylua --check src tests tools
 selene src
 ```

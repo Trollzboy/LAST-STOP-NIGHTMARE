@@ -12,6 +12,7 @@ local MapTags = require(Shared.Config.MapTags)
 local Checkout = require(Shared.Logic.Checkout)
 local QueueLine = require(Shared.Logic.QueueLine)
 local Net = require(Shared.Net)
+local SharedState = require(Shared.SharedState)
 local Notify = require(script.Parent.Parent.Notify)
 local Requests = require(script.Parent.Parent.Requests)
 local AnomalyService = require(script.Parent.AnomalyService)
@@ -24,6 +25,7 @@ local SHIFT_ONLY = { Shift = true }
 local PROMPT_RANGE = 8
 local WORKING_RANGE = 13 -- further than this and you have left the register
 local CHECK_SECONDS = 0.3
+local TAKEOVER_SECONDS = 12 -- someone who has not touched the register for this long can be relieved
 local BUSY_SECONDS = 6 -- a customer being served does not lose patience for this long after each action
 
 local RegisterService = {}
@@ -31,10 +33,13 @@ local RegisterService = {}
 local registerPart: BasePart
 local slots: { Vector3 } = {}
 local queue = QueueLine.new()
+local isOpen = false -- during a shift
 local operator: Player? = nil
+local operatedAt = 0 -- when the operator last pressed something
 local sale: { customer: any, checkout: any, lastActionAt: number }? = nil
 
 local function sendView()
+	SharedState.set("Queue", if isOpen then queue:length() else nil)
 	if not operator then
 		return
 	end
@@ -59,6 +64,9 @@ end
 local function release()
 	local player = operator
 	operator = nil
+	if player then
+		player:SetAttribute("Job", nil)
+	end
 	if player and player.Parent then
 		Net.remote(Net.Names.RegisterView):FireClient(player, nil)
 	end
@@ -70,20 +78,27 @@ local function isWorking(player: Player): boolean
 end
 
 local function onPrompt(player: Player)
-	if operator and operator ~= player and isWorking(operator) then
-		Notify.player(player, `{operator.DisplayName} is using the register`, "Info")
-		return
+	local other = operator
+	if other and other ~= player and isWorking(other) then
+		if os.clock() - operatedAt < TAKEOVER_SECONDS then
+			Notify.player(player, `{other.DisplayName} is using the register`, "Info")
+			return
+		end
+		Notify.player(other, `{player.DisplayName} took over the register`, "Info")
 	end
-	if operator ~= player then
+	if other ~= player then
 		release()
 		operator = player
+		player:SetAttribute("Job", "Register")
 	end
+	operatedAt = os.clock()
 	sendView()
 end
 
 local function onScan(player: Player, index: number)
 	if player == operator and sale and PowerService.isOn() and sale.checkout:scan(index) then
 		sale.lastActionAt = os.clock()
+		operatedAt = os.clock()
 		sendView()
 	end
 end
@@ -97,8 +112,9 @@ local function onPay(player: Player, option: number)
 		return
 	end
 	sale.lastActionAt = os.clock()
+	operatedAt = os.clock()
 	if result == "Paid" then
-		AnomalyService.decide(sale.customer, "Serve", nil, sale.checkout.total)
+		AnomalyService.decide(sale.customer, "Serve", nil, sale.checkout.total, player)
 	else
 		sale.customer:speak("That's not the right change.")
 		EconomyService.note("WrongChange", "Wrong change")
@@ -184,6 +200,11 @@ function RegisterService.start()
 	})
 
 	PowerService.onChanged(sendView)
+	Players.PlayerRemoving:Connect(function(player)
+		if player == operator then
+			release()
+		end
+	end)
 
 	local near = { states = SHIFT_ONLY, needsAlive = true, maxDistance = WORKING_RANGE + 2 }
 	local press = table.clone(near)
@@ -201,7 +222,13 @@ function RegisterService.start()
 	ShiftService.onShift(function(cleanup)
 		queue = QueueLine.new()
 		sale = nil
-		cleanup:add(release)
+		isOpen = true
+		sendView()
+		cleanup:add(function()
+			release()
+			isOpen = false
+			sendView()
+		end)
 		cleanup:add(task.spawn(function()
 			while true do
 				task.wait(CHECK_SECONDS)

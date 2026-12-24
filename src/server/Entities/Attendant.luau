@@ -19,6 +19,7 @@ local Collisions = require(Server.Collisions)
 local Rig = require(Server.Customers.Rig)
 local HuntMap = require(script.Parent.HuntMap)
 local Notify = require(Server.Notify)
+local Presence = require(Server.Presence)
 local Requests = require(Server.Requests)
 local CrewService = require(Server.Services.CrewService)
 local DoorService = require(Server.Services.DoorService)
@@ -304,7 +305,7 @@ function Attendant.run(cleanup: any)
 		_model = model,
 		_humanoid = model:FindFirstChildOfClass("Humanoid"),
 		_root = model:FindFirstChild("HumanoidRootPart"),
-		_brain = HunterBrain.new(CONFIG, now, math.ceil(#Players:GetPlayers() / 2)),
+		_brain = HunterBrain.new(CONFIG, now, math.ceil(Presence.activeCount() / 2)),
 		_lastSeen = spawnPoint,
 		_path = nil,
 		_goal = nil,

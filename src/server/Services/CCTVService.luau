@@ -17,6 +17,7 @@ local AnomalyService = require(script.Parent.AnomalyService)
 local InteractionService = require(script.Parent.InteractionService)
 local PowerService = require(script.Parent.PowerService)
 local ShiftService = require(script.Parent.ShiftService)
+local TeamService = require(script.Parent.TeamService)
 
 local PROMPT_RANGE = 9
 local WATCHING_RANGE = 14
@@ -43,10 +44,15 @@ end
 local function stop(player: Player)
 	if viewers[player] then
 		viewers[player] = nil
+		player:SetAttribute("Job", nil)
 		if player.Parent then
 			Net.remote(Net.Names.CameraView):FireClient(player, nil)
 		end
 	end
+end
+
+function CCTVService.isWatching(player: Player): boolean
+	return viewers[player] ~= nil
 end
 
 local function refreshPrompt()
@@ -68,10 +74,12 @@ end
 local function onPrompt(player: Player)
 	if SharedState.get("CamerasDown") then
 		CCTVService.setInterference(false)
+		TeamService.credit(player, "Fixed")
 		Notify.everyone(`{player.DisplayName} got the cameras back`, "Good")
 		return
 	end
 	viewers[player] = { camera = 1, wrong = {} }
+	player:SetAttribute("Job", "Cameras")
 	send(player)
 end
 

@@ -113,13 +113,8 @@ case("solo: full 18-minute shift, lobby to lobby", function()
 	equal(gui(p, "Results").Enabled, true)
 	equal(gui(p, "Results").Panel.Title.Text, "Shift survived")
 	equal(gui(p, "Results").Panel.Detail.Text, "Shift 1 ended at 6:00 AM")
-	equal(gui(p, "Results").Panel.Worker.Text, "Solo  -  6.0 hours worked")
-	local lines = {}
-	for _, child in gui(p, "Results").Panel:GetChildren() do
-		if child.Name == "Line" then
-			table.insert(lines, child.Text)
-		end
-	end
+	local lines = Bot.results(p)
+	assert(table.concat(lines, "; "):find("Solo  6.0 hours  %d+ coins"), "paid for the whole night")
 	print("        (" .. table.concat(lines, "; ") .. ")")
 	assert(table.find(lines, `Station earned {Money.format(earnedBefore)}`), "results match the HUD")
 
@@ -238,12 +233,13 @@ case("late joiner goes straight to the station; leaver keeps partial hours", fun
 	local c = engine:join("C", 3)
 	equal(atStation(c), true)
 	equal(gui(c, "HUD").Enabled, true)
+	root(a).CFrame += roblox.Vector3.new(5, 0, 0) -- still here, not away
 	engine:run(60)
 	equal(state(engine), "Results")
 	local hours = {}
-	for _, child in gui(a, "Results").Panel:GetChildren() do
-		if child.Name == "Worker" then
-			local name, value = child.Text:match("^(%a)  %-  ([%d%.]+)")
+	for _, text in Bot.results(a) do
+		local name, value = text:match("^(%a)  ([%d%.]+) hours")
+		if name then
 			hours[name] = tonumber(value)
 		end
 	end
@@ -503,12 +499,7 @@ for _, size in { 1, 2, 4 } do
 		local wall = next(engine.collisions)
 		assert(not wall, `A customer walked through {wall}`)
 		assert(most <= 7, `{most} shoppers at once`)
-		local text = {}
-		for _, child in gui(players[1], "Results").Panel:GetChildren() do
-			if child.Name == "Line" then
-				table.insert(text, child.Text)
-			end
-		end
+		local text = Bot.results(players[1])
 		print(`        ({table.concat(text, "; ")})`)
 		assertClean(engine)
 	end)

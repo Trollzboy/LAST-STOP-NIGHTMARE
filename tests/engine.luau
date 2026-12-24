@@ -11,6 +11,8 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
+local serde = require("@lune/serde")
+
 local db = roblox.getReflectionDatabase()
 local Engine = {}
 Engine.__index = Engine
@@ -18,7 +20,7 @@ Engine.__index = Engine
 local EVENTS = {
 	Instance = { "ChildAdded", "ChildRemoved", "DescendantAdded", "Destroying" },
 	RunService = { "RenderStepped" },
-	UserInputService = { "JumpRequest" },
+	UserInputService = { "JumpRequest", "InputBegan", "TouchTap" },
 	ProximityPrompt = { "Triggered" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	Humanoid = { "Died" },
@@ -89,6 +91,7 @@ function Engine.new(placePath: string)
 		_modules = {},
 		_signals = 0,
 		_walkers = {},
+		traffic = { attributes = {}, remotes = {} }, -- what the server sent to clients, counted by name
 		slid = {}, -- how far each body has moved without its walk animation
 		_tagged = {}, -- [tag] = set of instances in the game
 		_serial = 0,
@@ -208,6 +211,10 @@ function Engine:_runUntil(deadline: number)
 		end
 	end
 	self.time = deadline
+end
+
+function Engine:_sent(kind: string, name: string, receivers: number)
+	self.traffic[kind][name] = (self.traffic[kind][name] or 0) + receivers
 end
 
 function Engine:pendingThreads(): number
@@ -588,6 +595,9 @@ function Engine:_buildInstanceApi()
 			local data = dataOf[self]
 			if data.attributes[name] ~= value then
 				data.attributes[name] = value
+				if not engine.owner and isInGame(self) then
+					engine:_sent("attributes", name, #engine.players:GetPlayers())
+				end
 				if data.signals["Attribute:" .. name] then
 					data.signals["Attribute:" .. name]:fire()
 				end
@@ -614,6 +624,34 @@ function Engine:_buildInstanceApi()
 					part.CFrame = change * part.CFrame
 				end
 			end
+		end,
+	}
+	Methods.PVInstance = {
+		GetPivot = function(self)
+			local pivot = if self:IsA("BasePart")
+				then self
+				else self.PrimaryPart or self:FindFirstChild("HumanoidRootPart")
+			return pivot.CFrame
+		end,
+	}
+	Methods.HttpService = {
+		JSONEncode = function(_, value)
+			return serde.encode("json", value)
+		end,
+		JSONDecode = function(_, text)
+			return serde.decode("json", text)
+		end,
+	}
+	-- A plain perspective camera with a field of view of about 70 degrees.
+	Methods.Camera = {
+		WorldToScreenPoint = function(self, point)
+			local seen = self.CFrame:PointToObjectSpace(point)
+			local size = self.ViewportSize
+			local depth = -seen.Z
+			local x = size.X / 2 + seen.X / depth * size.Y * 0.7
+			local y = size.Y / 2 - seen.Y / depth * size.Y * 0.7
+			local isVisible = depth > 0 and x >= 0 and x <= size.X and y >= 0 and y <= size.Y
+			return roblox.Vector3.new(x, y, depth), isVisible
 		end,
 	}
 	Methods.Model.ScaleTo = function(self, scale)
@@ -775,11 +813,13 @@ function Engine:_buildInstanceApi()
 		end,
 		FireAllClients = function(self, first, ...)
 			assert(not engine.owner, "FireAllClients can only be called from the server")
+			engine:_sent("remotes", self.Name, #engine.players:GetPlayers())
 			signal(self, "OnClientEvent"):fire(nil, deepCopy(first), ...)
 		end,
 		FireClient = function(self, player, first, ...)
 			assert(not engine.owner, "FireClient can only be called from the server")
 			assert(player.Parent, "FireClient: player has left")
+			engine:_sent("remotes", self.Name, 1)
 			signal(self, "OnClientEvent"):fire(function(owner)
 				return owner == player
 			end, deepCopy(first), ...)
@@ -1087,7 +1127,6 @@ function Engine:leave(player)
 	if player.Character then
 		player.Character:Destroy()
 	end
-	player.Parent = nil
 	-- Its client stops running.
 	for i = #self._queue, 1, -1 do
 		if self._owners[self._queue[i].thread] == player then
@@ -1103,6 +1142,7 @@ function Engine:leave(player)
 			end
 		end
 	end
+	player:Destroy()
 end
 
 -- Runs a function as if that player's client had called it.

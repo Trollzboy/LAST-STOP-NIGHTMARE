@@ -1,5 +1,6 @@
 --[[
 	The match state machine: Lobby -> Intermission -> Shift -> Results -> Lobby.
+	A shift starts when everyone is ready. Players who are away are not waited for, but come along.
 	Pure: players are opaque keys and the time is passed in, so it is testable outside Roblox.
 ]]
 local GameFlow = {}
@@ -16,6 +17,7 @@ function GameFlow.new(config: Config, onChanged: (State, State) -> ())
 		_config = config,
 		_onChanged = onChanged,
 		_ready = {} :: { [any]: boolean },
+		_away = {} :: { [any]: boolean },
 	}, GameFlow)
 end
 
@@ -37,6 +39,11 @@ end
 
 function GameFlow:removePlayer(key: any)
 	self._ready[key] = nil
+	self._away[key] = nil
+end
+
+function GameFlow:setAway(key: any, isAway: boolean)
+	self._away[key] = if isAway then true else nil
 end
 
 -- Returns whether the change was accepted.
@@ -56,12 +63,14 @@ function GameFlow:isReady(key: any): boolean
 end
 
 function GameFlow:_everyoneReady(): boolean
-	for _, ready in self._ready do
-		if not ready then
+	local someoneReady = false
+	for key, ready in self._ready do
+		if not ready and not self._away[key] then
 			return false
 		end
+		someoneReady = someoneReady or ready
 	end
-	return next(self._ready) ~= nil
+	return someoneReady
 end
 
 -- Call regularly. Makes at most one transition per call.

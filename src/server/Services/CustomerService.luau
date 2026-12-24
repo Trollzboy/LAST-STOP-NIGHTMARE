@@ -1,5 +1,4 @@
 -- Brings customers to the station and runs their behaviours.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -10,6 +9,7 @@ local Server = script.Parent.Parent
 local Customer = require(Server.Customers.Customer)
 local Rig = require(Server.Customers.Rig)
 local Routes = require(Server.Customers.Routes)
+local Presence = require(Server.Presence)
 local AnomalyService = require(script.Parent.AnomalyService)
 local FuelService = require(script.Parent.FuelService)
 local ShiftService = require(script.Parent.ShiftService)
@@ -90,6 +90,31 @@ local function admit(behaviour: string)
 	perform(customer, module.run)
 end
 
+-- The walking customer with this VisitId, until their visit is settled.
+function CustomerService.byVisit(visitId: number): any
+	for customer, entry in live do
+		if not entry.isDismissed and customer.model and customer.model:GetAttribute("VisitId") == visitId then
+			return customer
+		end
+	end
+	return nil
+end
+
+-- The closest walking customer whose visit is not settled, within `range` studs.
+function CustomerService.nearest(position: Vector3, range: number): any
+	local nearest, best = nil, range
+	for customer, entry in live do
+		local model = customer.model
+		if not entry.isDismissed and model and model.Parent and model:GetAttribute("VisitId") then
+			local distance = (model:GetPivot().Position - position).Magnitude
+			if distance <= best then
+				nearest, best = customer, distance
+			end
+		end
+	end
+	return nearest
+end
+
 local function countShoppers(): number
 	local count = 0
 	for _, entry in live do
@@ -121,7 +146,7 @@ function CustomerService.start()
 				task.wait(CHECK_SECONDS)
 				local now = workspace:GetServerTimeNow()
 				local kind = schedule:poll(now, ShiftService.progress(now), {
-					players = #Players:GetPlayers(),
+					players = Presence.activeCount(),
 					shoppers = countShoppers(),
 					freePumps = FuelService.freePumps(),
 				})

@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
 local RequestGate = require(Shared.Logic.RequestGate)
 local SharedState = require(Shared.SharedState)
+local Presence = require(script.Parent.Presence)
 
 local Requests = {}
 
@@ -50,6 +51,9 @@ function Requests.allow(
 	local allowed, reason = gate:check(player, action, args, rule, readFacts(player, target), os.clock())
 	if not allowed and RunService:IsStudio() then
 		print(`[Requests] refused {action} from {player.Name}: {reason}`)
+	end
+	if allowed then
+		Presence.note(player)
 	end
 	return allowed
 end

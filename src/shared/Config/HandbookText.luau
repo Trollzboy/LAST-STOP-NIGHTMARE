@@ -21,6 +21,15 @@ return table.freeze({
 			},
 		},
 		{
+			Title = "Working together",
+			Lines = {
+				"Anyone can do any job. The Crew list shows what needs doing and who is where.",
+				"Call out if you cannot talk: ask for help, or point out a customer.",
+				"On the cameras, tap a customer to mark them for everyone. A mark is only an opinion.",
+				"Pay is equal. It depends on the grade, the goals and the hours you were here.",
+			},
+		},
+		{
 			Title = "If someone is standing outside",
 			Lines = {
 				"Hide before it sees you: the locker, the storage crates or the dumpster.",

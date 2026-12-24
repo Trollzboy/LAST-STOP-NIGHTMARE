@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local MapTags = require(Shared.Config.MapTags)
 local Collisions = require(script.Parent.Parent.Collisions)
+local Presence = require(script.Parent.Parent.Presence)
 
 local STANDING_HEIGHT = 3.5
 
@@ -34,6 +35,7 @@ local function moveToArea(player: Player)
 		humanoid.Sit = false
 		humanoid.Health = humanoid.MaxHealth
 		character:PivotTo(spawnFor(player).CFrame + Vector3.new(0, STANDING_HEIGHT, 0))
+		Presence.settle(player)
 	end
 end
 

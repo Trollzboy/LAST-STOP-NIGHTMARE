@@ -1,12 +1,13 @@
 # LAST STOP: NIGHTMARE: architecture and MVP plan
 
-Status: **Phase 3 built and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE3_TESTING.md)).**
+Status: **Phase 4 built and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE4_TESTING.md)).**
 
 | Phase | Auto | Studio |
 |---|---|---|
 | 1 Foundation | Done | Approved |
 | 2 Business simulation | Done | Approved |
-| 3 Horror slice | Done | **Waiting for you** |
+| 3 Horror slice | Done | Approved |
+| 4 Multiplayer | Done | **Waiting for you** |
 
 ## 1. Concept analysis
 
@@ -66,6 +67,7 @@ src/
   server/                   -> ServerScriptService
     Main.server.luau        starts services in a fixed order
     Requests.luau           the gate every client request passes through
+    Presence.luau           who is playing, and who has stopped without leaving
     Services/               one module per service
     Customers/              customer bodies, cars, walking and speech
     Behaviours/             what each kind of customer does, step by step (Shopper, Driver)
@@ -104,15 +106,19 @@ docs/
 | PowerService *(added)* | Whether there is power, and the generator | Phase 3 |
 | HidingService *(added)* | Who is hiding where | Phase 3 |
 | CrewService *(added)* | Who is down, reviving, waking up, and losing when everyone is down | Phase 3 |
+| TeamService *(added)* | Shared goals, who did what, pay and titles | Phase 4 |
+| CallOutService *(added)* | Quick messages, and marks on customers | Phase 4 |
 | DataService | Persistence | Phase 5 |
 | StoryService | Nights, documents, endings | Phase 5 |
 | PurchaseService | Receipts and cosmetics | Phase 6 |
 
 Services marked *(added)* are not in the brief. They keep the main services from growing into catch-all scripts. Later services are **not** created as empty stubs.
 
+**When something counts:** `EconomyService.onOutcome` reports how every visit ended and who decided it. TeamService listens and updates goals, titles and pay. Clients never report their own work.
+
 ### State sync
 
-- **Shared state** (clock, power, reputation, objectives) is stored as attributes on one replicated folder. Late joiners receive it automatically.
+- **Shared state** (clock, power, reputation, queue, goals) is stored as attributes on one replicated folder. Late joiners receive it automatically.
 - **Moments** (a scare, a sound, a verdict result) are sent as remote events.
 - **Client requests** pass through one gate: type check, rate limit, alive and in shift, distance, target state, then action.
 
@@ -220,7 +226,18 @@ Studio settings needed: enable Studio API access (Phase 5 only) and set max play
 - Phone and tablet: steady frame rate, no overlapping buttons.
 - Hostile client test: every remote sent bad data, spam and out-of-range targets.
 
-Phases 4-7 follow the brief. Each gets its own task table once the MVP has been playtested, because that feedback should shape them.
+### Phase 4: Multiplayer
+
+| # | Task | Auto | Studio |
+|---|---|---|---|
+| 4.1 | Crew list | Right for every situation, the same for a late joiner, fits every screen size | You know what to do next without asking |
+| 4.2 | Call-outs and marks | Spam and nonsense refused; never push out a warning; marks reveal nothing | Quick enough to use while scared, by touch |
+| 4.3 | Shared goals | Sized to the crew as it changes; careful crews reach 2-3 of 3 | They change how you play |
+| 4.4 | Team pay and titles | Equal pay by the hour; nothing for standing idle | Nobody feels they should compete |
+| 4.5 | Leaving, returning, idle | Hours, being down and goals survive a reconnect | Close a client mid-shift and join again |
+| 4.6 | Sync and load | Three random evenings of joining and leaving, no leftovers; 2.5 updates a second per player | Smooth with 4 clients and on a real phone |
+
+Phases 5-7 follow the brief. Each gets its own task table once the MVP has been playtested, because that feedback should shape them.
 
 ## 7. How we work
 
@@ -253,7 +270,7 @@ All four recommendations were approved.
 | Choice | Reason |
 |---|---|
 | Joining mid-shift puts you straight to work | Friends can join without waiting up to 18 minutes. Results show the hours each player worked. |
-| A shift starts only when **every** player is ready | Simple and fair for friends. An idle player can hold up the group; revisit if testing shows it matters. |
+| A shift starts only when **every** player is ready | Simple and fair for friends. Since Phase 4, players who are away are not waited for. |
 | Dying in Phase 1 means a 5-second respawn | Placeholder rule until downed and revive arrive in Phase 3. |
 | Monitors, handbook and generator have no prompts yet | They are scenery until Phase 3, so nothing pretends to work. |
 
@@ -288,6 +305,25 @@ All four recommendations were approved.
 | Resetting your character while hunted or down does not help | It would be an escape button. |
 | Nothing new flashes | The flashing limit below also covers blackouts and scares. |
 | Sounds are empty slots in `SoundConfig.luau` | I could not verify any sound I am allowed to use, so I did not guess. Everything a sound would say is also on screen. |
+
+### Choices made during Phase 4
+
+| Choice | Reason |
+|---|---|
+| No roles or classes | Everyone can always do every job. The crew list shows who is where, and titles at the end only describe what you did. |
+| Everyone earns the same per hour | Nobody fights over customers. Watching the cameras pays as much as the register. Titles carry no coins. |
+| Pay is shown but not saved | Saving is Phase 5. The results screen says so. |
+| Three goals a night, one of each kind, never the same as last night | One about work, one about judgement, one about not losing people. |
+| Goals follow the crew size over the whole night | Joining late or leaving is never a way to make them easier, and a teammate disconnecting cannot fail a limit. |
+| Serving an anomaly counts towards "Serve customers" | If the count stood still, it would give the anomaly away. |
+| A mark shows who made it, not whether they are right | The mark is an opinion. It keeps the talking, and the doubt, between players. |
+| Call-outs are fixed messages | They work by touch and across languages, and need no text filtering. |
+| Two minutes without moving or pressing anything means Away | Not waited for, not paid, and the night gets easier for the others. Moving undoes it at once. |
+| Anyone can take over the register after 12 seconds without a press | An idle player could hold it all night. The person relieved is told. |
+| Leaving and coming back does not get you up | It would be an escape button. |
+| If the last one standing disconnects, the others get the solo second chance, once per shift | **Changes a Phase 3 rule.** A dropped connection should not end everyone's night. |
+| Two players using a door within 0.6 seconds count as one | Otherwise the second press shuts it in someone's face. |
+| Marking on the cameras needs a mouse or touch | A gamepad would need its own cursor. Gamepad players can use "Watch this one" when nearby. |
 
 ### Lighting and materials pass (after Phase 2)
 

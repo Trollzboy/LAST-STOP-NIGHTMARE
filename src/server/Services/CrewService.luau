@@ -12,13 +12,14 @@ local Notify = require(script.Parent.Parent.Notify)
 local InteractionService = require(script.Parent.InteractionService)
 local ShiftService = require(script.Parent.ShiftService)
 local SpawnService = require(script.Parent.SpawnService)
+local TeamService = require(script.Parent.TeamService)
 
 local CHECK_SECONDS = 0.2
 local LYING_DROP = 2.3 -- how far the middle of the body drops when lying down
 
 local CrewService = {}
 
-local status = nil
+local status = nil -- by UserId, so it still knows someone who leaves and comes back
 local lying: { [Player]: { root: BasePart, standing: CFrame } } = {}
 
 local function now(): number
@@ -58,29 +59,33 @@ end
 
 -- Returns whether they were caught. False if they are already down or just got up.
 function CrewService.down(player: Player): boolean
-	if not status or not status:down(player, now()) then
+	if not status or not status:down(player.UserId, now()) then
 		return false
 	end
-	player:SetAttribute("Downed", status:wakesAt(player))
+	player:SetAttribute("Downed", status:wakesAt(player.UserId))
 	player:SetAttribute("Hunted", nil)
 	lieDown(player)
 	Notify.everyone(`{player.DisplayName} is down`, "Bad")
+	TeamService.count("Downed")
 	return true
 end
 
 -- Just got up, so cannot be hunted yet.
 function CrewService.isSafe(player: Player): boolean
-	return status ~= nil and status:isSafe(player, now())
+	return status ~= nil and status:isSafe(player.UserId, now())
 end
 
 local function update()
-	for _, player in status:update(now()) do
-		standUp(player)
-		SpawnService.bringBack(player)
-		Notify.player(player, "You wake up in the backroom", "Info")
+	local woken = status:update(now())
+	for _, player in Players:GetPlayers() do
+		if table.find(woken, player.UserId) then
+			standUp(player)
+			SpawnService.bringBack(player)
+			Notify.player(player, "You wake up in the backroom", "Info")
+		end
 	end
 	for player in lying do
-		player:SetAttribute("Downed", status:wakesAt(player)) -- a second chance can shorten it
+		player:SetAttribute("Downed", status:wakesAt(player.UserId)) -- a second chance can shorten it
 	end
 end
 
@@ -89,8 +94,9 @@ function CrewService.start()
 		states = { Shift = true },
 		action = function(helper, root)
 			for player, place in table.clone(lying) do
-				if place.root == root and status and status:revive(player, now()) then
+				if place.root == root and status and status:revive(player.UserId, now()) then
 					standUp(player)
+					TeamService.credit(helper, "Revived")
 					Notify.everyone(`{helper.DisplayName} helped {player.DisplayName} up`, "Good")
 				end
 			end
@@ -115,8 +121,9 @@ function CrewService.start()
 			status = nil
 		end)
 		local function join(player: Player)
-			status:add(player)
-			-- Resetting the character is not a way out: they are down again when they come back.
+			status:add(player.UserId)
+			player:SetAttribute("Downed", status:wakesAt(player.UserId))
+			-- Neither resetting the character nor leaving the game is a way out: they are still down.
 			local function watch(character: Model)
 				lying[player] = nil
 				local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -126,7 +133,7 @@ function CrewService.start()
 						CrewService.down(player)
 					end
 				end))
-				if status and status:isDown(player) then
+				if status and status:isDown(player.UserId) then
 					lieDown(player)
 				end
 			end
@@ -140,7 +147,7 @@ function CrewService.start()
 		end
 		cleanup:add(Players.PlayerAdded:Connect(join))
 		cleanup:add(Players.PlayerRemoving:Connect(function(player)
-			status:remove(player)
+			status:remove(player.UserId)
 			lying[player] = nil
 		end))
 		cleanup:add(task.spawn(function()
