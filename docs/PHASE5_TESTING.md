@@ -2,6 +2,8 @@
 
 Keep the **Output** window open. Copy me any red text, and any orange line that starts with a name in brackets, such as `[DataService]`.
 
+**New since the campaign:** a new player starts at Night 1, which has only two rules and no events. For the tests below, open the **Test menu** in the lobby, press `Nights`, and choose *Endless night*: it has everything.
+
 ## Before you start: let Studio save
 
 Without this everything works, but the lobby says *Your progress is not being saved* and it is gone when you press Stop.
@@ -36,7 +38,7 @@ The **Test menu** (bottom left) now also works in the lobby. Its **Coins** butto
 
 ## Achievements and screens
 
-- [ ] *Achievements* in the lobby lists all 14, with your progress.
+- [ ] *Achievements* in the lobby lists all 18, with your progress.
 - [ ] A new one appears in the results, and only once.
 - [ ] On the phone emulator: the lobby, both lists and the results fit, and the lists scroll with a finger.
 

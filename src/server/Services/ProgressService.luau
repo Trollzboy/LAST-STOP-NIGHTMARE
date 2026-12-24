@@ -70,8 +70,10 @@ function ProgressService.settle(summary)
 			local ending = nil
 			if summary.finale and survived then
 				ending = Story.ending(profile, summary.finale.clockedOut)
-				local stat = `Ending{ending}`
-				profile.stats[stat] = (profile.stats[stat] or 0) + 1
+				if Progress.counts(share) then -- whoever came for the last minute only gets to see it
+					local stat = `Ending{ending}`
+					profile.stats[stat] = (profile.stats[stat] or 0) + 1
+				end
 			end
 			local earned = Progress.addNight(profile, {
 				share = share,

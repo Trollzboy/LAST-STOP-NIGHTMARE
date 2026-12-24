@@ -1,8 +1,8 @@
-# Story proposal: seven nights
+# The story: seven nights
 
-**Status: a proposal. Nothing here is in the game yet. It needs your yes, your changes, or your own idea.**
+**Status: approved by you, and in the game. This page gives everything away.** The texts are in `PageConfig.luau`, `StoryConfig.luau` and `Customers.luau` in `src/shared/Config`. To test it, see [CAMPAIGN_TESTING.md](CAMPAIGN_TESTING.md).
 
-Your brief sets the shape: seven nights, a mystery told in pieces, and three endings (Escape, Truth, Bad). It does not say what the truth is. This is my suggestion, chosen because it explains things players already do and see.
+Your brief sets the shape: seven nights, a mystery told in pieces, and three endings (Escape, Truth, Bad). The truth behind it was chosen because it explains things players already do and see.
 
 ## The truth
 
@@ -43,8 +43,8 @@ Each night adds one new thing to play with and one piece of the story. Players f
 | Ending | How | What happens |
 |---|---|---|
 | **Escape** | Survive Night 7 | You clock out at dawn and drive away. The job ad is up again before you reach the road |
-| **Truth** | Find enough documents, then serve the Attendant and let him clock out | He leaves with the sunrise. The lights go off by themselves, for good |
-| **Bad** | You served too many that were not people, over all seven nights | You reach town. Everyone there faces away from you |
+| **Truth** | Find 12 of the 18 documents, as a crew, then serve the Attendant and let him clock out | He leaves with the sunrise. The lights go off by themselves, for good |
+| **Bad** | You served at least half of those that were not people, over all seven nights | You reach town. Everyone there faces away from you |
 
 Every ending can be reached alone. None needs a purchase.
 
@@ -52,12 +52,14 @@ Every ending can be reached alone. None needs a purchase.
 
 - **Unlocking:** surviving a night unlocks the next one for everyone who was there. A crew can play any night that one of them has unlocked, so friends can always play together.
 - **Failing** a night costs nothing but the night.
-- **After Night 7:** the endless night shift, as it is now, with everything switched on.
+- **After Night 7:** the endless night shift, with everything switched on.
 - **Tone:** dread, no gore. That keeps the audience wide.
-- **Already prepared:** saving, unlocking and rewards from this phase. Nights and documents would be data files, so you can rewrite any text without touching code.
+- **Easy to change:** nights and documents are data files, so you can rewrite any text without touching code.
 
-## Questions for you
+## What you decided
 
-1. Is this the truth you want? If you already have your own, tell me and I will fit the nights to it.
-2. Is the Attendant as a tragic figure right, or should he stay simply evil?
-3. Should each night be a full 18 minutes? Shorter early nights (about 10 minutes) would help new players.
+| Question | Your answer |
+|---|---|
+| Is this the truth? | Yes |
+| The Attendant: tragic or evil? | Tragic |
+| How long is a night? | Short at first, then longer: from 10 to 18 minutes |

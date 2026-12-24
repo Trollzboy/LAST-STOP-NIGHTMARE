@@ -9,14 +9,15 @@
 return table.freeze({
 	LastNight = 7, -- of the story. Nights after it have no pages and do not count towards the ending
 	PagesForTruth = 12, -- different pages, all the crew's put together
-	BadFrom = 1 / 3,
+	-- Someone alone cannot catch those who only show on camera while they work: about 3 in 10 get through.
+	BadFrom = 1 / 2,
 
 	-- What the lobby says about the town: the first line whose share is not below what this player let through.
 	Town = {
-		{ UpTo = 0.05, Text = "Word from town: everyone is well." },
-		{ UpTo = 0.2, Text = "Word from town: a few people seem unlike themselves." },
-		{ UpTo = 1 / 3, Text = "Word from town: some people keep their backs turned." },
-		{ UpTo = math.huge, Text = "Word from town: nobody has faced us all week." },
+		{ Below = 0.1, Text = "Word from town: everyone is well." },
+		{ Below = 0.3, Text = "Word from town: a few people seem unlike themselves." },
+		{ Below = 1 / 2, Text = "Word from town: some people keep their backs turned." },
+		{ Below = math.huge, Text = "Word from town: nobody has faced us all week." },
 	},
 
 	Endings = {

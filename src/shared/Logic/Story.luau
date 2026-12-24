@@ -123,7 +123,7 @@ end
 function Story.townText(profile: any): string
 	local let = Story.townShare(profile)
 	for _, line in StoryConfig.Town do
-		if let <= line.UpTo then
+		if let < line.Below then
 			return line.Text
 		end
 	end

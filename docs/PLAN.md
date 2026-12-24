@@ -1,6 +1,6 @@
 # LAST STOP: NIGHTMARE: architecture and MVP plan
 
-Status: **Phase 5 built except for the campaign, and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE5_TESTING.md)) and for your answer to the [story proposal](STORY.md).**
+Status: **Phase 5 is built, including the campaign, and passes its Auto tests. Waiting for Studio testing: [the campaign](CAMPAIGN_TESTING.md), [Phase 5](PHASE5_TESTING.md) and [Phase 4](PHASE4_TESTING.md).**
 
 | Phase | Auto | Studio |
 |---|---|---|
@@ -9,8 +9,8 @@ Status: **Phase 5 built except for the campaign, and passing its Auto tests. Wai
 | 3 Horror slice | Done | Approved |
 | 4 Multiplayer | Done | **Waiting for you** ([checklist](PHASE4_TESTING.md)) |
 | 5 Progression: saving, XP, coins, upgrades, achievements | Done | **Waiting for you** |
-| 5 Progression: campaign and endings | Not started: needs your answer to the [story proposal](STORY.md) | |
-| Art pass: detailed props | Done | **Waiting for you to import them** ([guide](PROPS.md)) |
+| 5 Progression: campaign and endings | Done | **Waiting for you** ([checklist](CAMPAIGN_TESTING.md)) |
+| Art pass: detailed props | Done | Approved. Still to do: save the import as `assets/Props.rbxm`, so that new builds include it ([guide](PROPS.md)) |
 
 ## 1. Concept analysis
 
@@ -114,7 +114,9 @@ docs/
 | DataService | Loading and saving progress, and who owns it | Phase 5 |
 | ProgressService *(added)* | Paying for a night once, and buying upgrades | Phase 5 |
 | UpgradeService *(added)* | What the station has tonight | Phase 5 |
-| StoryService | Nights, documents, endings | Phase 5, after the story is agreed |
+| NightService *(added)* | Which night the crew plays, who has unlocked what, and what tonight is like | Phase 5 |
+| PageService *(added)* | Laying out tonight's pages, and giving a found one to everyone | Phase 5 |
+| FinaleService *(added)* | The last customer of Night 7 | Phase 5 |
 | PurchaseService | Receipts and cosmetics | Phase 6 |
 
 Services marked *(added)* are not in the brief. They keep the main services from growing into catch-all scripts. Later services are **not** created as empty stubs.
@@ -251,7 +253,13 @@ Studio settings needed: enable Studio API access (Phase 5 only) and set max play
 | 5.2 | XP, levels, coins | Paid once, by the server, equal for equal hours; refuses every made-up request | The pace feels right |
 | 5.3 | Achievements | Each reachable, each given once | Seen in the results and the list |
 | 5.4 | Station upgrades | Price, level and order checked; each one measured at work | Worth buying, and still scary |
-| 5.5 | Campaign: nights, documents, endings | Waits for the [story proposal](STORY.md) | |
+| 5.5 | Campaign: nights, documents, endings | Every night played from start to end by simulated crews; only its own rules and events; every ending reached; nothing can keep the last night from ending | Each night feels different, and the last scene is clear |
+
+**How the campaign works.** A night is one entry in `NightConfig`: its length, how many rules are in force, which events may come and when, and its special customers. Nothing else in the code knows about single nights, except the last one (`FinaleService`). To add or change a night, edit that file. The endless night is the last entry.
+
+- **Choosing:** in the lobby, any night that someone in the crew has unlocked. Changing it makes everyone press Ready again.
+- **Unlocking:** survive, and be there for at least half of it.
+- **Endings:** *Truth* if the crew has 12 of the 18 pages between them and clocks him out. Otherwise each player gets their own: *Bad* if they let through at least half of everything that was not a person, over the seven nights, counting their best try of each; *Escape* if not.
 
 **How saving works.** Each player has one record: their progress, and a lock that says which visit to which server owns it. Reading takes the lock and the last save gives it back, so a second server waits instead of loading old data. Every save renews the lock. If a server crashes, others may take over after 7 minutes, and the crashed one can no longer write. Data that cannot be read, or that a newer version of the game wrote, is left alone. While progress is loading people can play; what they earn is added once it has loaded.
 
@@ -358,6 +366,23 @@ All four recommendations were approved.
 | Without permission to save, Studio plays on and says so | You can test everything without publishing first. |
 | No Roblox badges yet | They need ids that only you can create. Easy to add to the achievements later. |
 | With all upgrades, simulated crews do as well as without | They save time and nerves, not the decisions about customers. |
+
+### Choices made for the campaign
+
+| Choice | Reason |
+|---|---|
+| Nights last 10, 10, 12, 14, 16, 18 and 18 minutes. Pay and XP follow the length | You asked for short nights that grow. Repeating Night 1 is not the fastest way to earn. |
+| Rules that are not in force are never broken, and are missing from the handbook and the report list | Nobody is punished for something they were not told. |
+| The night of a crew is the highest one any of them has unlocked, and they can go back | Friends can always play together. Joining a friend's Night 6 unlocks Night 7 for you too. |
+| A page belongs to everyone in the server, also to those who join later that night | Nobody races for them or has to repeat a night because a friend was faster. |
+| Pages do not have to be found all. Missed ones can be fetched by playing the night again | Reading is for the curious. The Truth ending needs 12 of 18. |
+| Pages lie at random spots, and are only offered when nothing is in between | They cannot be learned by heart or read through a wall. |
+| The double on camera four is a picture for the player who watches, not something in the station | The others cannot see it. That starts the right conversation. |
+| The *Bad* ending begins at half, not at a third as first planned | In simulation even a perfect solo player lets about 3 in 10 through, because some only show on camera. Every ending must be reachable alone. |
+| The lobby gives a hint about it: "Word from town" | The ending should not come out of nowhere, and playing a night again can still change it. |
+| The last customer waits about 90 seconds. Doing nothing is an answer too | He leaves, and the crew gets its ending. At the latest, the night ends 170 seconds after 6 AM. |
+| Whoever joins in the last minutes sees the ending but does not earn it | The same rule as for every night: be there for half. |
+| Saved progress is now version 2 | Everything earned before stays. The story starts at Night 1 for everyone. |
 
 ### Lighting and materials pass (after Phase 2)
 

@@ -2,6 +2,8 @@
 
 Keep the **Output** window open. Copy me any red text, and any orange line that starts with a name in brackets, such as `[Attendant]`.
 
+**New since the campaign:** a new player starts at Night 1, which has only two rules and no events. For the tests below, open the **Test menu** in the lobby, press `Nights`, and choose *Endless night*: it has everything.
+
 ## Playing with several players on one computer
 
 1. In the testing dropdown at the top of Studio, choose **Server & Clients** and 2 clients. Then press Play.

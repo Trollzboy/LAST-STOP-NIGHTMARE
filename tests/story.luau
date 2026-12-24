@@ -214,12 +214,12 @@ case("the town: every night's best try counts, and decides between Bad and Escap
 	end
 	equal(Story.ending(profile, false), "Escape", "nobody met, nobody let through")
 	night(1, 4, 0)
-	night(2, 6, 4)
-	equal(Story.townShare(profile), 0.4)
+	night(2, 6, 5)
+	equal(Story.townShare(profile), 0.5)
 	equal(Story.ending(profile, false), "Bad")
 	equal(Story.ending(profile, true), "Truth", "whatever they did before")
-	night(2, 6, 5)
-	equal(Story.townShare(profile), 0.4, "a worse try is not kept")
+	night(2, 6, 6)
+	equal(Story.townShare(profile), 0.5, "a worse try is not kept")
 	night(2, 6, 1)
 	equal(Story.townShare(profile), 0.1)
 	equal(Story.ending(profile, false), "Escape")
@@ -237,7 +237,6 @@ case("the town: every night's best try counts, and decides between Bad and Escap
 		count += 1
 	end
 	equal(count, 4, "the lobby warns in steps")
-	one = nil
 end)
 
 case("pages: kept once, counted over the crew", function()
@@ -333,6 +332,36 @@ case("events: 1600 simulated nights have only what each night allows, and what i
 	for number = 2, LAST do
 		assert(cost[number] > cost[number - 1], `Night {number} is quieter than the one before`)
 	end
+end)
+
+case("events: one that may come only so often stops coming, however much room there is", function()
+	local function visits(mostTimes: number?): number
+		local most = 0
+		for seed = 1, 40 do
+			local night = {
+				Events = { MissingStock = {}, Attendant = { FromHour = 0, MostTimes = mostTimes } },
+				Budget = 6,
+			}
+			local director = Director.new(EventConfig, randomSource(seed), night)
+			local count, running, endsAt = 0, nil, 0
+			for now = 0, 3600 do -- a very long night
+				if running and now >= endsAt then
+					director:finished(running, now)
+					running = nil
+				end
+				local name = director:update(now, { hour = now / 600, players = 4, threat = 5 })
+				if name then
+					running, endsAt = name, now + 20
+					count += if name == "Attendant" then 1 else 0
+				end
+			end
+			most = math.max(most, count)
+		end
+		return most
+	end
+	assert(visits(nil) > 2, "there would be room for more")
+	equal(visits(1), 1)
+	equal(visits(2), 2)
 end)
 
 ---------------------------------------------------------------- choosing a night
@@ -442,11 +471,28 @@ case("choosing: any night one of the crew has, and everyone is asked again", fun
 	engine:leave(robin)
 	engine:run(1)
 	equal(state(engine, "Night"), 1)
+	Play.given(engine.cloud, 3, { story = { Unlocked = 4 } })
 	local alex = engine:join("Alex", 3)
 	engine:run(1)
-	equal(state(engine, "Night"), 1, "a new crew starts at the beginning")
-	assert(gui(alex, "Lobby").Panel.Night.Title.Text:find("Night 1", 1, true))
+	equal(state(engine, "Night"), 4, "a new crew starts where it was")
+	assert(gui(alex, "Lobby").Panel.Night.Title.Text:find("Night 4", 1, true))
 	Play.assertClean(engine)
+end)
+
+case("only the rules in force are broken: nobody can be caught out by one they were never told", function()
+	local broken = {}
+	for seed = 1, 4 do
+		local engine, players = boot({ "Casey" }, { night = 1, seed = seed })
+		Bot.run(engine, { Bot.new(engine, players[1], { judges = false }) }, 620, function()
+			return state(engine, "State") == "Results"
+		end)
+		for rule in results(players[1]):gmatch("%(rule (%d)%)") do
+			broken[tonumber(rule)] = true
+		end
+		Play.assertClean(engine)
+	end
+	assert(broken[1] and broken[2], "both were broken")
+	assert(not broken[3] and not broken[4], "and no others")
 end)
 
 case("choosing: when the one who unlocked it leaves the lobby, the crew gets a night it has", function()
@@ -464,7 +510,7 @@ end)
 case("the lobby fits a phone with everything in it", function()
 	local engine, players = lobby(
 		{ "Casey", "Robin", "Sam", "Alex" },
-		{ night = 5, story = { Met1 = 9, Let1 = 2 } }
+		{ night = 5, story = { Met1 = 9, Let1 = 3 } }
 	)
 	local panel = gui(players[1], "Lobby").Panel
 	equal(panel.Town.Visible, true)
@@ -475,6 +521,53 @@ case("the lobby fits a phone with everything in it", function()
 	engine:run(0.2)
 	equal(panel.Town.Visible, false, "makes room for the warning")
 	Play.assertFitsPhone(players[1], "Lobby")
+	Play.assertClean(engine)
+end)
+
+case("the test menu: unlocks nights and pages, fits a phone, and does nothing in the live game", function()
+	local engine, players = lobby({ "Casey" }, {})
+	local p = players[1]
+	press(engine, gui(p, "Debug").Toggle)
+	local grid, count = gui(p, "Debug").Panel, 0
+	for _, button in grid:GetChildren() do
+		count += if button:IsA("TextButton") then 1 else 0
+	end
+	assert(math.ceil(count / 2) * 40 + 12 <= Play.PHONE.height, `{count} buttons do not fit`)
+	Play.command(engine, p, "Nights")
+	engine:run(0.5)
+	equal(state(engine, "Unlocked"), 8)
+	equal(state(engine, "Night"), 1, "the choice stays with the crew")
+	Play.command(engine, p, "Pages")
+	engine:run(0.5)
+	press(engine, gui(p, "Lobby").Panel.More.Pages)
+	assert(gui(p, "Pages").Panel.Detail.Text:find("18 of 18", 1, true), gui(p, "Pages").Panel.Detail.Text)
+	Play.command(engine, p, "Dawn") -- not in a shift: nothing happens
+	Play.assertClean(engine)
+
+	math.randomseed(5)
+	engine = Engine.new("build/LastStop.rbxl")
+	engine:startServer()
+	p = engine:join("Casey", 1)
+	engine:run(1)
+	for _, wanted in { "Nights", "Pages" } do
+		Play.send(engine, p, "DebugRun", wanted)
+		engine:run(0.6)
+	end
+	equal(state(engine, "Unlocked"), 1)
+	begin(engine)
+	Play.send(engine, p, "DebugRun", "Dawn")
+	Play.send(engine, p, "DebugRun", "Guest:Earl")
+	engine:run(8)
+	equal(state(engine, "State"), "Shift")
+	equal(#Play.walkers(engine), 0)
+	equal(
+		next(
+			engine
+				:require(engine.game:GetService("ServerScriptService").Server.Services.DataService)
+				.profile(p).pages
+		),
+		nil
+	)
 	Play.assertClean(engine)
 end)
 
@@ -545,11 +638,24 @@ case("pages: whoever finds one reads it, and everyone keeps it", function()
 	end)
 	equal(#pagesLying(engine), 0, "none are left behind")
 
+	-- The next night counts from one again.
+	equal(state(engine, "Night"), 4)
+	begin(engine)
+	local first = pagesLying(engine)[1]
+	place(p, first.Position.X, first.Position.Z)
+	trigger(engine, first, p)
+	assert(Play.notices(q):find("Page 1 of 3 found", 1, true), Play.notices(q))
+	press(engine, gui(p, "Page").Panel.Close)
+	Play.command(engine, p, "Dawn")
+	waitUntil(engine, 40, "the lobby", function()
+		return state(engine, "State") == "Lobby"
+	end)
+
 	-- The list in the lobby.
 	press(engine, gui(late, "Lobby").Panel.More.Pages)
 	local list = gui(late, "Pages").Panel
 	Play.assertFitsPhone(late, "Pages")
-	assert(list.Detail.Text:find("2 of 18", 1, true), list.Detail.Text)
+	assert(list.Detail.Text:find("3 of 18", 1, true), list.Detail.Text)
 	local known, unknown = 0, 0
 	for _, row in list.List:GetChildren() do
 		if row:IsA("Frame") then
@@ -564,9 +670,34 @@ case("pages: whoever finds one reads it, and everyone keeps it", function()
 			end
 		end
 	end
-	equal(known, 2)
-	equal(unknown, 16)
+	equal(known, 3)
+	equal(unknown, 15)
 	Play.assertClean(engine)
+end)
+
+case("pages: two of a kind never share a spot, even if the map has no spot to spare", function()
+	for seed = 1, 4 do
+		local engine, players = lobby({ "Casey" }, { night = 3, isCalm = true, seed = seed, length = 60 })
+		local left = 0
+		for _, spot in tagged(engine, "PageSpot") do
+			if spot:GetAttribute("Area") == "Back" then
+				left += 1
+				if left > 2 then
+					spot:Destroy()
+				end
+			end
+		end
+		begin(engine)
+		local at = {}
+		for _, page in pagesLying(engine) do
+			local key = `{page.Position.X} {page.Position.Z}`
+			assert(not at[key], "two pages at one spot")
+			at[key] = true
+		end
+		equal(#pagesLying(engine), 3)
+		engine:leave(players[1])
+		Play.assertClean(engine)
+	end
 end)
 
 case("pages: each night has its own, at different places, and the endless night has none", function()
@@ -679,6 +810,20 @@ case("the stranger: refusing is right, serving is a mistake, and the results say
 	end
 end)
 
+case("guests come only when they are invited, even if nobody else can come", function()
+	local engine = lobby({ "Casey" }, { night = 8, isCalm = true })
+	local rig = engine:require(engine.game:GetService("ServerScriptService").Server.Customers.Rig)
+	rig.isReady = function(name)
+		return Customers[name] ~= nil and Customers[name].Case ~= nil
+	end
+	begin(engine)
+	for _ = 1, 60 do
+		engine:run(1)
+		equal(#Play.walkers(engine), 0)
+	end
+	Play.assertClean(engine)
+end)
+
 ---------------------------------------------------------------- camera doubles
 
 local function doubles(engine): { any }
@@ -743,6 +888,13 @@ case("camera doubles: every camera has a place for one, and calm nights have non
 		for _, spot in spots do
 			assert(spot.Position.Y < 1, `{camera.Name}: a double would float at {spot.Position}`)
 		end
+		-- Not where someone is standing: there it would only look like them.
+		local p = engine.players:GetPlayers()[1]
+		place(p, spots[1].Position.X, spots[1].Position.Z)
+		for _, spot in service.doubleSpots(camera) do
+			assert((spot.Position - Play.root(p).Position).Magnitude > 13, `{camera.Name}: too close`)
+		end
+		place(p, 0, 100)
 	end
 	local p = engine.players:GetPlayers()[1]
 	place(p, 26, -18)
@@ -848,6 +1000,8 @@ case("the truth: with enough pages between them, he clocks out and the lights st
 		equal(profile.story.Unlocked, 8)
 	end
 	equal(state(engine, "Power"), true, "for the next night")
+	engine:run(ShiftConfig.ResultsSeconds)
+	equal(state(engine, "State"), "Results", "there is time to read the ending")
 	waitUntil(engine, ShiftConfig.EndingSeconds, "the lobby", function()
 		return state(engine, "State") == "Lobby"
 	end)
@@ -861,8 +1015,8 @@ case("the other endings: he leaves, and the town decides", function()
 		{
 			{ pages = 11, action = "Serve", let = 1, ending = "Escape", hint = "11 of the 12 pages" },
 			{ pages = 18, action = "Refuse", let = 1, ending = "Escape", hint = "only wanted to clock out" },
-			{ pages = 18, action = "Report", let = 5, ending = "Home", hint = "only wanted to clock out" },
-			{ pages = 0, action = "Nothing", let = 5, ending = "Home", hint = "only wanted to clock out" },
+			{ pages = 18, action = "Report", let = 9, ending = "Home", hint = "only wanted to clock out" },
+			{ pages = 0, action = "Nothing", let = 9, ending = "Home", hint = "only wanted to clock out" },
 		}
 	do
 		local engine, players = boot(
@@ -912,8 +1066,7 @@ case("the last customer cannot keep the night from ending", function()
 
 	-- Someone keeps opening and closing the register and never decides.
 	engine, players = boot({ "Casey" }, { night = 7, isCalm = true })
-	local him = dawn(engine, players[1])
-	local began = engine.time
+	local him, began = dawn(engine, players[1]), engine.time
 	press(engine, gui(players[1], "Register").Panel.Buttons.Option1)
 	waitUntil(engine, FINALE.LongestSeconds + 5, "the results", function()
 		press(engine, gui(players[1], "Register").Panel.Leave)
@@ -922,6 +1075,23 @@ case("the last customer cannot keep the night from ending", function()
 	end)
 	assert(engine.time - began <= FINALE.LongestSeconds + 5)
 	equal(him.Parent, nil)
+	Play.assertClean(engine)
+
+	-- The scene gets stuck.
+	engine, players = lobby({ "Casey" }, { night = 7, isCalm = true })
+	local entity = engine:require(engine.game:GetService("ServerScriptService").Server.Entities.Attendant)
+	entity.isReady = function()
+		while true do
+			engine.globals.task.wait(1)
+		end
+	end
+	begin(engine)
+	Play.command(engine, players[1], "Dawn")
+	engine:run(FINALE.LongestSeconds)
+	equal(state(engine, "State"), "Shift")
+	engine:run(6)
+	equal(state(engine, "State"), "Results")
+	equal(ending(players[1]), "Escape")
 	Play.assertClean(engine)
 
 	-- His body never loads: the night ends at six as always.
@@ -935,6 +1105,23 @@ case("the last customer cannot keep the night from ending", function()
 	engine:run(6)
 	equal(state(engine, "State"), "Results")
 	equal(ending(players[1]), "Escape")
+	Play.assertClean(engine)
+end)
+
+case("the last customer: who comes for the last minute sees the ending, and has not earned it", function()
+	local engine, players = boot({ "Casey" }, { night = 7, pages = 18, isCalm = true, length = 120 })
+	engine:run(100)
+	local late = engine:join("Robin", 2)
+	engine:run(2)
+	dawn(engine, players[1])
+	serveHim(engine, players[1])
+	untilResults(engine)
+	equal(ending(late), "The truth")
+	equal(saved(engine, 1).stats.EndingTruth, 1)
+	local profile = saved(engine, 2)
+	equal(profile.stats.EndingTruth, nil)
+	equal(profile.achievements.Truth, nil)
+	equal(Story.unlocked(profile), 1)
 	Play.assertClean(engine)
 end)
 
