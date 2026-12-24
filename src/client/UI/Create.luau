@@ -1,0 +1,74 @@
+-- Small helpers for building UI in code.
+local Theme = require(script.Parent.Theme)
+
+local Create = {}
+
+function Create.instance(className: string, properties: { [string]: any }, children: { Instance }?): any
+	local instance = Instance.new(className)
+	for name, value in properties do
+		if name ~= "Parent" then
+			(instance :: any)[name] = value
+		end
+	end
+	for _, child in children or {} do
+		child.Parent = instance
+	end
+	instance.Parent = properties.Parent
+	return instance
+end
+
+-- A dark rounded panel that grows to fit its children, stacked top to bottom.
+function Create.panel(properties: { [string]: any }): Frame
+	local panel = Create.instance("Frame", {
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = Theme.PanelTransparency,
+		BorderSizePixel = 0,
+		AutomaticSize = Enum.AutomaticSize.Y,
+	}, {
+		Create.instance("UICorner", { CornerRadius = Theme.Corner }),
+		Create.instance("UIPadding", {
+			PaddingTop = UDim.new(0, 12),
+			PaddingBottom = UDim.new(0, 12),
+			PaddingLeft = UDim.new(0, 16),
+			PaddingRight = UDim.new(0, 16),
+		}),
+		Create.instance("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 6),
+		}),
+	})
+	for name, value in properties do
+		(panel :: any)[name] = value
+	end
+	return panel
+end
+
+function Create.label(properties: { [string]: any }): TextLabel
+	local label = Create.instance("TextLabel", {
+		BackgroundTransparency = 1,
+		FontFace = Theme.Font,
+		TextColor3 = Theme.Text,
+		TextSize = 18,
+		Size = UDim2.new(1, 0, 0, 22),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
+	for name, value in properties do
+		(label :: any)[name] = value
+	end
+	return label
+end
+
+-- A ScreenGui whose contents shrink on small screens and grow slightly on large ones.
+function Create.screen(name: string, displayOrder: number): (ScreenGui, UIScale)
+	local gui = Create.instance("ScreenGui", {
+		Name = name,
+		DisplayOrder = displayOrder,
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	})
+	local scale = Create.instance("UIScale", { Parent = gui })
+	return gui, scale
+end
+
+return Create

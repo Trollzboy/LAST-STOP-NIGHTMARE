@@ -1,0 +1,134 @@
+-- Lobby panel: who is here, who is ready, the ready button and the countdown.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Net = require(Shared.Net)
+local SharedState = require(Shared.SharedState)
+local UI = script.Parent.Parent.UI
+local Create = require(UI.Create)
+local Responsive = require(UI.Responsive)
+local Theme = require(UI.Theme)
+
+local LobbyController = {}
+
+function LobbyController.start()
+	local localPlayer = Players.LocalPlayer
+	local remote = Net.remote(Net.Names.SetReady)
+
+	local gui, scale = Create.screen("Lobby", 2)
+	local panel = Create.panel({
+		Name = "Panel",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(300, 0),
+		Parent = gui,
+	})
+	local title = Create.label({
+		Name = "Title",
+		LayoutOrder = 1,
+		FontFace = Theme.FontBold,
+		TextColor3 = Theme.Accent,
+		TextSize = 20,
+		Size = UDim2.new(1, 0, 0, 26),
+		Parent = panel,
+	})
+	local rows = Create.instance("Frame", {
+		Name = "Players",
+		LayoutOrder = 2,
+		BackgroundTransparency = 1,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 0),
+		Parent = panel,
+	}, {
+		Create.instance("UIListLayout", { SortOrder = Enum.SortOrder.Name }),
+	})
+	local button = Create.instance("TextButton", {
+		Name = "Ready",
+		LayoutOrder = 3,
+		FontFace = Theme.FontBold,
+		TextSize = 20,
+		Size = UDim2.new(1, 0, 0, 60),
+		BorderSizePixel = 0,
+		Parent = panel,
+	}, {
+		Create.instance("UICorner", { CornerRadius = Theme.Corner }),
+	})
+
+	-- `leaving` may still be in the player list while it is being removed.
+	local function refreshRows(leaving: Player?)
+		for _, child in rows:GetChildren() do
+			if child:IsA("TextLabel") then
+				child:Destroy()
+			end
+		end
+		for _, player in Players:GetPlayers() do
+			if player == leaving then
+				continue
+			end
+			local ready = player:GetAttribute("Ready") == true
+			Create.label({
+				Name = player.Name,
+				Text = `{player.DisplayName}  -  {if ready then "Ready" else "Not ready"}`,
+				TextColor3 = if ready then Theme.Good else Theme.Muted,
+				Parent = rows,
+			})
+		end
+		local isReady = localPlayer:GetAttribute("Ready") == true
+		button.Text = if isReady then "Not ready yet" else "Ready to clock in"
+		button.BackgroundColor3 = if isReady then Theme.Button else Theme.Accent
+		button.TextColor3 = if isReady then Theme.Text else Theme.OnAccent
+	end
+
+	local function refreshTitle()
+		local endsAt = SharedState.get("StateEndsAt")
+		if SharedState.get("State") == "Intermission" and endsAt then
+			local left = math.max(0, math.ceil(endsAt - workspace:GetServerTimeNow()))
+			title.Text = `Shift starts in {left}`
+		else
+			title.Text = "Waiting for everyone to be ready"
+		end
+	end
+
+	local countdown: thread? = nil
+	local function refreshState()
+		local state = SharedState.get("State")
+		gui.Enabled = state == "Lobby" or state == "Intermission"
+		refreshTitle()
+		if countdown then
+			task.cancel(countdown)
+			countdown = nil
+		end
+		if state == "Intermission" then
+			countdown = task.spawn(function()
+				while true do
+					task.wait(0.2)
+					refreshTitle()
+				end
+			end)
+		end
+	end
+
+	local function watch(player: Player)
+		player:GetAttributeChangedSignal("Ready"):Connect(function()
+			refreshRows()
+		end)
+		refreshRows()
+	end
+
+	button.Activated:Connect(function()
+		remote:FireServer(localPlayer:GetAttribute("Ready") ~= true)
+	end)
+	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(refreshRows)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	SharedState.changed("State"):Connect(refreshState)
+	refreshState()
+
+	Responsive.track(scale)
+	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+end
+
+return LobbyController

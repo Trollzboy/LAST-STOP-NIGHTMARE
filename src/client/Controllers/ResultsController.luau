@@ -1,0 +1,73 @@
+-- The end-of-shift summary.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Clock = require(Shared.Logic.Clock)
+local Net = require(Shared.Net)
+local SharedState = require(Shared.SharedState)
+local UI = script.Parent.Parent.UI
+local Create = require(UI.Create)
+local Responsive = require(UI.Responsive)
+local Theme = require(UI.Theme)
+
+local ResultsController = {}
+
+function ResultsController.start()
+	local gui, scale = Create.screen("Results", 3)
+	gui.Enabled = false
+	local panel = Create.panel({
+		Name = "Panel",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.fromOffset(380, 0),
+		Parent = gui,
+	})
+	local title = Create.label({
+		Name = "Title",
+		LayoutOrder = 1,
+		FontFace = Theme.FontBold,
+		TextSize = 28,
+		Size = UDim2.new(1, 0, 0, 36),
+		Parent = panel,
+	})
+	local detail = Create.label({
+		Name = "Detail",
+		LayoutOrder = 2,
+		TextColor3 = Theme.Muted,
+		Parent = panel,
+	})
+
+	local function show(summary)
+		for _, child in panel:GetChildren() do
+			if child.Name == "Worker" then
+				child:Destroy()
+			end
+		end
+		local survived = summary.outcome == "Survived"
+		title.Text = if survived then "Shift survived" else "Shift failed"
+		title.TextColor3 = if survived then Theme.Good else Theme.Bad
+		detail.Text = `Shift {summary.shiftNumber} ended at {Clock.format(summary.endedHour)}`
+		for i, worker in summary.crew do
+			Create.label({
+				Name = "Worker",
+				LayoutOrder = 2 + i,
+				Text = string.format("%s  -  %.1f hours worked", worker.name, worker.hours),
+				Parent = panel,
+			})
+		end
+		gui.Enabled = true
+	end
+
+	Net.remote(Net.Names.ShiftResults).OnClientEvent:Connect(show)
+	SharedState.changed("State"):Connect(function()
+		if SharedState.get("State") ~= "Results" then
+			gui.Enabled = false
+		end
+	end)
+
+	Responsive.track(scale)
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+return ResultsController

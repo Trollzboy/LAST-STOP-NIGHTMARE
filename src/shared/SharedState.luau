@@ -1,0 +1,45 @@
+--[[
+	State every client may see, stored as attributes on one replicated folder.
+	Late joiners get the current values automatically. Only the server's writes replicate.
+	Never put secrets here: clients can read all of it.
+
+	State          "Lobby" | "Intermission" | "Shift" | "Results"
+	StateEndsAt    server time the state ends, or nil
+	ShiftNumber    shifts started on this server
+	ShiftStartedAt server time the shift began, or nil
+	ShiftLength    shift length in seconds, or nil
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER = "GameState"
+
+local SharedState = {}
+
+function SharedState.create()
+	assert(RunService:IsServer(), "Only the server creates shared state")
+	local folder = Instance.new("Folder")
+	folder.Name = FOLDER
+	folder:SetAttribute("State", "Lobby")
+	folder:SetAttribute("ShiftNumber", 0)
+	folder.Parent = ReplicatedStorage
+end
+
+function SharedState.folder(): Folder
+	return ReplicatedStorage:WaitForChild(FOLDER) :: Folder
+end
+
+function SharedState.get(name: string): any
+	return SharedState.folder():GetAttribute(name)
+end
+
+function SharedState.set(name: string, value: any)
+	assert(RunService:IsServer(), "Only the server changes shared state")
+	SharedState.folder():SetAttribute(name, value)
+end
+
+function SharedState.changed(name: string): RBXScriptSignal
+	return SharedState.folder():GetAttributeChangedSignal(name)
+end
+
+return SharedState

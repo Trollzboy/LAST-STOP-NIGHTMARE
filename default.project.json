@@ -1,0 +1,52 @@
+{
+  "name": "LAST STOP NIGHTMARE",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 14,
+        "CharacterWalkSpeed": 14
+      },
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" }
+      }
+    },
+    "Players": {
+      "$properties": { "CharacterAutoLoads": false }
+    },
+    "Workspace": {
+      "$properties": { "StreamingEnabled": true },
+      "$attributes": { "TestShiftSeconds": 120 },
+      "Map": { "$path": "assets/Map.rbxm" }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 0,
+        "Brightness": 1.5,
+        "Ambient": [0.2, 0.21, 0.27],
+        "OutdoorAmbient": [0.2, 0.22, 0.3],
+        "GlobalShadows": true
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.38,
+          "Offset": 0.1,
+          "Color": [0.24, 0.27, 0.33],
+          "Decay": [0.1, 0.11, 0.15],
+          "Glare": 0,
+          "Haze": 1.6
+        }
+      }
+    },
+    "SoundService": {
+      "$properties": { "RespectFilteringEnabled": true }
+    }
+  }
+}

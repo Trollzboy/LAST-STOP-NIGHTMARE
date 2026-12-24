@@ -1,6 +1,12 @@
 # LAST STOP: NIGHTMARE: architecture and MVP plan
 
-Status: **awaiting approval. No game code has been written.**
+Status: **Phase 1 built and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE1_TESTING.md)).**
+
+| Phase | Auto | Studio |
+|---|---|---|
+| 1 Foundation | Done | **Waiting for you** |
+| 2 Business simulation | - | - |
+| 3 Horror slice | - | - |
 
 ## 1. Concept analysis
 
@@ -52,12 +58,14 @@ Multiplayer is Phase 4 in the brief. **Server authority and state sync need to b
 default.project.json        Rojo mapping
 src/
   shared/                   -> ReplicatedStorage.Shared
-    Config/                 Shift, Products, Customers, Tells, Events, Nights
-    Logic/                  pure, tested: Clock, Scoring, Verdict, Director, Checkout
+    Config/                 ShiftConfig, MapTags; later Products, Customers, Tells, Events, Nights
+    Logic/                  pure, tested: Clock, GameFlow, ShiftSession, RequestGate; later Scoring, Verdict, Director
     Net.luau                the only place remotes are defined
-    Types.luau, Cleanup.luau
+    SharedState.luau        state every client can see
+    Cleanup.luau
   server/                   -> ServerScriptService
     Main.server.luau        starts services in a fixed order
+    Requests.luau           the gate every client request passes through
     Services/               one module per service
     Behaviours/             customer and entity behaviour modules
   client/                   -> StarterPlayerScripts
@@ -79,6 +87,8 @@ docs/
 | GameService | Lobby / Intermission / Shift / Results state, players joining and leaving | Phase 1 |
 | ShiftService | Clock, objectives, win and fail | Phase 1 |
 | InteractionService | Every world interaction, with distance, state and rate checks | Phase 1 |
+| SpawnService *(added)* | Where characters appear, respawning, moving between lobby and station | Phase 1 |
+| DoorService *(added)* | Swinging doors | Phase 1 |
 | CustomerService | Spawning, queues, movement, patience | Phase 2 |
 | StationService *(added)* | Shelves, stock, register, pumps, power | Phase 2 |
 | EconomyService | Shift earnings, later coins and XP | Phase 2 |
@@ -90,7 +100,7 @@ docs/
 | StoryService | Nights, documents, endings | Phase 5 |
 | PurchaseService | Receipts and cosmetics | Phase 6 |
 
-Two services are added so that CustomerService and AnomalyService do not grow into catch-all scripts. Later services are **not** created as empty stubs.
+Services marked *(added)* are not in the brief. They keep the main services from growing into catch-all scripts. Later services are **not** created as empty stubs.
 
 ### State sync
 
@@ -217,9 +227,11 @@ Phases 4-7 follow the brief. Each gets its own task table once the MVP has been 
 
 A small trial in the development environment generated a map model from code, built a Roblox place file, read it back correctly, and ran a unit test and format check. Versions: Rojo 7.8.1, Lune 0.11.2, StyLua 2.7.0, selene 0.33.0.
 
-**Known limits:** I cannot run Roblox Studio, so physics, animation, UI appearance, sound, performance and *feel* depend on your testing. The linter's Roblox rule set also needs a download that is blocked here, so I will use a hand-written one, which catches less.
+**Known limits:** I cannot run Roblox Studio, so physics, animation, UI appearance, sound, performance and *feel* depend on your testing. The game tests boot the real place file in a small stand-in for the Roblox engine (`tests/engine.luau`), which checks logic, property names and types but not physics, visuals or real networking. The linter here uses an offline rule set that does not know every Roblox class.
 
-## 8. Decisions needed
+## 8. Decisions
+
+All four recommendations were approved.
 
 | # | Decision | Recommendation |
 |---|---|---|
@@ -227,3 +239,14 @@ A small trial in the development environment generated a map model from code, bu
 | 2 | Verdict system (Serve / Refuse / Report with a named rule)? | **Yes.** It is the core of the game, so change it now if it does not match your vision. |
 | 3 | Downed and revive rules in section 1? | **Yes.** |
 | 4 | Rojo live sync, or open built place files? | **Rojo**, if you are comfortable installing it. Built files work too. |
+
+### Choices made during Phase 1
+
+| Choice | Reason |
+|---|---|
+| Joining mid-shift puts you straight to work | Friends can join without waiting up to 18 minutes. Results show the hours each player worked. |
+| A shift starts only when **every** player is ready | Simple and fair for friends. An idle player can hold up the group; revisit if testing shows it matters. |
+| Dying in Phase 1 means a 5-second respawn | Placeholder rule until downed and revive arrive in Phase 3. |
+| The front entrance is an open doorway | It gets automatic doors in Phase 2, when customers need them. |
+| Shelves, register, pumps, monitors and generator have no prompts yet | They are scenery until their phase, so nothing pretends to work. |
+| "Failed" exists in code but nothing can trigger it yet | Reputation (Phase 2) and downs (Phase 3) will. It is covered by the Auto tests. |

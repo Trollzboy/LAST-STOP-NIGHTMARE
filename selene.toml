@@ -1,0 +1,5 @@
+std = "roblox"
+
+[lints]
+shadowing = "deny"
+unused_variable = "deny"
