@@ -6,6 +6,6 @@ local roblox = require("@lune/roblox")
 return function(path: string): any
 	return luau.load(fs.readFile(path .. ".luau"), {
 		debugName = path,
-		environment = { Color3 = roblox.Color3, Vector3 = roblox.Vector3 },
+		environment = { CFrame = roblox.CFrame, Color3 = roblox.Color3, Vector3 = roblox.Vector3 },
 	})()
 end

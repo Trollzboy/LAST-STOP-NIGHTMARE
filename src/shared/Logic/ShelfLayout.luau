@@ -57,4 +57,26 @@ function ShelfLayout.slots(
 	return slots
 end
 
+-- Where detailed products stand, `y` being the board under them. They face the same way as the display.
+function ShelfLayout.places(
+	sizeX: number,
+	sizeY: number,
+	sizeZ: number,
+	facing: string,
+	count: number
+): { { x: number, y: number, z: number } }
+	local places = {}
+	if sizeY > 4 then -- two side by side on each of the refrigerator's three shelves, the top ones sold first
+		for i = 0, count - 1 do
+			local z = (i % 2 - 0.5) * sizeZ * 0.42
+			table.insert(places, { x = direction(facing) * 0.55, y = -1.45 + i // 2 * 1.7, z = z })
+		end
+	else
+		for _, slot in ShelfLayout.slots(sizeX, sizeY, sizeZ, facing, count) do
+			table.insert(places, { x = slot.x, y = slot.y - slot.sizeY / 2, z = slot.z })
+		end
+	end
+	return places
+end
+
 return ShelfLayout

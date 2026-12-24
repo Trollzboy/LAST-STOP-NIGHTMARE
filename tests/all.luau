@@ -5,7 +5,7 @@ local task = require("@lune/task")
 local SHARDS = 4
 local AT_ONCE = 4 -- more than there are processor cores only makes each one slower
 local jobs = { { "tests/logic" }, { "tests/map" } }
-for _, file in { "tests/game", "tests/horror", "tests/team", "tests/progress" } do
+for _, file in { "tests/game", "tests/horror", "tests/team", "tests/progress", "tests/props" } do
 	for i = 1, SHARDS do
 		table.insert(jobs, { file, `{i}/{SHARDS}` })
 	end

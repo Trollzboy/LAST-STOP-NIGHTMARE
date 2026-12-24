@@ -3,6 +3,7 @@ local Client = script.Parent
 
 require(Client.UI.Responsive).start()
 require(Client.ProgressView).start()
+require(Client.Props).start() -- before anything that draws the world
 for _, name in
 	{
 		"AtmosphereController",
@@ -13,6 +14,7 @@ for _, name in
 		"LobbyController",
 		"ResultsController",
 		"RegisterController",
+		"PropController",
 		"StockController",
 		"PumpController",
 		"CustomerController",

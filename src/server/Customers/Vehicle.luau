@@ -48,6 +48,7 @@ local function build(isDark: boolean): Model
 	local pickup = math.random() < 0.4
 	local model = Instance.new("Model")
 	model.Name = "Vehicle"
+	model:SetAttribute("Body", if pickup then "Pickup" else "Saloon") -- which detailed car to draw
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	model.PrimaryPart =
 		part(model, "Chassis", Vector3.new(6, 2, 14), Vector3.zero, paint, Enum.Material.SmoothPlastic)

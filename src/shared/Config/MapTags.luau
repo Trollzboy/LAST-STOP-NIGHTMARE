@@ -26,5 +26,7 @@ return table.freeze({
 	Handbook = "Handbook",
 	HidingSpot = "HidingSpot",
 	HuntNode = "HuntNode", -- somewhere the Attendant can walk to; links are worked out by the game
+	Prop = "Prop", -- drawn as a detailed prop; see Controllers/PropController
+	PropCover = "PropCover", -- hidden once the prop named in its CoveredBy attribute is there
 	HuntSpawn = "HuntSpawn", -- where the Attendant first appears; must also be a HuntNode
 })

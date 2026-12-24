@@ -10,12 +10,16 @@ local Engine = require("./engine")
 local v = roblox.Vector3.new
 
 -- `night` picks one full random night. Without it, nothing happens by itself.
-local function boot(names: { string }, length: number?, night: number?)
+-- `prepare` changes the place before the server starts, as work in Studio would.
+local function boot(names: { string }, length: number?, night: number?, prepare: ((any) -> ())?)
 	math.randomseed(night or 99)
 	local engine = Engine.new("build/LastStop.rbxl")
 	engine.studio = true
 	engine.workspace:SetAttribute("TestShiftSeconds", length or 1080)
 	engine.workspace:SetAttribute("TestCalm", night == nil)
+	if prepare then
+		prepare(engine)
+	end
 	engine:startServer()
 	local players = {}
 	for i, name in names do

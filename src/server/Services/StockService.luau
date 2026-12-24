@@ -62,6 +62,8 @@ local function giveBox(player: Player)
 	part.CanTouch = false
 	part.Massless = true
 	part.CFrame = root.CFrame * CFrame.new(0, -0.1, -1.7)
+	part:SetAttribute("Prop", "StockBox")
+	CollectionService:AddTag(part, MapTags.Prop)
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = root
 	weld.Part1 = part

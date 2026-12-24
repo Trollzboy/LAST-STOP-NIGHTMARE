@@ -39,6 +39,8 @@ local DEFAULTS = {
 	["AnimationTrack.IsPlaying"] = false,
 	["GuiService.ReducedMotionEnabled"] = false,
 	["Humanoid.AutoRotate"] = true,
+	["Part.LocalTransparencyModifier"] = 0,
+	["MeshPart.LocalTransparencyModifier"] = 0,
 	["ProximityPromptService.Enabled"] = true,
 	["Camera.CameraType"] = roblox.Enum.CameraType.Custom,
 	["Camera.ViewportSize"] = roblox.Vector2.new(1280, 720),
@@ -514,6 +516,14 @@ function Engine:_buildInstanceApi()
 			end
 			visit(self)
 			return found
+		end,
+		FindFirstChildWhichIsA = function(self, className)
+			for _, child in dataOf[self].children do
+				if child:IsA(className) then
+					return child
+				end
+			end
+			return nil
 		end,
 		FindFirstChild = function(self, name)
 			for _, child in dataOf[self].children do
