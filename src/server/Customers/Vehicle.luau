@@ -1,0 +1,147 @@
+--[[
+	Simple block cars. The server decides when a car sets off and when it has arrived; clients draw
+	the movement in between (see VehicleController). The car is solid only while parked.
+]]
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local RuntimeTags = require(Shared.Config.RuntimeTags)
+local VehicleLanes = require(Shared.VehicleLanes)
+
+local AVERAGE_SPEED = 42 -- studs per second
+local PAINT = {
+	Color3.fromRGB(120, 44, 40),
+	Color3.fromRGB(52, 70, 96),
+	Color3.fromRGB(148, 146, 136),
+	Color3.fromRGB(62, 78, 62),
+	Color3.fromRGB(40, 40, 46),
+}
+local GLASS = Color3.fromRGB(40, 48, 54)
+local TYRE = Color3.fromRGB(26, 26, 28)
+local HEADLIGHT = Color3.fromRGB(255, 244, 214)
+local TAILLIGHT = Color3.fromRGB(170, 30, 26)
+
+local Vehicle = {}
+Vehicle.__index = Vehicle
+
+local function part(model: Model, name: string, size: Vector3, offset: Vector3, color: Color3, material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.Size = size
+	p.CFrame = CFrame.new(offset)
+	p.Color = color
+	p.Material = material
+	p.Parent = model
+	return p
+end
+
+-- Forward is -Z. The chassis centre sits 1.5 studs above the road, like the lane markers.
+local function build(): Model
+	local paint = PAINT[math.random(#PAINT)]
+	local pickup = math.random() < 0.4
+	local model = Instance.new("Model")
+	model.Name = "Vehicle"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	model.PrimaryPart =
+		part(model, "Chassis", Vector3.new(6, 2, 14), Vector3.zero, paint, Enum.Material.Metal)
+
+	local cabinLength = if pickup then 4.6 else 7.4
+	local cabinZ = if pickup then -1 else 0.8
+	part(
+		model,
+		"Windows",
+		Vector3.new(5.2, 1.7, cabinLength),
+		Vector3.new(0, 1.85, cabinZ),
+		GLASS,
+		Enum.Material.Glass
+	)
+	part(
+		model,
+		"Roof",
+		Vector3.new(5.3, 0.3, cabinLength - 0.6),
+		Vector3.new(0, 2.8, cabinZ),
+		paint,
+		Enum.Material.Metal
+	)
+	for _, x in { -2.8, 2.8 } do
+		for _, z in { -4.4, 4.4 } do
+			local wheel = part(
+				model,
+				"Wheel",
+				Vector3.new(0.9, 2.2, 2.2),
+				Vector3.new(x, -0.4, z),
+				TYRE,
+				Enum.Material.SmoothPlastic
+			)
+			wheel.Shape = Enum.PartType.Cylinder
+		end
+		part(
+			model,
+			"Taillight",
+			Vector3.new(0.9, 0.5, 0.2),
+			Vector3.new(x * 0.75, 0.3, 7),
+			TAILLIGHT,
+			Enum.Material.Neon
+		)
+		local lamp = part(
+			model,
+			"Headlight",
+			Vector3.new(0.9, 0.6, 0.2),
+			Vector3.new(x * 0.75, 0.1, -7),
+			HEADLIGHT,
+			Enum.Material.Neon
+		)
+		local beam = Instance.new("SpotLight")
+		beam.Face = Enum.NormalId.Front
+		beam.Angle = 60
+		beam.Range = 45
+		beam.Brightness = 2
+		beam.Shadows = false
+		beam.Color = HEADLIGHT
+		beam.Parent = lamp
+	end
+	return model
+end
+
+local function pivotAt(path, distance: number): CFrame
+	local position, forward = path:at(distance)
+	return CFrame.lookAt(position, position + forward)
+end
+
+-- Appears at the start of the lane for a pump.
+function Vehicle.new(lane: number)
+	local self = setmetatable({ model = build(), _lane = lane }, Vehicle)
+	self.model:SetAttribute("Lane", lane)
+	self.model:SetAttribute("BubblePart", "Roof")
+	self.model:PivotTo(pivotAt(VehicleLanes.get(lane).Arriving, 0))
+	CollectionService:AddTag(self.model, RuntimeTags.Vehicle)
+	CollectionService:AddTag(self.model, RuntimeTags.Customer)
+	self.model.Parent = workspace
+	return self
+end
+
+function Vehicle:_setSolid(solid: boolean)
+	for _, name in { "Chassis", "Windows" } do
+		self.model:FindFirstChild(name).CanCollide = solid
+	end
+end
+
+-- Drives one leg. Yields until the car gets there.
+function Vehicle:drive(leg: "Arriving" | "Leaving")
+	local path = VehicleLanes.get(self._lane)[leg]
+	local duration = path.length / AVERAGE_SPEED
+	self:_setSolid(false)
+	self.model:SetAttribute("LegStartedAt", workspace:GetServerTimeNow())
+	self.model:SetAttribute("LegDuration", duration)
+	self.model:SetAttribute("Leg", leg)
+	task.wait(duration)
+	self.model:PivotTo(pivotAt(path, path.length))
+	if leg == "Arriving" then
+		self:_setSolid(true)
+	end
+end
+
+return Vehicle

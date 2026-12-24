@@ -5,6 +5,20 @@ local Clock = require("../src/shared/Logic/Clock")
 local GameFlow = require("../src/shared/Logic/GameFlow")
 local RequestGate = require("../src/shared/Logic/RequestGate")
 local ShiftSession = require("../src/shared/Logic/ShiftSession")
+local ArrivalSchedule = require("../src/shared/Logic/ArrivalSchedule")
+local Checkout = require("../src/shared/Logic/Checkout")
+local FuelJob = require("../src/shared/Logic/FuelJob")
+local Inventory = require("../src/shared/Logic/Inventory")
+local LanePath = require("../src/shared/Logic/LanePath")
+local Ledger = require("../src/shared/Logic/Ledger")
+local Money = require("../src/shared/Logic/Money")
+local QueueLine = require("../src/shared/Logic/QueueLine")
+local WaypointGraph = require("../src/shared/Logic/WaypointGraph")
+local StationConfig = require("../src/shared/Config/StationConfig")
+local load = require("./load")
+local Products = load("src/shared/Config/Products")
+local Customers = load("src/shared/Config/Customers")
+local Vector3 = require("@lune/roblox").Vector3
 local case, equal, near = Check.case, Check.equal, Check.near
 
 case("clock maps any shift length onto midnight to 6 AM", function()
@@ -204,6 +218,237 @@ case("gate: spam is limited per player and recovers", function()
 		end
 	end
 	assert(allowed <= 13, `10 s of spam let {allowed} through`)
+end)
+
+---------------------------------------------------------------- Phase 2
+
+local function randomSource(seed: number): () -> number
+	return function()
+		seed = (seed * 1103515245 + 12345) % 2147483648
+		return seed / 2147483648
+	end
+end
+
+case("money", function()
+	equal(Money.format(0), "$0.00")
+	equal(Money.format(5), "$0.05")
+	equal(Money.format(12345), "$123.45")
+end)
+
+case("config: products and customers are complete", function()
+	equal(#Products.List, 10)
+	for i, product in Products.List do
+		assert(product.Price > 0 and product.Price % 25 == 0, `{product.Name} price`)
+		equal(Products.ByDisplay[i].Id, product.Id, "display ids are 1 to 10")
+	end
+	local shoppers = 0
+	for name, c in Customers do
+		assert(c.Behaviour == "Shopper" or c.Behaviour == "Driver", name)
+		assert(c.Patience > 20 and c.Weight > 0, name)
+		for _, kind in { "Greeting", "Thanks", "WalkOut" } do
+			assert(#c.Lines[kind] > 0, `{name} has no {kind} line`)
+		end
+		if c.Behaviour == "Shopper" then
+			shoppers += 1
+			assert(c.Look and c.WalkSpeed and c.CardChance and #c.Lines.SoldOut > 0, name)
+			assert(c.Items[1] >= 1 and c.Items[2] <= 4, `{name} items`)
+		end
+	end
+	equal(shoppers, 3)
+end)
+
+case("checkout: totals, change and single payment, over 5,000 random baskets", function()
+	local random = randomSource(11)
+	for _ = 1, 5000 do
+		local items, total = {}, 0
+		for _ = 1, 1 + math.floor(random() * 4) do
+			local product = Products.List[1 + math.floor(random() * 10)]
+			table.insert(items, { id = product.Id, name = product.Name, price = product.Price })
+			total += product.Price
+		end
+		local c = Checkout.new(items, if random() < 0.5 then "Card" else "Cash", random)
+		equal(c.total, total)
+		equal(c:pay(1), nil, "cannot pay before scanning")
+		for i = 1, #items do
+			equal(c.phase, "Scanning")
+			equal(c:scan(i), true)
+			equal(c:scan(i), false, "cannot scan the same item twice")
+		end
+		equal(c.phase, "Payment")
+		equal(c.scannedTotal, total)
+		if c.method == "Cash" then
+			equal(#c.options, 3)
+			local right = 0
+			for i, option in c.options do
+				assert(option > 0, "change is positive")
+				for j = i + 1, 3 do
+					assert(c.options[j] ~= option, "options are different")
+				end
+				if option == c.tendered - total then
+					right = i
+				end
+			end
+			assert(right > 0, "the right change is offered")
+			equal(c:pay(right % 3 + 1), "WrongChange")
+			equal(c.phase, "Payment", "a mistake can be corrected")
+			equal(c:pay(right), "Paid")
+		else
+			equal(c:pay(2), nil)
+			equal(c:pay(1), "Paid")
+		end
+		equal(c.phase, "Done")
+		equal(c:pay(1), nil, "cannot be paid twice")
+	end
+end)
+
+case("checkout: nonsense input is ignored", function()
+	local c = Checkout.new({ { id = "a", name = "A", price = 100 } }, "Cash", randomSource(3))
+	for _, bad in { 0, -1, 2, 1.5, 1e9 } do
+		equal(c:scan(bad), false)
+	end
+	c:scan(1)
+	for _, bad in { 0, -1, 4, 1.5, 1e9 } do
+		equal(c:pay(bad), nil)
+	end
+	equal(c.phase, "Payment")
+end)
+
+case("inventory: never negative, never over capacity", function()
+	local stock = Inventory.new({ "a", "b" }, 6, 5)
+	for _ = 1, 5 do
+		equal(stock:take("a"), true)
+	end
+	equal(stock:take("a"), false)
+	equal(stock:count("a"), 0)
+	equal(stock:add("a", 4), 4)
+	equal(stock:add("a", 12), 2, "only what fits")
+	equal(stock:add("a", 12), 0)
+	equal(stock:add("a", -5), 0)
+	equal(stock:count("a"), 6)
+	equal(stock:take("unknown"), false)
+	equal(stock:add("unknown", 5), 0)
+	equal(stock:count("b"), 5)
+end)
+
+case("queue: no double places, and gaps close", function()
+	local q = QueueLine.new()
+	equal(q:join("a"), 1)
+	equal(q:join("b"), 2)
+	equal(q:join("c"), 3)
+	equal(q:join("b"), 2, "joining again keeps the place")
+	q:leave("a")
+	equal(q:first(), "b")
+	equal(q:positionOf("c"), 2)
+	q:leave("a")
+	equal(q:length(), 2)
+	q:leave("c")
+	q:leave("b")
+	equal(q:first(), nil)
+end)
+
+case("fuel: stops at the requested amount and pays once", function()
+	local job = FuelJob.new(8, 2, 350)
+	equal(job:collect(), nil)
+	equal(job:update(50), false)
+	equal(job:start(100), true)
+	equal(job:start(101), false)
+	near(job:pumped(102), 4, 1e-9)
+	equal(job:update(103.9), false)
+	equal(job:collect(), nil, "not before it is full")
+	equal(job:update(104), true)
+	equal(job:update(104.1), false)
+	equal(job:pumped(999), 8)
+	equal(job:collect(), 2800)
+	equal(job:collect(), nil)
+	equal(job.phase, "Done")
+end)
+
+case("ledger: each customer counts once; reputation stays in range", function()
+	local books = Ledger.new(StationConfig)
+	equal(books:close("a", "Served", 500), true)
+	equal(books:close("a", "Served", 500), false)
+	equal(books:close("a", "WalkedOut", 0), false)
+	equal(books.earnings, 500)
+	equal(books.served, 1)
+	equal(books.reputation, 62)
+	for i = 1, 100 do
+		books:close(i, "Refueled", 100)
+	end
+	equal(books.reputation, 100)
+	equal(books:grade(true), "S")
+	equal(books:grade(false), "F")
+	for i = 200, 230 do
+		books:close(i, "WalkedOut", 999)
+	end
+	equal(books.reputation, 0)
+	equal(books:isRuined(), true)
+	equal(books.earnings, 10500, "walk-outs pay nothing")
+	equal(Ledger.new(StationConfig):grade(true), "-", "no customers, no grade")
+end)
+
+case("arrivals: rate rises through the night and with players, and never overfills", function()
+	local A = StationConfig.Arrivals
+	assert(ArrivalSchedule.interval(A, 0, 1) > ArrivalSchedule.interval(A, 1, 1))
+	assert(ArrivalSchedule.interval(A, 0.5, 4) < ArrivalSchedule.interval(A, 0.5, 1) / 2)
+	equal(ArrivalSchedule.maxShoppers(A, 1), 4)
+	equal(ArrivalSchedule.maxShoppers(A, 4), 7)
+
+	local length = ShiftConfig.LengthSeconds
+	for players = 1, 4 do
+		local schedule = ArrivalSchedule.new(A, 0, randomSource(players))
+		local count, last = 0, 0
+		for t = 0, length, 0.5 do
+			local kind = schedule:poll(t, t / length, { players = players, shoppers = 0, freePumps = 2 })
+			if kind then
+				count += 1
+				last = t
+			end
+		end
+		assert(last < A.LastCall * length, "nobody arrives after last call")
+		print(`        ({players} players: {count} customers in a shift)`)
+		assert(count > 35 * players ^ 0.5 and count < 60 * players, `{count} customers`)
+	end
+
+	local schedule = ArrivalSchedule.new(A, 0, randomSource(5))
+	for t = 0, 300 do
+		equal(schedule:poll(t, 0.2, { players = 1, shoppers = 4, freePumps = 0 }), nil, "full")
+	end
+	local first = schedule:poll(301, 0.3, { players = 1, shoppers = 3, freePumps = 0 })
+	equal(first, "Shopper", "comes as soon as there is room, as a kind that fits")
+	equal(schedule:poll(301.5, 0.3, { players = 1, shoppers = 3, freePumps = 2 }), nil, "no backlog")
+end)
+
+case("routes: shortest path both ways, and unknown links are reported", function()
+	local g = WaypointGraph.new({
+		A = { position = Vector3.new(0, 0, 0), links = "B, C" },
+		B = { position = Vector3.new(10, 0, 0), links = "D" },
+		C = { position = Vector3.new(0, 0, 50), links = "D" },
+		D = { position = Vector3.new(20, 0, 0), links = "" },
+	})
+	equal(table.concat(g:path("A", "D"), ">"), "A>B>D")
+	equal(table.concat(g:path("D", "C"), ">"), "D>C")
+	equal(table.concat(g:path("A", "A"), ">"), "A")
+	equal(g:nearest(Vector3.new(12, 0, 3)), "B")
+	equal(pcall(WaypointGraph.new, { A = { position = Vector3.zero, links = "Nope" } }), false)
+end)
+
+case("lanes: exact ends, smooth, no jumps", function()
+	local path = LanePath.new({ Vector3.new(0, 0, 0), Vector3.new(50, 0, 0), Vector3.new(50, 0, 50) })
+	equal(path.length, 100)
+	near((path:at(0) - Vector3.new(0, 0, 0)).Magnitude, 0, 1e-4)
+	near((path:at(100) - Vector3.new(50, 0, 50)).Magnitude, 0, 1e-4)
+	local previous, previousForward = path:at(0)
+	for d = 0.5, 100, 0.5 do
+		local position, forward = path:at(d)
+		assert((position - previous).Magnitude < 1.2, `jump at {d}`)
+		assert(forward:Dot(previousForward) > 0.95, `sharp turn at {d}`)
+		previous, previousForward = position, forward
+	end
+	for _, leg in { "Arriving", "Leaving" } do
+		equal(LanePath.ease(leg, -1), 0)
+		equal(LanePath.ease(leg, 0), 0)
+		equal(LanePath.ease(leg, 2), 1)
+	end
 end)
 
 Check.finish()

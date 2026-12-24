@@ -1,0 +1,192 @@
+--[[
+	The queue and the cash register. One player works the register at a time.
+	The player only ever sends "scan item n" or "choose option n"; prices, totals and
+	whether the change was right are all decided here.
+]]
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local MapTags = require(Shared.Config.MapTags)
+local Checkout = require(Shared.Logic.Checkout)
+local QueueLine = require(Shared.Logic.QueueLine)
+local Net = require(Shared.Net)
+local Notify = require(script.Parent.Parent.Notify)
+local Requests = require(script.Parent.Parent.Requests)
+local EconomyService = require(script.Parent.EconomyService)
+local InteractionService = require(script.Parent.InteractionService)
+local ShiftService = require(script.Parent.ShiftService)
+
+local SHIFT_ONLY = { Shift = true }
+local PROMPT_RANGE = 8
+local WORKING_RANGE = 13 -- further than this and you have left the register
+local CHECK_SECONDS = 0.3
+local BUSY_SECONDS = 6 -- a customer being served does not lose patience for this long after each action
+
+local RegisterService = {}
+
+local registerPart: BasePart
+local slots: { Vector3 } = {}
+local queue = QueueLine.new()
+local operator: Player? = nil
+local sale: { customer: any, checkout: any, lastActionAt: number }? = nil
+
+local function sendView()
+	if not operator then
+		return
+	end
+	local view = { waiting = queue:length() }
+	if sale then
+		local checkout = sale.checkout
+		view.phase = checkout.phase
+		view.method = checkout.method
+		view.total = checkout.scannedTotal
+		view.items = {}
+		for i, item in checkout.items do
+			view.items[i] = { name = item.name, price = item.price, scanned = checkout.scanned[i] == true }
+		end
+		if checkout.phase == "Payment" then
+			view.tendered = checkout.tendered
+			view.options = checkout.options
+		end
+	end
+	Net.remote(Net.Names.RegisterView):FireClient(operator, view)
+end
+
+local function release()
+	local player = operator
+	operator = nil
+	if player and player.Parent then
+		Net.remote(Net.Names.RegisterView):FireClient(player, nil)
+	end
+end
+
+local function isWorking(player: Player): boolean
+	local distance = player.Parent and Requests.reach(player, registerPart)
+	return distance ~= nil and distance <= WORKING_RANGE
+end
+
+local function onPrompt(player: Player)
+	if operator and operator ~= player and isWorking(operator) then
+		Notify.player(player, `{operator.DisplayName} is using the register`, "Info")
+		return
+	end
+	if operator ~= player then
+		release()
+		operator = player
+	end
+	sendView()
+end
+
+local function onScan(player: Player, index: number)
+	if player == operator and sale and sale.checkout:scan(index) then
+		sale.lastActionAt = os.clock()
+		sendView()
+	end
+end
+
+local function onPay(player: Player, option: number)
+	if player ~= operator or not sale then
+		return
+	end
+	local result = sale.checkout:pay(option)
+	if not result then
+		return
+	end
+	sale.lastActionAt = os.clock()
+	if result == "Paid" then
+		EconomyService.closeVisit(sale.customer, "Served", sale.checkout.total)
+	else
+		sale.customer:speak("That's not the right change.")
+		EconomyService.note("WrongChange", "Wrong change")
+	end
+	sendView()
+end
+
+---------------------------------------------------------------- used by customers
+
+function RegisterService.joinQueue(customer: any)
+	queue:join(customer)
+	sendView()
+end
+
+-- Leaves the queue and abandons any sale in progress. Safe to call at any time.
+function RegisterService.leave(customer: any)
+	queue:leave(customer)
+	if sale and sale.customer == customer then
+		sale = nil
+	end
+	sendView()
+end
+
+-- Where this customer should stand, and their position in the queue.
+function RegisterService.place(customer: any): (Vector3, number)
+	local position = assert(queue:positionOf(customer), "Customer is not in the queue")
+	if position <= #slots then
+		return slots[position], position
+	end
+	-- The line is full: bunch up behind the last slot.
+	local back = slots[#slots]
+	return back + Vector3.new(-1.5, 0, (position - #slots) * 2 - 3), position
+end
+
+-- Puts a customer's items on the counter. Only the customer at the front may do this.
+function RegisterService.present(customer: any, items: { Checkout.Item }, method: "Card" | "Cash")
+	assert(queue:first() == customer, "Only the first customer in line can be served")
+	local checkout = Checkout.new(items, method, math.random)
+	sale = { customer = customer, checkout = checkout, lastActionAt = -math.huge }
+	sendView()
+	return checkout
+end
+
+function RegisterService.isBeingServed(customer: any): boolean
+	return sale ~= nil and sale.customer == customer and os.clock() - sale.lastActionAt < BUSY_SECONDS
+end
+
+function RegisterService.start()
+	registerPart = assert(CollectionService:GetTagged(MapTags.Register)[1], "The map has no register")
+	local markers = CollectionService:GetTagged(MapTags.QueueSlot)
+	table.sort(markers, function(a, b)
+		return a:GetAttribute("Slot") < b:GetAttribute("Slot")
+	end)
+	for i, marker in markers do
+		slots[i] = marker.Position
+	end
+
+	InteractionService.register("Register", { states = SHIFT_ONLY, action = onPrompt })
+	InteractionService.attach(registerPart, {
+		Kind = "Register",
+		ActionText = "Work the register",
+		ObjectText = "Register",
+		Range = PROMPT_RANGE,
+	})
+
+	local near = { states = SHIFT_ONLY, needsAlive = true, maxDistance = WORKING_RANGE + 2 }
+	local press = table.clone(near)
+	press.args = { "number" }
+	press.burst = 8
+	press.perSecond = 8
+	Requests.listen(Net.Names.RegisterScan, press, onScan, registerPart)
+	Requests.listen(Net.Names.RegisterPay, press, onPay, registerPart)
+	Requests.listen(Net.Names.RegisterClose, {}, function(player)
+		if player == operator then
+			release()
+		end
+	end)
+
+	ShiftService.onShift(function(cleanup)
+		queue = QueueLine.new()
+		sale = nil
+		cleanup:add(release)
+		cleanup:add(task.spawn(function()
+			while true do
+				task.wait(CHECK_SECONDS)
+				if operator and not isWorking(operator) then
+					release()
+				end
+			end
+		end))
+	end)
+end
+
+return RegisterService

@@ -8,6 +8,8 @@
 	ShiftNumber    shifts started on this server
 	ShiftStartedAt server time the shift began, or nil
 	ShiftLength    shift length in seconds, or nil
+	Reputation     0 to 100, or nil when no shift is running
+	Earnings       cents taken this shift, or nil
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

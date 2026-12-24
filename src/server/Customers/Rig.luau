@@ -1,0 +1,111 @@
+--[[
+	Builds customer bodies: standard R15 characters in plain colours.
+	One template per archetype is made at startup, then cloned.
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Archetypes = require(ReplicatedStorage.Shared.Config.Customers)
+
+-- Used only if the rig comes without its own Animate script.
+local FALLBACK_ANIMATIONS = {
+	walk = "rbxassetid://507777826",
+	idle = "rbxassetid://507766388",
+}
+local SHOE = Color3.fromRGB(44, 40, 38)
+local RETRY_SECONDS = 3
+
+local Rig = {}
+
+local templates: { [string]: Model } = {}
+
+local function build(look): Model
+	local description = Instance.new("HumanoidDescription")
+	description.HeightScale = look.Height
+	description.WidthScale = look.Width
+	description.DepthScale = look.Width
+	return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
+end
+
+-- Moves the rig's own walk and idle animations somewhere easy to find, and removes its scripts.
+local function prepare(model: Model)
+	local animate = model:FindFirstChild("Animate")
+	for name, fallback in FALLBACK_ANIMATIONS do
+		local folder = animate and animate:FindFirstChild(name)
+		local original = folder and folder:FindFirstChildOfClass("Animation")
+		local animation = Instance.new("Animation")
+		animation.Name = name
+		animation.AnimationId = if original then original.AnimationId else fallback
+		animation.Parent = model
+	end
+	if animate then
+		animate:Destroy()
+	end
+	-- BodyColors would repaint the parts we colour ourselves.
+	local bodyColors = model:FindFirstChildOfClass("BodyColors")
+	if bodyColors then
+		bodyColors:Destroy()
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	if not humanoid:FindFirstChildOfClass("Animator") then
+		Instance.new("Animator").Parent = humanoid
+	end
+end
+
+local function paint(model: Model, skin: Color3, shirt: Color3, pants: Color3)
+	for _, part in model:GetChildren() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local name = part.Name
+		if name:find("Foot") then
+			part.Color = SHOE
+		elseif name:find("Leg") or name == "LowerTorso" then
+			part.Color = pants
+		elseif name == "UpperTorso" or name:find("UpperArm") then
+			part.Color = shirt
+		else
+			part.Color = skin
+		end
+	end
+end
+
+local function pick<T>(list: { T }): T
+	return list[math.random(#list)]
+end
+
+-- Starts making templates in the background.
+function Rig.start()
+	for name, archetype in Archetypes do
+		if archetype.Look then
+			task.spawn(function()
+				while not templates[name] do
+					local ok, result = pcall(build, archetype.Look)
+					if ok then
+						prepare(result)
+						templates[name] = result
+					else
+						warn(`[Rig] Could not build the {name} body, retrying: {result}`)
+						task.wait(RETRY_SECONDS)
+					end
+				end
+			end)
+		end
+	end
+end
+
+function Rig.isReady(archetypeName: string): boolean
+	return templates[archetypeName] ~= nil
+end
+
+function Rig.create(archetypeName: string): Model
+	local look = Archetypes[archetypeName].Look
+	local model = templates[archetypeName]:Clone()
+	model.Name = "Customer"
+	paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
+	return model
+end
+
+return Rig

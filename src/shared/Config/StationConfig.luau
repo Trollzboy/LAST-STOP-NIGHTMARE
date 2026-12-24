@@ -1,0 +1,35 @@
+-- Tunable numbers for running the station. Money is in cents, times in real seconds.
+return table.freeze({
+	ShelfCapacity = 6,
+	ShelfStartStock = 5,
+	BoxCapacity = 12, -- items in one box carried from storage
+
+	FuelPricePerGallon = 350,
+	FuelGallonsPerSecond = 1,
+	FuelMinGallons = 5,
+	FuelMaxGallons = 14,
+
+	-- Reputation runs from 0 to 100. The shift fails at 0.
+	ReputationStart = 60,
+	ReputationMax = 100,
+	Reputation = table.freeze({
+		Served = 2,
+		Refueled = 2,
+		WalkedOut = -8,
+		SoldOut = -2,
+		WrongChange = -3,
+	}),
+
+	Arrivals = table.freeze({
+		FirstAfter = 6,
+		IntervalAtStart = 26, -- average gap for one player at midnight...
+		IntervalAtEnd = 17, -- ...and just before the last customer
+		ExtraPerPlayer = 0.45, -- each extra player brings 45% more customers
+		Jitter = 0.25, -- gaps vary by up to this much either way
+		LastCall = 0.92, -- nobody new arrives after this fraction of the shift
+		DriverChance = 0.3,
+		ShoppersForOne = 4, -- most shoppers on the map at once...
+		ShoppersPerExtra = 1, -- ...plus this many for each extra player
+		MaxShoppers = 7,
+	}),
+})

@@ -5,15 +5,24 @@
 ]]
 local roblox = require("@lune/roblox")
 local Check = require("./check")
+local Bot = require("./bot")
 local Engine = require("./engine")
 local ShiftConfig = require("../src/shared/Config/ShiftConfig")
+local StationConfig = require("../src/shared/Config/StationConfig")
+local Customers = require("./load")("src/shared/Config/Customers")
+local Money = require("../src/shared/Logic/Money")
 local case, equal, near = Check.case, Check.equal, Check.near
 
 local PLACE = "build/LastStop.rbxl"
 
-local function boot(studio: boolean?)
+-- `studioLength` runs a short Studio test shift; without it the shift is the real 18 minutes.
+local function boot(studioLength: number?)
+	math.randomseed(1234) -- the same customers every run
 	local engine = Engine.new(PLACE)
-	engine.studio = studio == true
+	engine.studio = studioLength ~= nil
+	if studioLength then
+		engine.workspace:SetAttribute("TestShiftSeconds", studioLength)
+	end
 	engine:startServer()
 	return engine
 end
@@ -48,6 +57,9 @@ local function startShift(engine, players)
 	end
 	engine:run(ShiftConfig.CountdownSeconds + 0.5)
 	equal(state(engine), "Shift")
+end
+local function tagged(engine, tag)
+	return engine.game:GetService("CollectionService"):GetTagged(tag)
 end
 local function find(engine, predicate)
 	for _, instance in engine.game:GetDescendants() do
@@ -84,17 +96,31 @@ case("solo: full 18-minute shift, lobby to lobby", function()
 	equal(gui(p, "HUD").Enabled, true)
 	equal(shared(engine):GetAttribute("ShiftLength"), 1080)
 
-	engine:run(540)
+	local bot = Bot.new(engine, p)
+	Bot.run(engine, { bot }, 540)
 	assert(gui(p, "HUD").Clock.Time.Text:match("^3:0%d AM$"), gui(p, "HUD").Clock.Time.Text)
 	near(engine.game:GetService("Lighting").ClockTime, 3, 0.05, "sky follows the clock")
 
-	engine:run(541)
+	local earnedBefore = 0
+	Bot.run(engine, { bot }, 600, function()
+		earnedBefore = shared(engine):GetAttribute("Earnings") or earnedBefore
+		return state(engine) == "Results"
+	end)
 	equal(state(engine), "Results")
+	engine:run(0.5)
 	equal(gui(p, "HUD").Enabled, false)
 	equal(gui(p, "Results").Enabled, true)
 	equal(gui(p, "Results").Panel.Title.Text, "Shift survived")
 	equal(gui(p, "Results").Panel.Detail.Text, "Shift 1 ended at 6:00 AM")
 	equal(gui(p, "Results").Panel.Worker.Text, "Solo  -  6.0 hours worked")
+	local lines = {}
+	for _, child in gui(p, "Results").Panel:GetChildren() do
+		if child.Name == "Line" then
+			table.insert(lines, child.Text)
+		end
+	end
+	print("        (" .. table.concat(lines, "; ") .. ")")
+	assert(table.find(lines, `Station earned {Money.format(earnedBefore)}`), "results match the HUD")
 
 	engine:run(ShiftConfig.ResultsSeconds + 1)
 	equal(state(engine), "Lobby")
@@ -105,7 +131,7 @@ case("solo: full 18-minute shift, lobby to lobby", function()
 end)
 
 case("five shifts in a row leave nothing behind", function()
-	local engine = boot(true)
+	local engine = boot(120)
 	local a, b = engine:join("A", 1), engine:join("B", 2)
 	local function measure()
 		return #engine.game:GetDescendants(), engine._signals, engine:pendingThreads()
@@ -115,9 +141,13 @@ case("five shifts in a row leave nothing behind", function()
 		startShift(engine, { a, b })
 		equal(shared(engine):GetAttribute("ShiftNumber"), shift)
 		equal(shared(engine):GetAttribute("ShiftLength"), 120, "Studio test length")
-		engine:run(140)
+		-- Some shifts are worked, some are ignored.
+		Bot.run(engine, if shift % 2 == 1 then { Bot.new(engine, a), Bot.new(engine, b) } else {}, 140)
 		equal(state(engine), "Lobby")
 		equal(shared(engine):GetAttribute("ShiftStartedAt"), nil)
+		equal(shared(engine):GetAttribute("Earnings"), nil)
+		equal(#tagged(engine, "Customer"), 0, "customers left over")
+		engine:run(5) -- let notices fade
 		local i, c, t = measure()
 		if shift == 1 then
 			instances, connections, threads = i, c, t
@@ -131,8 +161,8 @@ case("five shifts in a row leave nothing behind", function()
 end)
 
 case("the Studio test length is ignored in the live game", function()
-	local engine = boot(false)
-	equal(engine.workspace:GetAttribute("TestShiftSeconds"), 120)
+	local engine = boot()
+	assert(engine.workspace:GetAttribute("TestShiftSeconds") > 0, "the place file sets a short test shift")
 	startShift(engine, { engine:join("A", 1) })
 	equal(shared(engine):GetAttribute("ShiftLength"), 1080)
 	assertClean(engine)
@@ -199,7 +229,7 @@ case("the time clock in the lobby also toggles ready, only from close by", funct
 end)
 
 case("late joiner goes straight to the station; leaver keeps partial hours", function()
-	local engine = boot(true)
+	local engine = boot(120)
 	local a, b = engine:join("A", 1), engine:join("B", 2)
 	startShift(engine, { a, b })
 	engine:run(60)
@@ -247,7 +277,7 @@ case("leaving while the character is still loading causes no errors", function()
 end)
 
 case("death: respawns in the current area, even if the shift changes meanwhile", function()
-	local engine = boot(true)
+	local engine = boot(120)
 	local p = engine:join("A", 1)
 	startShift(engine, { p })
 	engine:kill(p)
@@ -273,7 +303,7 @@ case("death: respawns in the current area, even if the shift changes meanwhile",
 end)
 
 case("doors: open, close, stay locked in the lobby, and reset each shift", function()
-	local engine = boot(true)
+	local engine = boot(120)
 	local p = engine:join("A", 1)
 	local storage = door(engine, "StorageDoor")
 	local closed = storage.CFrame
@@ -303,7 +333,7 @@ case("doors: open, close, stay locked in the lobby, and reset each shift", funct
 end)
 
 case("doors: reversing mid-swing ends solid and in the right place", function()
-	local engine = boot(true)
+	local engine = boot(120)
 	local p = engine:join("A", 1)
 	startShift(engine, { p })
 	local storage = door(engine, "StorageDoor")
@@ -319,7 +349,7 @@ case("doors: reversing mid-swing ends solid and in the right place", function()
 end)
 
 case("hostile client: bad data, spam, distance and dead players change nothing", function()
-	local engine = boot(true)
+	local engine = boot(120)
 	local a, b = engine:join("A", 1), engine:join("B", 2)
 	local remote = engine.game:GetService("ReplicatedStorage").Remotes.SetReady
 	for _, args in
@@ -385,10 +415,505 @@ case("UI fits a small phone in landscape", function()
 	-- Four rows of players, title, button, gaps and padding must fit above the thumb controls.
 	local panelHeight = (24 + 26 + 4 * 22 + 60 + 2 * 6) * scale
 	assert(panelHeight < 375 * 0.5, `panel is {panelHeight} px tall`)
+	-- The register at its tallest (four items) and the HUD must not overlap.
+	local hud = (24 + 34 + 18 + 20 + 18 + 3 * 6) * scale + 8 * scale
+	local register = (24 + 26 + (2 * 60 + 8) + 28 + 60 + 3 * 6) * scale + 8 * scale
+	assert(hud + register < 375, `{hud + register} px used`)
 	-- Rotating or resizing updates the scale.
 	engine.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(1920, 1080)
 	engine:run(0.1)
 	near(lobby.UIScale.Scale, 1.3, 0.001)
+	assertClean(engine)
+end)
+
+---------------------------------------------------------------- Phase 2
+
+-- Waits for something, failing after `seconds`.
+local function waitUntil(engine, seconds, label, predicate)
+	local finish = engine.time + seconds
+	while engine.time < finish do
+		local result = predicate()
+		if result then
+			return result
+		end
+		engine:run(0.1)
+	end
+	error(`Timed out waiting for {label}`, 2)
+end
+local function walkers(engine)
+	local found = {}
+	for _, model in tagged(engine, "Customer") do
+		if model:FindFirstChild("HumanoidRootPart") then
+			table.insert(found, model)
+		end
+	end
+	return found
+end
+local function inQueue(engine)
+	for _, model in walkers(engine) do
+		if model:GetAttribute("Patience") then
+			return model
+		end
+	end
+	return nil
+end
+local function button(p, index)
+	return gui(p, "Register").Panel.Buttons:FindFirstChild(`Option{index}`)
+end
+local function press(engine, b)
+	engine.signal(b, "Activated"):fire()
+	engine:run(0.2)
+end
+local function reputation(engine)
+	return shared(engine):GetAttribute("Reputation")
+end
+
+case("teams of 1, 2 and 4 can run a full shift, and nobody walks through walls", function()
+	local results = {}
+	for _, size in { 1, 2, 4 } do
+		local engine = boot()
+		engine.walls = {}
+		for _, name in { "Counter", "ShelfBase", "Refrigerator", "FuelPump1", "FuelPump2", "CanopyPillar" } do
+			for _, i in engine.workspace.Map:GetDescendants() do
+				if i.Name == name then
+					table.insert(engine.walls, i)
+				end
+			end
+		end
+		local players, bots = {}, {}
+		local roles = {
+			{ register = true, fuel = true, stock = true },
+			{ fuel = true, stock = true },
+			{ stock = true },
+			{ fuel = true },
+		}
+		for i = 1, size do
+			players[i] = engine:join("P" .. i, i)
+			bots[i] = Bot.new(engine, players[i], { jobs = roles[i] })
+		end
+		startShift(engine, players)
+		local most, stats = 0, nil
+		Bot.run(engine, bots, 1100, function()
+			most = math.max(most, #walkers(engine))
+			stats = { reputation(engine) or stats[1], shared(engine):GetAttribute("Earnings") or stats[2] }
+			return state(engine) ~= "Shift"
+		end)
+		engine:run(0.5)
+		equal(gui(players[1], "Results").Panel.Title.Text, "Shift survived", `team of {size}`)
+		local wall = next(engine.collisions)
+		assert(not wall, `A customer walked through {wall}`)
+		assert(most <= 7, `{most} shoppers at once`)
+		local text = {}
+		for _, child in gui(players[1], "Results").Panel:GetChildren() do
+			if child.Name == "Line" then
+				table.insert(text, child.Text)
+			end
+		end
+		table.insert(results, `        ({size}: {table.concat(text, "; ", 1, 4)})`)
+		assertClean(engine)
+	end
+	print(table.concat(results, "\n"))
+end)
+
+case("an ignored station fails, once, before morning", function()
+	local engine = boot()
+	local p = engine:join("Idle", 1)
+	startShift(engine, { p })
+	local began = engine.time
+	waitUntil(engine, 1080, "failure", function()
+		return state(engine) == "Results"
+	end)
+	engine:run(0.5)
+	local minutes = (engine.time - began) / 60
+	print(string.format("        (failed after %.1f minutes)", minutes))
+	assert(minutes > 4, "there is time to learn")
+	equal(gui(p, "Results").Panel.Title.Text, "Shift failed")
+	equal(#tagged(engine, "Customer"), 0)
+	engine:run(20)
+	equal(state(engine), "Lobby")
+	assertClean(engine)
+end)
+
+case("20 shoppers in a row, none stuck, all gone afterwards", function()
+	local engine = boot()
+	local p = engine:join("A", 1)
+	startShift(engine, { p })
+	local seen, count = {}, 0
+	Bot.run(engine, { Bot.new(engine, p) }, 1070, function()
+		for _, model in walkers(engine) do
+			if not seen[model] then
+				seen[model] = engine.time
+				count += 1
+			end
+		end
+		return count >= 20
+	end)
+	assert(count >= 20, `only {count} shoppers`)
+	assertClean(engine) -- getting stuck prints a warning, which fails this
+end)
+
+case("a blocked customer is moved along instead of being stuck forever", function()
+	local engine = boot(300)
+	startShift(engine, { engine:join("A", 1) })
+	local customer = waitUntil(engine, 60, "a shopper", function()
+		return walkers(engine)[1]
+	end)
+	engine.frozen = true
+	local before = customer.HumanoidRootPart.Position
+	engine:run(4)
+	assert((customer.HumanoidRootPart.Position - before).Magnitude > 5, "moved")
+	assert(#engine.warnings > 0 and engine.warnings[1]:find("Stuck"), "reported")
+end)
+
+case("register: scan, charge, and the sale counts once", function()
+	local engine = boot(300)
+	local p = engine:join("A", 1)
+	startShift(engine, { p })
+	local register = tagged(engine, "Register")[1]
+	standBy(p, register)
+	trigger(engine, register, p)
+	engine:run(0.2)
+	equal(gui(p, "Register").Enabled, true)
+	waitUntil(engine, 90, "a customer at the counter", function()
+		return button(p, 1)
+	end)
+	local before = reputation(engine)
+	local expected, items = 0, 0
+	while button(p, items + 1) do
+		items += 1
+		local dollars, c = button(p, items).Text:match("%$(%d+)%.(%d%d)")
+		expected += dollars * 100 + c
+	end
+	-- Scanning the same item many times counts once.
+	for _ = 1, 3 do
+		local remote = engine.game:GetService("ReplicatedStorage").Remotes.RegisterScan
+		engine:asClient(p, function()
+			remote:FireServer(1)
+		end)
+	end
+	for i = 2, items do
+		press(engine, button(p, i))
+	end
+	local title = gui(p, "Register").Panel.Title
+	assert(title.Text:find("card") or title.Text:find("change"), title.Text)
+	local pay = engine.game:GetService("ReplicatedStorage").Remotes.RegisterPay
+	engine:asClient(p, function()
+		for option = 1, 3 do
+			pay:FireServer(option)
+			pay:FireServer(option)
+		end
+	end)
+	equal(shared(engine):GetAttribute("Earnings"), expected)
+	assert(reputation(engine) <= before + StationConfig.Reputation.Served, "one reward")
+	assertClean(engine)
+end)
+
+case("register: one operator at a time, closes when you walk off, die or leave", function()
+	local engine = boot(300)
+	local a, b = engine:join("A", 1), engine:join("B", 2)
+	startShift(engine, { a, b })
+	local register = tagged(engine, "Register")[1]
+	standBy(a, register)
+	standBy(b, register)
+	trigger(engine, register, a)
+	trigger(engine, register, b)
+	engine:run(0.2)
+	equal(gui(a, "Register").Enabled, true)
+	equal(gui(b, "Register").Enabled, false)
+	assert(gui(b, "Notices").List.Notice.Text:find("A is using the register"), "B is told why")
+
+	root(a).CFrame = root(a).CFrame + roblox.Vector3.new(0, 0, 40)
+	engine:run(0.5)
+	equal(gui(a, "Register").Enabled, false, "walked away")
+	trigger(engine, register, b)
+	engine:run(0.2)
+	equal(gui(b, "Register").Enabled, true)
+	engine:kill(b)
+	engine:run(0.5)
+	equal(gui(b, "Register").Enabled, false, "died")
+	standBy(a, register)
+	trigger(engine, register, a)
+	engine:run(0.2)
+	press(engine, gui(a, "Register").Panel.Leave)
+	equal(gui(a, "Register").Enabled, false, "stepped away")
+	trigger(engine, register, a)
+	engine:leave(a)
+	engine:run(6)
+	standBy(b, register)
+	trigger(engine, register, b)
+	engine:run(0.2)
+	equal(gui(b, "Register").Enabled, true, "free again after A left the game")
+	assertClean(engine)
+end)
+
+case("register: the right change is worked out on the server; mistakes cost a little", function()
+	local engine = boot()
+	local p = engine:join("A", 1)
+	startShift(engine, { p })
+	local notices = {}
+	Bot.run(engine, { Bot.new(engine, p, { mistakes = 1 }) }, 600, function()
+		for _, child in gui(p, "Notices").List:GetChildren() do
+			if child:IsA("TextLabel") then
+				notices[child.Text] = true
+			end
+		end
+		return notices["Wrong change  (-3 reputation)"]
+	end)
+	assert(notices["Wrong change  (-3 reputation)"], "no mistake was made")
+	assertClean(engine)
+end)
+
+case("patience: an ignored customer walks out once, puts items back and goes home", function()
+	local engine = boot()
+	startShift(engine, { engine:join("A", 1) })
+	local customer = waitUntil(engine, 100, "someone in the queue", function()
+		return inQueue(engine)
+	end)
+	local walkOutLines = {}
+	for _, archetype in Customers do
+		for _, text in archetype.Lines.WalkOut do
+			walkOutLines[text] = true
+		end
+	end
+	local function totalStock()
+		local total = 0
+		for _, shelf in tagged(engine, "Shelf") do
+			total += shelf:GetAttribute("Stock")
+		end
+		return total
+	end
+	local stockBefore, reputationBefore = totalStock(), reputation(engine)
+	waitUntil(engine, 120, "the walk-out", function()
+		if walkOutLines[customer:GetAttribute("Speech") or ""] then
+			return true
+		end
+		stockBefore, reputationBefore = totalStock(), reputation(engine)
+		return false
+	end)
+	assert(totalStock() > stockBefore, "items are back on the shelves")
+	equal(reputation(engine), reputationBefore + StationConfig.Reputation.WalkedOut)
+	waitUntil(engine, 40, "them to go home", function()
+		return customer.Parent == nil
+	end)
+	assertClean(engine)
+end)
+
+case("register: only the operator, in range, can serve; being served pauses patience", function()
+	local engine = boot()
+	local a, b = engine:join("A", 1), engine:join("B", 2)
+	startShift(engine, { a, b })
+	local register = tagged(engine, "Register")[1]
+	standBy(a, register)
+	standBy(b, register)
+	trigger(engine, register, a)
+	waitUntil(engine, 200, "a customer with several items", function()
+		return button(a, 2)
+	end)
+	local remotes = engine.game:GetService("ReplicatedStorage").Remotes
+	local function scanned(): boolean
+		return gui(a, "Register").Panel.Total.Text ~= "Total $0.00"
+	end
+	engine:asClient(b, function()
+		remotes.RegisterScan:FireServer(1)
+	end)
+	equal(scanned(), false, "B is next to the register but not working it")
+
+	-- A sends a scan from across the lot, before the server has noticed them leave.
+	local spot = root(a).CFrame
+	root(a).CFrame = spot + roblox.Vector3.new(0, 0, 40)
+	engine:asClient(a, function()
+		remotes.RegisterScan:FireServer(1)
+	end)
+	root(a).CFrame = spot
+	engine:run(0.5)
+	trigger(engine, register, a)
+	engine:run(0.3)
+	equal(scanned(), false, "too far away")
+
+	local customer
+	for _, model in walkers(engine) do
+		local gap = (model.HumanoidRootPart.Position - register.Position).Magnitude
+		customer = if model:GetAttribute("Patience") and gap < 6 then model else customer
+	end
+	press(engine, button(a, 1))
+	equal(scanned(), true)
+	local patience = customer:GetAttribute("Patience")
+	engine:run(5)
+	equal(customer:GetAttribute("Patience"), patience, "patience while being served")
+	engine:run(12)
+	assert(customer:GetAttribute("Patience") < patience, "patience drains again if you stop")
+	assertClean(engine)
+end)
+
+case("stock: box, restock, capacity, and losing the box", function()
+	local engine = boot(300)
+	local p = engine:join("A", 1)
+	startShift(engine, { p })
+	local shelf, crate = tagged(engine, "Shelf")[1], tagged(engine, "SupplyCrate")[1]
+	equal(shelf:GetAttribute("Stock"), StationConfig.ShelfStartStock)
+	standBy(p, shelf)
+	trigger(engine, shelf, p)
+	engine:run(0.2)
+	equal(shelf:GetAttribute("Stock"), StationConfig.ShelfStartStock, "nothing without a box")
+	assert(gui(p, "Notices").List.Notice.Text:find("storage"), "told where to go")
+
+	standBy(p, crate)
+	trigger(engine, crate, p)
+	engine:run(0.2)
+	equal(p:GetAttribute("BoxCount"), StationConfig.BoxCapacity)
+	assert(p.Character:FindFirstChild("StockBox"), "box is visible")
+	assert(gui(p, "HUD").Clock.Box.Visible, "HUD shows the box")
+	trigger(engine, crate, p)
+	local boxesHeld = 0
+	for _, child in p.Character:GetChildren() do
+		boxesHeld += if child.Name == "StockBox" then 1 else 0
+	end
+	equal(boxesHeld, 1)
+
+	standBy(p, shelf)
+	trigger(engine, shelf, p)
+	engine:run(0.2)
+	equal(shelf:GetAttribute("Stock"), StationConfig.ShelfCapacity)
+	equal(p:GetAttribute("BoxCount"), StationConfig.BoxCapacity - 1)
+	equal(shelf.ProximityPrompt.Enabled, false, "full shelf needs nothing")
+	trigger(engine, shelf, p)
+	equal(p:GetAttribute("BoxCount"), StationConfig.BoxCapacity - 1, "a disabled prompt does nothing")
+
+	engine:kill(p)
+	engine:run(ShiftConfig.RespawnSeconds + 1)
+	equal(p:GetAttribute("BoxCount"), nil, "respawning loses the box")
+	assertClean(engine)
+end)
+
+case("fuel: both pumps at once, by two players, each paid once", function()
+	local engine = boot(300)
+	local a, b = engine:join("A", 1), engine:join("B", 2)
+	startShift(engine, { a, b })
+	local pumps = tagged(engine, "FuelPump")
+	local function phase(pump)
+		return pump:GetAttribute("FuelPhase")
+	end
+	waitUntil(engine, 280, "both pumps wanted", function()
+		return phase(pumps[1]) == "Waiting" and phase(pumps[2]) == "Waiting"
+	end)
+	local before = shared(engine):GetAttribute("Earnings")
+	local price = 0
+	for i, p in { a, b } do
+		price += pumps[i]:GetAttribute("FuelGallons") * StationConfig.FuelPricePerGallon
+		standBy(p, pumps[i])
+		trigger(engine, pumps[i], p)
+	end
+	engine:run(1)
+	for i, p in { a, b } do
+		equal(phase(pumps[i]), "Fueling")
+		assert(pumps[i].Counter.Text.Text:find("/ %d+ gal"), "counter is running")
+		trigger(engine, pumps[i], p) -- pressing early does nothing
+	end
+	engine:run(StationConfig.FuelMaxGallons / StationConfig.FuelGallonsPerSecond + 0.5)
+	for i, p in { a, b } do
+		equal(phase(pumps[i]), "Payment")
+		trigger(engine, pumps[i], p)
+		trigger(engine, pumps[i], p)
+	end
+	engine:run(0.3)
+	equal(shared(engine):GetAttribute("Earnings"), before + price)
+	assertClean(engine)
+end)
+
+case("cars: drawn smoothly by the client and parked exactly at the pump", function()
+	local engine = boot(300)
+	startShift(engine, { engine:join("A", 1) })
+	local car = waitUntil(engine, 200, "a car", function()
+		return tagged(engine, "Vehicle")[1]
+	end)
+	engine:run(0.3)
+	local previous = car.PrimaryPart.Position
+	local moved = 0
+	while not car:GetAttribute("SpeechSerial") do
+		engine:run(0.1)
+		local position = car.PrimaryPart.Position
+		local step = (position - previous).Magnitude
+		assert(step < 12, `jumped {step} studs`)
+		moved += step
+		previous = position
+	end
+	assert(moved > 200, `only drove {moved} studs`)
+	equal(car.Chassis.CanCollide, true, "solid when parked")
+	local lane = car:GetAttribute("Lane")
+	local pump
+	for _, part in tagged(engine, "FuelPump") do
+		pump = if part:GetAttribute("PumpId") == lane then part else pump
+	end
+	assert((car.PrimaryPart.Position - pump.Position).Magnitude < 9, "next to its pump")
+	assertClean(engine)
+end)
+
+case("customer bodies: a failed download is retried", function()
+	math.randomseed(1)
+	local engine = Engine.new(PLACE)
+	engine.rigFailures = 2
+	engine:startServer()
+	local p = engine:join("A", 1)
+	startShift(engine, { p })
+	waitUntil(engine, 120, "a shopper", function()
+		return walkers(engine)[1]
+	end)
+	equal(#engine.warnings, 2)
+end)
+
+case("hostile client: register, pumps and shelves refuse remote and out-of-range use", function()
+	local engine = boot(300)
+	local a = engine:join("A", 1)
+	startShift(engine, { a })
+	local remotes = engine.game:GetService("ReplicatedStorage").Remotes
+	waitUntil(engine, 100, "someone in the queue", function()
+		return inQueue(engine)
+	end)
+	engine:run(8)
+	local earnings, rep = shared(engine):GetAttribute("Earnings"), reputation(engine)
+	engine:asClient(a, function()
+		for i = 1, 4 do
+			remotes.RegisterScan:FireServer(i)
+			remotes.RegisterPay:FireServer(i)
+		end
+		remotes.RegisterPay:FireServer(0 / 0)
+		remotes.RegisterPay:FireServer("1")
+		remotes.RegisterScan:FireServer({})
+		remotes.RegisterClose:FireServer("extra")
+	end)
+	for _, tag in { "Register", "Shelf", "SupplyCrate", "FuelPump" } do
+		for _, part in tagged(engine, tag) do
+			trigger(engine, part, a)
+		end
+	end
+	engine:run(0.5)
+	equal(shared(engine):GetAttribute("Earnings"), earnings)
+	equal(reputation(engine), rep)
+	equal(a:GetAttribute("BoxCount"), nil)
+	equal(gui(a, "Register").Enabled, false)
+	assertClean(engine)
+end)
+
+case("a shift ending mid-everything leaves the station clean", function()
+	local engine = boot(100)
+	local a, b = engine:join("A", 1), engine:join("B", 2)
+	startShift(engine, { a, b })
+	local register, crate = tagged(engine, "Register")[1], tagged(engine, "SupplyCrate")[1]
+	standBy(a, register)
+	trigger(engine, register, a)
+	standBy(b, crate)
+	trigger(engine, crate, b)
+	engine:run(0.3)
+	equal(gui(a, "Register").Enabled, true)
+	assert(b:GetAttribute("BoxCount"))
+	engine:run(101)
+	equal(state(engine), "Results")
+	equal(gui(a, "Register").Enabled, false)
+	equal(b:GetAttribute("BoxCount"), nil)
+	equal(#tagged(engine, "Customer"), 0)
+	for _, pump in tagged(engine, "FuelPump") do
+		equal(pump:GetAttribute("FuelPhase"), nil)
+	end
 	assertClean(engine)
 end)
 

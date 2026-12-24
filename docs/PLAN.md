@@ -1,11 +1,11 @@
 # LAST STOP: NIGHTMARE: architecture and MVP plan
 
-Status: **Phase 1 built and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE1_TESTING.md)).**
+Status: **Phase 2 built and passing its Auto tests. Waiting for Studio testing ([checklist](PHASE2_TESTING.md)).**
 
 | Phase | Auto | Studio |
 |---|---|---|
-| 1 Foundation | Done | **Waiting for you** |
-| 2 Business simulation | - | - |
+| 1 Foundation | Done | Approved |
+| 2 Business simulation | Done | **Waiting for you** |
 | 3 Horror slice | - | - |
 
 ## 1. Concept analysis
@@ -67,7 +67,8 @@ src/
     Main.server.luau        starts services in a fixed order
     Requests.luau           the gate every client request passes through
     Services/               one module per service
-    Behaviours/             customer and entity behaviour modules
+    Customers/              customer bodies, cars, walking and speech
+    Behaviours/             what each kind of customer does, step by step (Shopper, Driver)
   client/                   -> StarterPlayerScripts
     Main.client.luau
     Controllers/            HUD, Interaction, Register, CCTV, Report, Audio, Effects
@@ -90,7 +91,9 @@ docs/
 | SpawnService *(added)* | Where characters appear, respawning, moving between lobby and station | Phase 1 |
 | DoorService *(added)* | Swinging doors | Phase 1 |
 | CustomerService | Spawning, queues, movement, patience | Phase 2 |
-| StationService *(added)* | Shelves, stock, register, pumps, power | Phase 2 |
+| StockService *(added)* | Shelf stock, supply boxes, restocking | Phase 2 |
+| RegisterService *(added)* | The queue, scanning and payment | Phase 2 |
+| FuelService *(added)* | Pumps: fuelling and payment | Phase 2 |
 | EconomyService | Shift earnings, later coins and XP | Phase 2 |
 | AnomalyService | Hidden categories, tells, verdicts | Phase 3 |
 | CCTVService | Who is viewing which camera, camera-only sightings | Phase 3 |
@@ -247,6 +250,18 @@ All four recommendations were approved.
 | Joining mid-shift puts you straight to work | Friends can join without waiting up to 18 minutes. Results show the hours each player worked. |
 | A shift starts only when **every** player is ready | Simple and fair for friends. An idle player can hold up the group; revisit if testing shows it matters. |
 | Dying in Phase 1 means a 5-second respawn | Placeholder rule until downed and revive arrive in Phase 3. |
-| The front entrance is an open doorway | It gets automatic doors in Phase 2, when customers need them. |
-| Shelves, register, pumps, monitors and generator have no prompts yet | They are scenery until their phase, so nothing pretends to work. |
-| "Failed" exists in code but nothing can trigger it yet | Reputation (Phase 2) and downs (Phase 3) will. It is covered by the Auto tests. |
+| Monitors, handbook and generator have no prompts yet | They are scenery until Phase 3, so nothing pretends to work. |
+
+### Choices made during Phase 2
+
+| Choice | Reason |
+|---|---|
+| Three services instead of one StationService | Shelves, register and pumps share almost nothing. Apart, each is short and easy to change. |
+| Pumps stop by themselves | A solo player can start a pump and serve someone inside while it runs. |
+| Cash customers offer three amounts of change | A quick decision under pressure that works by touch. A mistake costs a little reputation and can be corrected. |
+| One supply box refills any shelf, and storage never runs out | No menu needed. "Missing stock" becomes an event in Phase 3. |
+| Customers pass through players and each other | Nobody can block or trap a customer, by accident or on purpose. |
+| Customers walk in from the dark along the road | Players never see one appear out of nowhere. |
+| Patience pauses while a customer is being served | Slow but attentive cashiers are not punished. |
+| Reputation starts at 60. Serving gives +2, a walk-out costs 8 | In simulation an ignored station fails after about 5 minutes, quick workers earn an S, and slow ones a C. Needs tuning with real players. |
+| Studio test shifts are now 5 minutes | Two minutes was too short for customers to finish shopping. |

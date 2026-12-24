@@ -1,7 +1,7 @@
-# Phase 1: Studio test checklist
+# Phase 1: Studio test checklist (approved)
 
 Keep the **Output** window open. Any red text is a bug: please copy it to me.
-Test shifts last 2 minutes in Studio, so 20 seconds is one in-game hour.
+Test shifts last 5 minutes in Studio, so 50 seconds is one in-game hour.
 
 **Before publishing:** in Game Settings, set the maximum players per server to **4**. This cannot be set from code.
 

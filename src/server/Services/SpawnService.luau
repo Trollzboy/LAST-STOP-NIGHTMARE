@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local MapTags = require(Shared.Config.MapTags)
+local Collisions = require(script.Parent.Parent.Collisions)
 
 local STANDING_HEIGHT = 3.5
 
@@ -56,6 +57,7 @@ local function spawnCharacter(player: Player)
 end
 
 local function onCharacter(player: Player, character: Model)
+	Collisions.apply(character, "Players")
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	humanoid.Died:Once(function()
 		task.wait(ShiftConfig.RespawnSeconds)

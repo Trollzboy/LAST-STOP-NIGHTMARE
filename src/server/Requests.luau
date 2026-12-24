@@ -11,6 +11,17 @@ local Requests = {}
 
 local gate = RequestGate.new()
 
+-- Distance from a living player's character to a part, or nil if there is no living character.
+function Requests.reach(player: Player, target: BasePart): number?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return (root.Position - target.Position).Magnitude
+end
+
 local function readFacts(player: Player, target: BasePart?): RequestGate.Facts
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -36,9 +47,15 @@ function Requests.allow(
 	return allowed
 end
 
-function Requests.listen(name: string, rule: RequestGate.Rule, handler: (Player, ...any) -> ())
+-- `target` is the part the player must be near, for rules with maxDistance.
+function Requests.listen(
+	name: string,
+	rule: RequestGate.Rule,
+	handler: (Player, ...any) -> (),
+	target: BasePart?
+)
 	Net.remote(name).OnServerEvent:Connect(function(player, ...)
-		if Requests.allow(player, name, table.pack(...), rule) then
+		if Requests.allow(player, name, table.pack(...), rule, target) then
 			handler(player, ...)
 		end
 	end)

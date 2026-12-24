@@ -8,8 +8,14 @@ local Services = script.Parent.Services
 SharedState.create()
 Net.createRemotes()
 
+require(script.Parent.Collisions).start()
 require(Services.SpawnService).start()
 require(Services.DoorService).start()
+require(Services.StockService).start()
+require(Services.RegisterService).start()
+require(Services.FuelService).start()
+-- After the services its customers use, so that at the end of a shift customers go first.
+require(Services.CustomerService).start()
 require(Services.GameService).start()
 require(Services.InteractionService).start() -- after every register() call
 require(Services.GameService).run()

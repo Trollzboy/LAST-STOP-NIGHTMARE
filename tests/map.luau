@@ -3,6 +3,8 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Check = require("./check")
 local MapTags = require("../src/shared/Config/MapTags")
+local ShelfLayout = require("../src/shared/Logic/ShelfLayout")
+local Products = require("./load")("src/shared/Config/Products")
 local case, equal = Check.case, Check.equal
 
 local map = roblox.deserializeModel(fs.readFile("assets/Map.rbxm"))[1]
@@ -28,7 +30,11 @@ end
 local function blocker(x: number, floorY: number, z: number, radius: number, ignoreDoors: boolean)
 	local centre = roblox.Vector3.new(x, floorY + 3.1, z)
 	for _, part in parts do
-		if part.CanCollide and not (ignoreDoors and part:HasTag(MapTags.Door)) then
+		if
+			part.CanCollide
+			and not part:HasTag(MapTags.Boundary)
+			and not (ignoreDoors and part:HasTag(MapTags.Door))
+		then
 			if contains(part, centre, radius, 2.4) then
 				return part
 			end
@@ -60,6 +66,9 @@ case("expected number of key objects", function()
 			Register = 1,
 			Generator = 1,
 			SecurityConsole = 1,
+			SupplyCrate = 1,
+			AutoDoor = 2,
+			Boundary = 4,
 		}
 	do
 		equal(#tagged[tag], count, tag)
@@ -191,6 +200,48 @@ case("player routes through every door are clear", function()
 	walkClear(v(18, 1, 16), v(28, 1, 16.5), "around the counter")
 	walkClear(v(28, 1, 16.5), v(28, 1, 8), "behind the counter")
 	walkClear(v(-29, 1, 14), v(-29, 1, -5), "refrigerator aisle")
+end)
+
+case("every product has a shelf customers can reach", function()
+	local seen = {}
+	for _, display in tagged[MapTags.Shelf] do
+		local product =
+			assert(Products.ByDisplay[display:GetAttribute("DisplayId")], "display without a product")
+		assert(not seen[product.Id], `{product.Name} is on two shelves`)
+		seen[product.Id] = true
+		-- Both ends of the area customers may pick a spot in.
+		for _, roll in { 0, 0.5, 0.999 } do
+			local x, z = ShelfLayout.standing(
+				display.Size.X,
+				display.Size.Z,
+				display:GetAttribute("Facing"),
+				function()
+					return roll
+				end
+			)
+			local spot = (display.CFrame * roblox.CFrame.new(x, 0, z)).Position
+			spot = roblox.Vector3.new(spot.X, 1.5, spot.Z)
+			local nearest, distance = nil, math.huge
+			for id, position in points do
+				if (position - spot).Magnitude < distance then
+					nearest, distance = id, (position - spot).Magnitude
+				end
+			end
+			walkClear(points[nearest], spot, `{nearest} to {product.Name}`)
+			-- Players restocking from here must be within reach.
+			assert((spot - display.CFrame.Position).Magnitude < 9, `{product.Name} is out of reach`)
+		end
+	end
+	for _, product in Products.List do
+		assert(seen[product.Id], `{product.Name} has no shelf`)
+	end
+end)
+
+case("customer spawns are waypoints, outside the map edge", function()
+	for _, spawn in tagged[MapTags.CustomerSpawn] do
+		local at = assert(points[spawn:GetAttribute("WaypointId")], `{spawn.Name} is not at a waypoint`)
+		assert(math.abs(at.X) > 110, `{spawn.Name} would let players see customers appear`)
+	end
 end)
 
 case("vehicle lanes are complete and clear", function()

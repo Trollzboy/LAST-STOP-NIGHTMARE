@@ -1,0 +1,164 @@
+--[[
+	One customer. Behaviours (server/Behaviours) are written as plain step-by-step scripts using these methods.
+	Anything a behaviour must undo goes in customer.cleanup, which runs however the visit ends.
+]]
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Cleanup = require(Shared.Cleanup)
+local RuntimeTags = require(Shared.Config.RuntimeTags)
+local Collisions = require(script.Parent.Parent.Collisions)
+local Rig = require(script.Parent.Rig)
+local Routes = require(script.Parent.Routes)
+
+local STEP_SECONDS = 0.1
+local ARRIVED = 1.6 -- studs; Humanoid:MoveTo may stop about one stud short
+local STUCK_SECONDS = 2.5
+local MOVE_REFRESH_SECONDS = 5 -- Humanoid:MoveTo gives up after 8
+
+local Customer = {}
+Customer.__index = Customer
+
+function Customer.new(archetypeName: string, archetype: any)
+	return setmetatable({
+		archetypeName = archetypeName,
+		archetype = archetype,
+		patience = archetype.Patience,
+		cleanup = Cleanup.new(),
+		model = nil :: Model?,
+		_speeches = 0,
+	}, Customer)
+end
+
+---------------------------------------------------------------- body
+
+-- Uses an existing model, such as a car, as this customer's body.
+function Customer:useBody(model: Model)
+	self.model = model
+	self.cleanup:add(model)
+end
+
+-- Creates a walking body at a waypoint.
+function Customer:appear(waypointId: string)
+	local model = Rig.create(self.archetypeName)
+	model:SetAttribute("BubblePart", "Head")
+	CollectionService:AddTag(model, RuntimeTags.Customer)
+	Collisions.apply(model, "Customers")
+	self:useBody(model)
+
+	self._humanoid = model:FindFirstChildOfClass("Humanoid")
+	self._root = model:FindFirstChild("HumanoidRootPart")
+	self._humanoid.WalkSpeed = self.archetype.WalkSpeed
+	model:PivotTo(CFrame.new(Routes.position(waypointId) + Vector3.new(0, 2, 0)))
+	model.Parent = workspace
+	self._root:SetNetworkOwner(nil) -- otherwise the nearest player's device would control it
+
+	local animator = self._humanoid:FindFirstChildOfClass("Animator")
+	self._walk = animator:LoadAnimation(model:FindFirstChild("walk"))
+	self._walk.Looped = true
+	local idle = animator:LoadAnimation(model:FindFirstChild("idle"))
+	idle.Looped = true
+	idle.Priority = Enum.AnimationPriority.Idle
+	idle:Play()
+end
+
+---------------------------------------------------------------- speech
+
+function Customer:speak(text: string)
+	self._speeches += 1
+	self.model:SetAttribute("Speech", text)
+	self.model:SetAttribute("SpeechSerial", self._speeches)
+end
+
+-- Says a random line of this kind from the archetype, e.g. say("SoldOut", { product = "Milk" }).
+function Customer:say(kind: string, words: { [string]: any }?)
+	local lines = self.archetype.Lines[kind]
+	if lines then
+		self:speak((string.gsub(lines[math.random(#lines)], "{(%w+)}", words or {})))
+	end
+end
+
+---------------------------------------------------------------- moving
+
+local function flatDistance(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+-- Walks in a straight line. Yields until there. If something is in the way, it is skipped past.
+-- `keepWalking` leaves the walk animation running, for a route with more points to come.
+function Customer:walkTo(target: Vector3, keepWalking: boolean?)
+	local humanoid, root = self._humanoid, self._root
+	local best = flatDistance(root.Position, target)
+	if best <= ARRIVED then
+		return
+	end
+	local progressAt, orderedAt = os.clock(), os.clock()
+	humanoid:MoveTo(target)
+	if not self._walk.IsPlaying then
+		self._walk:Play()
+	end
+	while true do
+		task.wait(STEP_SECONDS)
+		local now = os.clock()
+		local distance = flatDistance(root.Position, target)
+		if distance <= ARRIVED then
+			break
+		elseif distance < best - 0.5 then
+			best, progressAt = distance, now
+		elseif now - progressAt > STUCK_SECONDS then
+			warn(`[Customer] Stuck at {root.Position} on the way to {target}; moved past it`)
+			self.model:PivotTo(CFrame.new(target.X, root.Position.Y + 0.5, target.Z))
+			break
+		end
+		if now - orderedAt > MOVE_REFRESH_SECONDS then
+			orderedAt = now
+			humanoid:MoveTo(target)
+		end
+	end
+	if not keepWalking then
+		self._walk:Stop()
+	end
+end
+
+-- Follows the waypoints to one of them.
+function Customer:travel(waypointId: string)
+	for _, position in Routes.between(self._root.Position, waypointId) do
+		self:walkTo(position, true)
+	end
+	self._walk:Stop()
+end
+
+function Customer:face(target: Vector3)
+	local position = self._root.Position
+	if flatDistance(position, target) > 0.1 then
+		self.model:PivotTo(CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z)))
+	end
+end
+
+---------------------------------------------------------------- waiting
+
+--[[
+	Yields until isDone() is true, or patience runs out. Returns whether it was done in time.
+	`isPaused` stops patience draining, e.g. while being served. `each` runs on every step.
+]]
+function Customer:waitFor(isDone: () -> boolean, isPaused: (() -> boolean)?, each: (() -> ())?): boolean
+	local done = isDone()
+	while not done and self.patience > 0 do
+		local elapsed = task.wait(STEP_SECONDS)
+		if not (isPaused and isPaused()) then
+			self.patience -= elapsed
+		end
+		if each then
+			each()
+		end
+		-- Rounded so it is only sent when it visibly changes.
+		local fraction = math.clamp(self.patience / self.archetype.Patience, 0, 1)
+		self.model:SetAttribute("Patience", math.ceil(fraction * 20) / 20)
+		done = isDone()
+	end
+	self.model:SetAttribute("Patience", nil)
+	return done
+end
+
+return Customer

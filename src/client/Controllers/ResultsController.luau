@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Clock = require(Shared.Logic.Clock)
+local Money = require(Shared.Logic.Money)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
@@ -38,9 +39,19 @@ function ResultsController.start()
 		Parent = panel,
 	})
 
+	local function line(order: number, text: string, color: Color3?)
+		Create.label({
+			Name = "Line",
+			LayoutOrder = order,
+			Text = text,
+			TextColor3 = color or Theme.Text,
+			Parent = panel,
+		})
+	end
+
 	local function show(summary)
 		for _, child in panel:GetChildren() do
-			if child.Name == "Worker" then
+			if child.Name == "Worker" or child.Name == "Line" then
 				child:Destroy()
 			end
 		end
@@ -48,10 +59,19 @@ function ResultsController.start()
 		title.Text = if survived then "Shift survived" else "Shift failed"
 		title.TextColor3 = if survived then Theme.Good else Theme.Bad
 		detail.Text = `Shift {summary.shiftNumber} ended at {Clock.format(summary.endedHour)}`
+		local station = summary.station
+		if summary.reason then
+			line(3, summary.reason, Theme.Bad)
+		end
+		line(4, `Grade {station.grade}`, Theme.Accent)
+		line(5, `{station.served} customers served, {station.walkedOut} walked out`)
+		line(6, `Reputation {station.reputation}`)
+		line(7, `Station earned {Money.format(station.earnings)}`)
+		line(8, "Earnings are not saved yet", Theme.Muted)
 		for i, worker in summary.crew do
 			Create.label({
 				Name = "Worker",
-				LayoutOrder = 2 + i,
+				LayoutOrder = 10 + i,
 				Text = string.format("%s  -  %.1f hours worked", worker.name, worker.hours),
 				Parent = panel,
 			})

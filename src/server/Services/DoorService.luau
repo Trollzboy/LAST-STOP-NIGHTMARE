@@ -26,7 +26,7 @@ local function setOpen(part: BasePart, isOpen: boolean)
 	if door.tween then
 		door.tween:Cancel()
 	end
-	InteractionService.setActionText(part, if isOpen then "Close" else "Open")
+	InteractionService.update(part, { ActionText = if isOpen then "Close" else "Open" })
 
 	-- Not solid while swinging, so it cannot shove or trap anyone.
 	part.CanCollide = false

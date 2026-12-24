@@ -2,6 +2,20 @@
 local Client = script.Parent
 
 require(Client.UI.Responsive).start()
-for _, name in { "AtmosphereController", "HudController", "LobbyController", "ResultsController" } do
+for _, name in
+	{
+		"AtmosphereController",
+		"HudController",
+		"NoticeController",
+		"LobbyController",
+		"ResultsController",
+		"RegisterController",
+		"StockController",
+		"PumpController",
+		"CustomerController",
+		"VehicleController",
+		"AutoDoorController",
+	}
+do
 	require(Client.Controllers[name]).start()
 end

@@ -1,4 +1,8 @@
--- Runs one shift at a time: the clock, who is working, and how it ended.
+--[[
+	Runs one shift at a time: the clock, who is working, and how it ended.
+	Other services use onShift() to set themselves up for each shift. Whatever they add to the
+	cleanup object is undone when the shift ends, however it ends.
+]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -7,6 +11,7 @@ local Cleanup = require(Shared.Cleanup)
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local ShiftSession = require(Shared.Logic.ShiftSession)
 local SharedState = require(Shared.SharedState)
+local EconomyService = require(script.Parent.EconomyService)
 
 local ShiftService = {}
 
@@ -14,6 +19,17 @@ local ShiftService = {}
 local cleanup = Cleanup.new()
 local session = nil
 local onFinished: ((any) -> ())? = nil
+local starters: { (any) -> () } = {}
+
+-- `starter` runs at the start of every shift with that shift's cleanup object.
+function ShiftService.onShift(starter: (any) -> ())
+	table.insert(starters, starter)
+end
+
+-- How far through the shift we are, 0 to 1.
+function ShiftService.progress(now: number): number
+	return if session then math.clamp((now - session.startedAt) / session.length, 0, 1) else 0
+end
 
 local function shiftLength(): number
 	if RunService:IsStudio() then
@@ -46,6 +62,11 @@ function ShiftService.begin(players: { Player }, now: number, finished: (any) ->
 		SharedState.set("ShiftStartedAt", nil)
 		SharedState.set("ShiftLength", nil)
 	end)
+	EconomyService.open()
+	cleanup:add(EconomyService.close)
+	for _, starter in starters do
+		starter(cleanup)
+	end
 end
 
 -- Removes the shift without a result, e.g. when everyone has left.
@@ -55,13 +76,18 @@ function ShiftService.close()
 	cleanup:clean()
 end
 
--- Later phases call this with "Failed". Only the first call counts.
-function ShiftService.finish(outcome: ShiftSession.Outcome, now: number)
+--[[
+	Only the first call counts. Call this only from update(): ending a shift cancels the threads
+	of everything in it, and a thread cannot cancel itself.
+]]
+local function finish(outcome: ShiftSession.Outcome, now: number, reason: string?)
 	if not session or not session:finish(outcome, now) then
 		return
 	end
 	local summary = session:summary()
 	summary.shiftNumber = SharedState.get("ShiftNumber")
+	summary.reason = reason
+	summary.station = EconomyService.summary(outcome == "Survived")
 	local callback = onFinished
 	ShiftService.close()
 	if callback then
@@ -70,8 +96,13 @@ function ShiftService.finish(outcome: ShiftSession.Outcome, now: number)
 end
 
 function ShiftService.update(now: number)
-	if session and session:isTimeUp(now) then
-		ShiftService.finish("Survived", now)
+	if not session then
+		return
+	end
+	if EconomyService.isRuined() then
+		finish("Failed", now, "The station lost its reputation")
+	elseif session:isTimeUp(now) then
+		finish("Survived", now)
 	end
 end
 

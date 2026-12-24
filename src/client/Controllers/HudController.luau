@@ -1,10 +1,11 @@
--- The clock shown at the top of the screen during a shift.
+-- Top of the screen during a shift: the clock, reputation, earnings and what you are carrying.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local Clock = require(Shared.Logic.Clock)
+local Money = require(Shared.Logic.Money)
 local SharedState = require(Shared.SharedState)
 local ShiftClock = require(script.Parent.ShiftClock)
 local UI = script.Parent.Parent.UI
@@ -13,6 +14,7 @@ local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 
 local UPDATE_SECONDS = 0.25
+local LOW_REPUTATION = 25
 
 local HudController = {}
 
@@ -22,7 +24,7 @@ function HudController.start()
 		Name = "Clock",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(220, 0),
+		Size = UDim2.fromOffset(280, 0),
 		Parent = gui,
 	})
 	local timeLabel = Create.label({
@@ -43,8 +45,44 @@ function HudController.start()
 		Parent = panel,
 	})
 
+	local stationLabel = Create.label({
+		Name = "Station",
+		LayoutOrder = 3,
+		FontFace = Theme.FontBold,
+		TextSize = 16,
+		Size = UDim2.new(1, 0, 0, 20),
+		Parent = panel,
+	})
+	local boxLabel = Create.label({
+		Name = "Box",
+		LayoutOrder = 4,
+		TextSize = 15,
+		TextColor3 = Theme.Accent,
+		Size = UDim2.new(1, 0, 0, 18),
+		Visible = false,
+		Parent = panel,
+	})
+
+	local function refreshStation()
+		local reputation = SharedState.get("Reputation") or 0
+		stationLabel.Text = `Reputation {reputation}  |  {Money.format(SharedState.get("Earnings") or 0)}`
+		stationLabel.TextColor3 = if reputation <= LOW_REPUTATION then Theme.Bad else Theme.Text
+	end
+	SharedState.changed("Reputation"):Connect(refreshStation)
+	SharedState.changed("Earnings"):Connect(refreshStation)
+	refreshStation()
+
+	local localPlayer = Players.LocalPlayer
+	local function refreshBox()
+		local count = localPlayer:GetAttribute("BoxCount")
+		boxLabel.Visible = count ~= nil
+		boxLabel.Text = `Carrying {count or 0} items for the shelves`
+	end
+	localPlayer:GetAttributeChangedSignal("BoxCount"):Connect(refreshBox)
+	refreshBox()
+
 	Responsive.track(scale)
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 
 	task.spawn(function()
 		while true do

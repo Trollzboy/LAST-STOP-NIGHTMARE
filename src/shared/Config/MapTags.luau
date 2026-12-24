@@ -1,13 +1,14 @@
 -- CollectionService tags. Code finds map objects by these, never by name or path,
 -- so the map can be rearranged in Studio without breaking scripts.
 return table.freeze({
-	-- Used now
+	-- In use
 	LobbySpawn = "LobbySpawn",
 	ShiftSpawn = "ShiftSpawn",
 	Interactable = "Interactable",
 	Door = "Door",
-
-	-- Placed in the map now, used from Phase 2
+	AutoDoor = "AutoDoor", -- slides open for anyone nearby; visual only
+	Boundary = "Boundary", -- keeps players in; customers walk through
+	SupplyCrate = "SupplyCrate",
 	CustomerSpawn = "CustomerSpawn",
 	Waypoint = "Waypoint",
 	QueueSlot = "QueueSlot",
@@ -15,9 +16,9 @@ return table.freeze({
 	Shelf = "Shelf",
 	FuelPump = "FuelPump",
 	VehicleNode = "VehicleNode",
-	Generator = "Generator",
 
 	-- Placed in the map now, used from Phase 3
+	Generator = "Generator",
 	CCTVCamera = "CCTVCamera",
 	SecurityConsole = "SecurityConsole",
 	Handbook = "Handbook",

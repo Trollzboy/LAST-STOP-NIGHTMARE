@@ -11,7 +11,13 @@ local Net = {}
 
 Net.Names = table.freeze({
 	SetReady = "SetReady", -- client -> server: (ready: boolean)
+	RegisterScan = "RegisterScan", -- client -> server: (item number)
+	RegisterPay = "RegisterPay", -- client -> server: (option number)
+	RegisterClose = "RegisterClose", -- client -> server: ()
+
 	ShiftResults = "ShiftResults", -- server -> client: (summary)
+	RegisterView = "RegisterView", -- server -> client: (what the register shows, or nil to close it)
+	Notice = "Notice", -- server -> client: (text, "Good" | "Bad" | "Info")
 })
 
 function Net.createRemotes()

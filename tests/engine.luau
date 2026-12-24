@@ -2,7 +2,7 @@
 	A small stand-in for the Roblox engine, used to run the real scripts from a built place file.
 
 	What it does: instances with real class/property checking, attributes, tags, deferred events,
-	the task scheduler on a virtual clock, remotes, tweens, and players with simple characters.
+	the task scheduler on a virtual clock, remotes, tweens, and characters that walk in straight lines.
 	What it does NOT do: physics, rendering, real networking, streaming, or separate client/server worlds.
 	Passing here means the logic runs. It does not mean the game looks, moves or performs well.
 ]]
@@ -15,7 +15,8 @@ local Engine = {}
 Engine.__index = Engine
 
 local EVENTS = {
-	Instance = { "ChildAdded", "ChildRemoved", "Destroying" },
+	Instance = { "ChildAdded", "ChildRemoved", "DescendantAdded", "Destroying" },
+	RunService = { "RenderStepped" },
 	ProximityPrompt = { "Triggered" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	Humanoid = { "Died" },
@@ -30,6 +31,8 @@ local DEFAULTS = {
 	["Humanoid.Health"] = 100,
 	["Humanoid.MaxHealth"] = 100,
 	["Humanoid.Sit"] = false,
+	["Humanoid.WalkSpeed"] = 16,
+	["AnimationTrack.IsPlaying"] = false,
 	["Camera.ViewportSize"] = roblox.Vector2.new(1280, 720),
 }
 
@@ -52,15 +55,19 @@ local function findProperty(className: string, key: string)
 	return propertyCache[cacheKey] or nil
 end
 
+local ancestorCache = {}
 local function isA(className: string, ancestor: string): boolean
-	local class = db:GetClass(className)
-	while class do
-		if class.Name == ancestor then
-			return true
+	local ancestors = ancestorCache[className]
+	if not ancestors then
+		ancestors = {}
+		local class = db:GetClass(className)
+		while class do
+			ancestors[class.Name] = true
+			class = class.Superclass and db:GetClass(class.Superclass)
 		end
-		class = class.Superclass and db:GetClass(class.Superclass)
+		ancestorCache[className] = ancestors
 	end
-	return false
+	return ancestors[ancestor] == true
 end
 
 function Engine.new(placePath: string)
@@ -75,6 +82,11 @@ function Engine.new(placePath: string)
 		_owners = {},
 		_modules = {},
 		_signals = 0,
+		_walkers = {},
+		_tagged = {}, -- [tag] = set of instances in the game
+		_serial = 0,
+		walls = nil, -- set to a list of parts to record customers walking through them
+		collisions = {},
 	}, Engine)
 	self:_buildInstanceApi()
 	self:_buildGlobals()
@@ -110,9 +122,63 @@ function Engine:_thread(fn, owner)
 	return thread
 end
 
+local FRAME = 0.1
+local STOPS_SHORT = 1.1 -- characters may stop this far from where they were sent
+local MOVE_TIMEOUT = 8 -- Humanoid:MoveTo gives up after this long
+
+-- Moves walking characters and fires RenderStepped.
+function Engine:_frame()
+	for humanoid, order in self._walkers do
+		local model = humanoid.Parent
+		local root = model and model:FindFirstChild("HumanoidRootPart")
+		if not root or self.time - order.at > MOVE_TIMEOUT then
+			self._walkers[humanoid] = nil
+			continue
+		end
+		local from = root.CFrame.Position
+		local gap = roblox.Vector3.new(order.target.X - from.X, 0, order.target.Z - from.Z)
+		local reach = humanoid.WalkSpeed * FRAME
+		local remaining = gap.Magnitude - STOPS_SHORT
+		if remaining <= reach then
+			self._walkers[humanoid] = nil
+		end
+		local step = if remaining <= 0 then roblox.Vector3.zero else gap.Unit * math.min(reach, remaining)
+		if step.Magnitude > 0 and not self.frozen then
+			model:PivotTo(root.CFrame + step)
+		end
+		if self.walls then
+			local at = root.CFrame.Position
+			for _, wall in self.walls do
+				local p = wall.CFrame:PointToObjectSpace(roblox.Vector3.new(at.X, 3, at.Z))
+				local half = wall.Size / 2
+				if
+					math.abs(p.X) < half.X + 0.8
+					and math.abs(p.Z) < half.Z + 0.8
+					and math.abs(p.Y) < half.Y
+				then
+					self.collisions[wall:GetFullName()] = at
+				end
+			end
+		end
+	end
+	local renderStepped = self.game and self.signal(self.game:GetService("RunService"), "RenderStepped")
+	if renderStepped and next(renderStepped.connections) then
+		renderStepped:fire(nil, FRAME)
+	end
+end
+
 -- Advances the virtual clock, running everything that falls due.
 function Engine:run(seconds: number)
-	local deadline = self.time + seconds
+	local finish = self.time + seconds
+	while self.time < finish - 1e-9 do
+		self:_runUntil(math.min(finish, self.time + FRAME))
+		self:_frame()
+	end
+	self:_runUntil(finish)
+	assert(#self.errors == 0, "Script error:\n" .. table.concat(self.errors, "\n"))
+end
+
+function Engine:_runUntil(deadline: number)
 	while true do
 		local best = nil
 		for i, item in self._queue do
@@ -132,7 +198,6 @@ function Engine:run(seconds: number)
 		end
 	end
 	self.time = deadline
-	assert(#self.errors == 0, "Script error:\n" .. table.concat(self.errors, "\n"))
 end
 
 function Engine:pendingThreads(): number
@@ -181,7 +246,8 @@ function Signal:fire(filter, ...)
 	for connection in self.connections do
 		if not filter or filter(connection._owner) then
 			local thread = self.engine:_thread(function(...)
-				if connection.Connected then
+				-- Destroying still reaches its listeners even though Destroy disconnects them.
+				if connection.Connected or self.isFinal then
 					connection._fn(...)
 				end
 			end, connection._owner)
@@ -220,7 +286,9 @@ function Engine:_buildInstanceApi()
 	local function create(className: string, real)
 		assert(db:GetClass(className), `Unknown class {className}`)
 		local instance = setmetatable({}, meta)
+		engine._serial += 1
 		dataOf[instance] = {
+			serial = engine._serial,
 			class = className,
 			real = real or roblox.Instance.new(className),
 			values = {},
@@ -235,6 +303,25 @@ function Engine:_buildInstanceApi()
 	end
 	self.create = create
 
+	local function isInGame(node): boolean
+		while node do
+			if node == engine.game then
+				return true
+			end
+			node = dataOf[node].parent
+		end
+		return false
+	end
+	local function fireTag(instance, tag: string, added: boolean)
+		engine._tagged[tag] = engine._tagged[tag] or {}
+		engine._tagged[tag][instance] = if added then true else nil
+		if not engine.ready then
+			return
+		end
+		local service = engine.game:GetService("CollectionService")
+		signal(service, (if added then "Added:" else "Removed:") .. tag):fire(nil, instance)
+	end
+
 	local function setParent(instance, parent)
 		local data = dataOf[instance]
 		assert(not data.destroyed or parent == nil, "The Parent property is locked: instance was destroyed")
@@ -246,10 +333,31 @@ function Engine:_buildInstanceApi()
 			table.remove(siblings, table.find(siblings, instance))
 			signal(data.parent, "ChildRemoved"):fire(nil, instance)
 		end
+		local wasInGame = isInGame(data.parent)
 		data.parent = parent
 		if parent then
 			table.insert(dataOf[parent].children, instance)
 			signal(parent, "ChildAdded"):fire(nil, instance)
+			local ancestor = parent
+			while ancestor do
+				local added = dataOf[ancestor].signals.DescendantAdded
+				if added then
+					added:fire(nil, instance)
+				end
+				ancestor = dataOf[ancestor].parent
+			end
+		end
+		local nowInGame = isInGame(parent)
+		if engine.game and wasInGame ~= nowInGame then
+			local function visit(node)
+				for tag in dataOf[node].tags do
+					fireTag(node, tag, nowInGame)
+				end
+				for _, child in dataOf[node].children do
+					visit(child)
+				end
+			end
+			visit(instance)
 		end
 	end
 
@@ -260,6 +368,39 @@ function Engine:_buildInstanceApi()
 			end
 		end
 		return false
+	end
+
+	-- What a class member is, looked up once per class: a method, an event, a property or nothing.
+	local memberCache = {}
+	local function member(className: string, key: string)
+		local members = memberCache[className]
+		if not members then
+			members = {}
+			memberCache[className] = members
+		end
+		local found = members[key]
+		if not found then
+			found = { kind = "None" }
+			for class, methods in Methods do
+				if methods[key] and isA(className, class) then
+					found = { kind = "Method", value = methods[key] }
+				end
+			end
+			if found.kind == "None" then
+				local property = findProperty(className, key)
+				if hasEvent(className, key) then
+					found = { kind = "Event" }
+				elseif property then
+					found = {
+						kind = "Property",
+						isRef = property.Datatype == "Ref",
+						default = DEFAULTS[className .. "." .. key],
+					}
+				end
+			end
+			members[key] = found
+		end
+		return found
 	end
 
 	function meta.__index(instance, key)
@@ -273,30 +414,27 @@ function Engine:_buildInstanceApi()
 		elseif key == "LocalPlayer" and data.class == "Players" then
 			return engine.owner
 		end
-		if data.values[key] ~= nil then
-			return data.values[key]
+		local value = data.values[key]
+		if value ~= nil then
+			return value
 		end
-		for class, methods in Methods do
-			if methods[key] and isA(data.class, class) then
-				return methods[key]
-			end
-		end
-		if hasEvent(data.class, key) then
+		local found = member(data.class, key)
+		if found.kind == "Method" then
+			return found.value
+		elseif found.kind == "Event" then
 			return signal(instance, key)
-		end
-		local property = findProperty(data.class, key)
-		if property then
+		elseif found.kind == "Property" then
 			if key ~= "Name" and instance:FindFirstChild(key) then
 				error(`{instance:GetFullName()} has a child named {key}, which is also a property`, 2)
 			end
-			local default = DEFAULTS[data.class .. "." .. key]
-			if default ~= nil then
-				return default
-			end
-			if property.Datatype == "Ref" then
+			if found.default ~= nil then
+				return found.default
+			elseif found.isRef then
 				return nil
 			end
-			return data.real[key]
+			value = data.real[key]
+			data.values[key] = value
+			return value
 		end
 		local child = instance:FindFirstChild(key)
 		if child then
@@ -353,11 +491,38 @@ function Engine:_buildInstanceApi()
 		end,
 		FindFirstChild = function(self, name)
 			for _, child in dataOf[self].children do
-				if child.Name == name then
+				if (dataOf[child].values.Name or child.Name) == name then
 					return child
 				end
 			end
 			return nil
+		end,
+		Clone = function(self)
+			local copies = {}
+			local function copy(node)
+				local data = dataOf[node]
+				local clone = create(data.class)
+				local target = dataOf[clone]
+				copies[node] = clone
+				for key, value in data.values do
+					clone[key] = value
+				end
+				target.attributes = table.clone(data.attributes)
+				target.tags = table.clone(data.tags)
+				for _, child in data.children do
+					copy(child).Parent = clone
+				end
+				return clone
+			end
+			local root = copy(self)
+			for _, clone in copies do
+				for key, value in dataOf[clone].values do
+					if type(value) == "table" and copies[value] then
+						dataOf[clone].values[key] = copies[value]
+					end
+				end
+			end
+			return root
 		end,
 		FindFirstChildOfClass = function(self, className)
 			for _, child in dataOf[self].children do
@@ -388,6 +553,12 @@ function Engine:_buildInstanceApi()
 				else self.Name
 		end,
 		Destroy = function(self)
+			if dataOf[self].destroyed then
+				return
+			end
+			local destroying = signal(self, "Destroying")
+			destroying.isFinal = true
+			destroying:fire()
 			setParent(self, nil)
 			dataOf[self].destroyed = true
 			for _, s in dataOf[self].signals do
@@ -425,9 +596,56 @@ function Engine:_buildInstanceApi()
 	}
 	Methods.Model = {
 		PivotTo = function(self, cframe)
-			local root = self:FindFirstChild("HumanoidRootPart")
-			assert(root, "This stand-in can only pivot characters")
-			root.CFrame = cframe
+			local pivot = self.PrimaryPart or self:FindFirstChild("HumanoidRootPart")
+			assert(pivot, "This stand-in can only pivot models with a PrimaryPart or HumanoidRootPart")
+			local change = cframe * pivot.CFrame:Inverse()
+			for _, part in self:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CFrame = change * part.CFrame
+				end
+			end
+		end,
+	}
+	Methods.BasePart = {
+		SetNetworkOwner = function(self, player)
+			assert(isInGame(self), "Can only set network ownership of parts in the Workspace")
+			assert(not self.Anchored, "Cannot set network ownership of an anchored part")
+			assert(player == nil)
+		end,
+	}
+	Methods.Humanoid = {
+		MoveTo = function(self, target)
+			engine._walkers[self] = { target = target, at = engine.time }
+		end,
+	}
+	Methods.Animator = {
+		LoadAnimation = function(self, animation)
+			assert(isInGame(self), "LoadAnimation requires the Animator to be in the game")
+			assert(animation.ClassName == "Animation" and animation.AnimationId ~= "", "Needs an Animation")
+			return create("AnimationTrack")
+		end,
+	}
+	Methods.AnimationTrack = {
+		Play = function(self)
+			dataOf[self].values.IsPlaying = true
+		end,
+		Stop = function(self)
+			dataOf[self].values.IsPlaying = false
+		end,
+	}
+	Methods.PhysicsService = {
+		RegisterCollisionGroup = function(self, name)
+			local data = dataOf[self]
+			data.groups = data.groups or { Default = true }
+			assert(not data.groups[name], `Collision group {name} already exists`)
+			data.groups[name] = true
+		end,
+		CollisionGroupSetCollidable = function(self, a, b, collidable)
+			local groups = dataOf[self].groups
+			assert(
+				groups and groups[a] and groups[b] and type(collidable) == "boolean",
+				"Unknown collision group"
+			)
 		end,
 	}
 	Methods.DataModel = {
@@ -458,15 +676,57 @@ function Engine:_buildInstanceApi()
 		GetPlayers = function(self)
 			return self:GetChildren()
 		end,
+		-- A cut-down R15 body, with the parts and scripts our code touches.
+		CreateHumanoidModelFromDescriptionAsync = function(_, description, rigType)
+			assert(
+				description.ClassName == "HumanoidDescription" and rigType == roblox.Enum.HumanoidRigType.R15
+			)
+			engine.globals.task.wait(0.5)
+			if engine.rigFailures and engine.rigFailures > 0 then
+				engine.rigFailures -= 1
+				error("HTTP 429")
+			end
+			local model = create("Model")
+			local function add(class, name, parent)
+				local instance = create(class)
+				instance.Name = name
+				instance.Parent = parent
+				return instance
+			end
+			local root = add("Part", "HumanoidRootPart", model)
+			root.CFrame = roblox.CFrame.new(0, 3, 0)
+			model.PrimaryPart = root
+			for i, name in
+				{ "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftHand", "LeftUpperLeg", "LeftFoot" }
+			do
+				add("MeshPart", name, model).CFrame = roblox.CFrame.new(0, 5 - i * 0.6, 0)
+			end
+			add("Animator", "Animator", add("Humanoid", "Humanoid", model))
+			add("BodyColors", "Body Colors", model)
+			local animate = add("LocalScript", "Animate", model)
+			for name, id in { walk = "rbxassetid://1", idle = "rbxassetid://2" } do
+				add("Animation", name .. "Anim", add("StringValue", name, animate)).AnimationId = id
+			end
+			return model
+		end,
 	}
 	Methods.CollectionService = {
-		GetTagged = function(_, tag)
-			local found = {}
-			for _, instance in engine.game:GetDescendants() do
-				if instance:HasTag(tag) then
-					table.insert(found, instance)
+		AddTag = function(_, instance, tag)
+			if not dataOf[instance].tags[tag] then
+				dataOf[instance].tags[tag] = true
+				if isInGame(instance) then
+					fireTag(instance, tag, true)
 				end
 			end
+		end,
+		GetTagged = function(_, tag)
+			local found = {}
+			for instance in engine._tagged[tag] or {} do
+				table.insert(found, instance)
+			end
+			table.sort(found, function(a, b)
+				return dataOf[a].serial < dataOf[b].serial
+			end)
 			return found
 		end,
 		GetInstanceAddedSignal = function(self, tag)
@@ -481,9 +741,16 @@ function Engine:_buildInstanceApi()
 			assert(engine.owner, "FireServer can only be called from a client")
 			signal(self, "OnServerEvent"):fire(nil, engine.owner, ...)
 		end,
-		FireAllClients = function(self, payload)
+		FireAllClients = function(self, first, ...)
 			assert(not engine.owner, "FireAllClients can only be called from the server")
-			signal(self, "OnClientEvent"):fire(nil, deepCopy(payload))
+			signal(self, "OnClientEvent"):fire(nil, deepCopy(first), ...)
+		end,
+		FireClient = function(self, player, first, ...)
+			assert(not engine.owner, "FireClient can only be called from the server")
+			assert(player.Parent, "FireClient: player has left")
+			signal(self, "OnClientEvent"):fire(function(owner)
+				return owner == player
+			end, deepCopy(first), ...)
 		end,
 	}
 	Methods.Player = {
@@ -644,6 +911,12 @@ function Engine:_loadPlace(path: string)
 		return instance
 	end
 	self.game = convert(roblox.deserializePlace(fs.readFile(path)), nil)
+	for _, instance in self.game:GetDescendants() do
+		for tag in self._data[instance].tags do
+			self._tagged[tag] = self._tagged[tag] or {}
+			self._tagged[tag][instance] = true
+		end
+	end
 	self.workspace = self.game:GetService("Workspace")
 	self.players = self.game:GetService("Players")
 	local camera = self.create("Camera")
@@ -652,6 +925,7 @@ function Engine:_loadPlace(path: string)
 	self.globals.game = self.game
 	self.globals.workspace = self.workspace
 	self._queue = {}
+	self.ready = true
 end
 
 function Engine:_load(scriptInstance)

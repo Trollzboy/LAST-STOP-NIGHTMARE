@@ -22,7 +22,7 @@
     },
     "Workspace": {
       "$properties": { "StreamingEnabled": true },
-      "$attributes": { "TestShiftSeconds": 120 },
+      "$attributes": { "TestShiftSeconds": 300 },
       "Map": { "$path": "assets/Map.rbxm" }
     },
     "Lighting": {
