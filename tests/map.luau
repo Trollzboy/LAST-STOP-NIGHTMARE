@@ -4,6 +4,8 @@ local roblox = require("@lune/roblox")
 local Check = require("./check")
 local MapTags = require("../src/shared/Config/MapTags")
 local Flicker = require("../src/shared/Logic/Flicker")
+local NightConfig = require("../src/shared/Config/NightConfig")
+local Scenes = require("../src/shared/Logic/Scenes")
 local ShelfLayout = require("../src/shared/Logic/ShelfLayout")
 local PageConfig = require("../src/shared/Config/PageConfig")
 local Products = require("./load")("src/shared/Config/Products")
@@ -94,17 +96,28 @@ case("every part is anchored, and the part count suits phones", function()
 	print(`        ({#parts} parts)`)
 end)
 
-case("lights suit phones: few in total, few with shadows", function()
-	local shadows, total = 0, 0
+case("lights suit phones: few lit at once, few with shadows", function()
+	local shadows, lamps = 0, {}
 	for _, instance in map:GetDescendants() do
 		if instance:IsA("Light") then
-			total += 1
+			table.insert(lamps, instance:FindFirstAncestorWhichIsA("BasePart"))
 			shadows += if instance.Shadows then 1 else 0
 			assert(instance.Range <= 60, "Roblox caps light range at 60")
 		end
 	end
 	assert(shadows <= 4, `{shadows} shadow lights`) -- the game moves them around, but never has more
-	assert(total <= 30, `{total} lights`)
+	-- A lamp that is off costs nothing: the red ones while there is power, and those of another night
+	for night in NightConfig do
+		for _, off in { MapTags.EmergencyLight, MapTags.PowerLight } do
+			local lit = 0
+			for _, part in lamps do
+				local isLit = not part:HasTag(off) and Scenes.isThere(part:GetAttributes(), night, 4)
+				lit += if isLit then 1 else 0
+			end
+			assert(lit <= 30, `{lit} lights on night {night} while every {off} is off`)
+		end
+	end
+	assert(#lamps <= 34, `{#lamps} lights in all`)
 end)
 
 case("faulty lights each have their own id, and a light", function()

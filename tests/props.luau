@@ -74,7 +74,7 @@ end)
 ---------------------------------------------------------------- a stand-in for the import
 
 -- What Studio's Importer leaves in Workspace for each file: every mesh with its own axes, maybe turned and scaled.
-local FILES = { "LastStopProps", "LastStopDetails" }
+local FILES = { "LastStopProps", "LastStopDetails", "LastStopStory" }
 local function import(engine, options: { [string]: any }?): { any }
 	local o = options or {}
 	local scale = o.scale or 1
@@ -152,8 +152,8 @@ local ROOM = {
 }
 -- These are not the size of their block on purpose, and have a case of their own.
 local FREE = { DoorCasing = true, CounterClutter = true, PineA = true, PineB = true }
-for name, prop in Manifest do -- so has the second file, further down
-	FREE[name] = FREE[name] or prop.File == "LastStopDetails"
+for name, prop in Manifest do -- so have the other files: further down, and in tests/scenes
+	FREE[name] = FREE[name] or prop.File ~= "LastStopProps"
 end
 
 case("import: every prop covers its own block, neither short nor sticking out", function()
@@ -200,7 +200,7 @@ case("import: doorways, trees and the counter's small things", function()
 	local seen, cased = {}, 0
 	for _, part in tagged(engine, "Prop") do
 		local name = part:GetAttribute("Prop")
-		if not FREE[name] or Manifest[name].File == "LastStopDetails" then
+		if not FREE[name] or Manifest[name].File ~= "LastStopProps" then
 			continue
 		end
 		seen[name] = (seen[name] or 0) + 1
@@ -262,7 +262,7 @@ case("import: blocks are hidden from players only, and stay solid", function()
 		if part:GetAttribute("PropKeep") then
 			equal(part.LocalTransparencyModifier, 0, `{part.Name} stays visible`)
 			kept += 1
-		else
+		elseif not part:GetAttribute("Away") then
 			equal(part.LocalTransparencyModifier, 1, part.Name)
 			equal(part.CastShadow, false, part.Name)
 		end
@@ -278,16 +278,20 @@ case("import: blocks are hidden from players only, and stay solid", function()
 end)
 
 case("import: also found when Rojo brings them in from assets", function()
+	local ROJO = { "ImportedProps", "ImportedDetails", "ImportedStory" }
+	local project = require("@lune/fs").readFile("default.project.json")
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
 		for i, model in import(engine, { lying = -90 }) do
-			model.Name = if i == 1 then "ImportedProps" else "ImportedDetails" -- as in default.project.json
+			model.Name = ROJO[i]
 			model.Parent = engine.game:GetService("ReplicatedStorage")
 		end
 	end)
 	local storage = engine.game:GetService("ReplicatedStorage")
 	equal(storage.Props:GetAttribute("Count"), total)
-	equal(storage:FindFirstChild("ImportedProps"), nil)
-	equal(storage:FindFirstChild("ImportedDetails"), nil)
+	for _, name in ROJO do
+		assert(project:find(`"{name}"`, 1, true), `default.project.json has no {name}`)
+		equal(storage:FindFirstChild(name), nil)
+	end
 	equal(tagged(engine, "Generator")[1].LocalTransparencyModifier, 1)
 end)
 
@@ -352,23 +356,23 @@ case("import: twice uses one, and leaves someone's own crate alone", function()
 	equal(engine.game:GetService("ReplicatedStorage").Props:GetAttribute("Count"), total)
 end)
 
-case("import: either file works without the other", function()
+case("import: each file works without the others", function()
 	for i, file in FILES do
 		local engine = boot({ files = { file }, scale = 1 / i })
 		local shown = 0
 		for _, part in tagged(engine, "Prop") do
-			local isThere = Manifest[part:GetAttribute("Prop")].File == file
+			local isThere = Manifest[part:GetAttribute("Prop")].File == file and not part:GetAttribute("Away")
 			equal(#meshesIn(part) > 0, isThere, part.Name)
 			if part.Transparency < 1 and not part:GetAttribute("PropKeep") then
 				equal(part.LocalTransparencyModifier, if isThere then 1 else 0, part.Name)
 			end
 			shown += if isThere then 1 else 0
 		end
-		assert(shown > 50, shown)
+		assert(shown > (if file == "LastStopStory" then 12 else 50), `{file}: {shown}`)
 	end
 end)
 
-case("import: both files in one model, and one of them a second time in another", function()
+case("import: all files in one model, and one of them a second time in another", function()
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
 		local group = engine.create("Model")
 		group.Name = "Props"

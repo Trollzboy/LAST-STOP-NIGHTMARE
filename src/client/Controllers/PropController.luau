@@ -6,6 +6,7 @@
 	  PropCount, PropStep   several in a row, this far apart, centred on the part
 	  PropKeep   true if the part itself stays visible (glass, lights, walls)
 	  PropShadow false for flat things whose shadow nobody would miss, which keeps phones fast
+	SceneController sets the attribute Away on parts that are not there tonight, and takes it off again.
 	Parts tagged "PropCover" disappear along with the blocks of the prop named in CoveredBy.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -51,7 +52,7 @@ end
 
 local function dress(part: BasePart)
 	local name = part:GetAttribute("Prop")
-	if dressed[part] or not Props.has(name) then
+	if dressed[part] or part:GetAttribute("Away") or not Props.has(name) then
 		return
 	end
 	local turn = CFrame.Angles(0, math.rad(part:GetAttribute("PropTurn") or 0), 0)
@@ -92,6 +93,19 @@ local function undress(part: BasePart)
 	dressed[part], moving[part] = nil, nil
 end
 
+local function follow(part: BasePart)
+	if part:HasTag(MapTags.Scene) then
+		part:GetAttributeChangedSignal("Away"):Connect(function()
+			if part:GetAttribute("Away") then
+				undress(part)
+			else
+				dress(part)
+			end
+		end)
+	end
+	dress(part)
+end
+
 local function cover(part: BasePart)
 	if Props.has(part:GetAttribute("CoveredBy")) then
 		Props.hide(part)
@@ -107,11 +121,11 @@ local function step()
 end
 
 function PropController.start()
-	CollectionService:GetInstanceAddedSignal(MapTags.Prop):Connect(dress)
+	CollectionService:GetInstanceAddedSignal(MapTags.Prop):Connect(follow)
 	CollectionService:GetInstanceRemovedSignal(MapTags.Prop):Connect(undress)
 	CollectionService:GetInstanceAddedSignal(MapTags.PropCover):Connect(cover)
 	for _, part in CollectionService:GetTagged(MapTags.Prop) do
-		dress(part)
+		follow(part)
 	end
 	for _, part in CollectionService:GetTagged(MapTags.PropCover) do
 		cover(part)

@@ -34,5 +34,6 @@ return table.freeze({
 	AirZone = "AirZone", -- a box; Effect ("Mist" or "Dust") says what drifts there; see EffectConfig
 	LampBeam = "LampBeam", -- a lamp with light in the air under it: BeamLength, BeamWidth, Moths
 	PlaceShadow = "PlaceShadow", -- a lamp that casts shadows in some places: Shadow<Place> is its turn, 1 first
+	Scene = "Scene", -- tells a bit of the story and changes with the nights; see Controllers/SceneController
 	HuntSpawn = "HuntSpawn", -- where the Attendant first appears; must also be a HuntNode
 })

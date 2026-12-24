@@ -63,7 +63,7 @@ Lamps sink slowly to about half when he is near, and a dark haze hangs around hi
 
 | | Limit | Now |
 |---|---|---|
-| Lamps in the map | 30 | 30, as before |
+| Lamps lit at once | 30 | 29. There are 33 in the map: 3 are emergency lamps, off while there is power, and one lantern is always elsewhere |
 | Lamps with shadows at once | 4 | 4, as before |
 | Particles at once, computer | 420 | about 350 on a busy night, 417 if everything comes together |
 | Particles at once, phone or tablet | 210 | half of the above |

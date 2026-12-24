@@ -1,7 +1,7 @@
 --[[
 	Gets the detailed props ready for clients to copy. See docs/PROPS.md.
-	They come in two files from Studio's Importer, each as one model anywhere in Workspace, or through Rojo as
-	assets/Props.rbxm and assets/Details.rbxm. Either file works without the other.
+	They come in three files from Studio's Importer, each as one model anywhere in Workspace, or through Rojo as
+	assets/Props.rbxm, assets/Details.rbxm and assets/Story.rbxm. Each file works without the others.
 	Meshes are recognised by name. This straightens them out, puts them in ReplicatedStorage.Props under
 	their plain names, and takes the models out of the world. Without them, the simple blocks stay visible.
 ]]
@@ -133,7 +133,7 @@ function PropImport.start()
 			print(`[Props] {file} is not in the place, so simple blocks are shown instead. See docs/PROPS.md`)
 		end
 	end
-	for _, import in imports do -- last, because both files may be in the same model
+	for _, import in imports do -- last, because several files may be in the same model
 		import.model:Destroy()
 	end
 	folder:SetAttribute("Count", ready) -- clients wait until they have this many

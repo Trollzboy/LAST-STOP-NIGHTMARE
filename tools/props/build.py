@@ -38,6 +38,9 @@ FILES = {
         "outside": ("Machines", "Shed"),
         "dressing": ("Walls", "Clutter", "Papers"),
     },
+    "LastStopStory": {
+        "traces": ("Crews", "Belongings", "Roadside", "HaleCar"),
+    },
 }
 SETS = {module: names for sets in FILES.values() for module, names in sets.items()}
 OUT = os.path.join(ROOT, "assets", "props")
@@ -103,6 +106,9 @@ def lay_out(props):
 LETTERS = {
     "StoreSign": ("z", 0.3, (-5, 5), (-2.0, 2.0)),
     "RoadSign": ("x", 0.56, (-5.8, 5.8), (8.7, 15.3)),
+    "RoadBarrier": ("z", 0.27, (-3.0, 3.0), (3.2, 5.1)),
+    "TownSign": ("z", 0.11, (-3.9, 3.9), (3.9, 6.9)),
+    "NightBoard": ("z", 0.06, (-2.45, 2.45), (-1.35, 1.4)),
 }
 
 

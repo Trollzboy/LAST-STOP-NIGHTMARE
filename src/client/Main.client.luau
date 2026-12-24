@@ -27,6 +27,7 @@ for _, name in
 		"EndingController",
 		"RegisterController",
 		"PropController",
+		"SceneController",
 		"StockController",
 		"PumpController",
 		"CustomerController",

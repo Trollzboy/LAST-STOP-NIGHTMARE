@@ -182,7 +182,7 @@ return table.freeze({
 		Night = 6,
 		Area = "Back",
 		Look = "News",
-		Title = "The Hollow Creek Courier",
+		Title = "The Hollow Creek Herald",
 		Lines = {
 			"4 November 1989. FAMILY OF FOUR 'NOT THEMSELVES'",
 			"The Abbotts came home late on Friday, by the old highway. They have not turned around since.",

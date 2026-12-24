@@ -106,6 +106,21 @@ local function wrap(text: string, font, em: number, width: number): { string }
 	return lines
 end
 
+-- The lines of a label with a fixed size, and how much room the widest needs, in pixels.
+function Layout.lines(label): ({ string }, number)
+	local font = fontOf(label)
+	local em = label.TextSize * font.Em
+	local lines = { label.Text }
+	if label.TextWrapped then
+		lines = wrap(label.Text, font, em, label.Size.X.Offset)
+	end
+	local widest = 0
+	for _, line in lines do
+		widest = math.max(widest, widthOf(line, font, em))
+	end
+	return lines, widest
+end
+
 ---------------------------------------------------------------- solving
 
 local TEXT = { TextLabel = true, TextButton = true, TextBox = true }

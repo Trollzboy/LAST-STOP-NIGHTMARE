@@ -14,6 +14,10 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | Art pass 2: 51 more, for the building, signs, walls and clutter | Done | **Waiting for you**: import `LastStopDetails.fbx` and look around ([guide](PROPS.md)) |
 | Interface redesign: every screen, and what hangs in the world | Done | **Waiting for you** ([checklist](UI_TESTING.md), [design system](UI.md)) |
 | Loading screen, title screen, main menu and transitions | Done | **Waiting for you** ([checklist](UI_TESTING.md)) |
+| Second lighting pass, fog and effects | Done | **Waiting for you** ([checklist](LIGHTING.md)) |
+| Characters and movement | Done | **Waiting for you** ([checklist](ANIMATION.md)) |
+| Sound | Done | **Waiting for you**: upload the sounds, then listen ([guide](SOUND.md)) |
+| Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
 ## 1. Concept analysis
 
@@ -476,3 +480,17 @@ The design system itself is in [UI.md](UI.md).
 | Players keep the walk of their own avatar | They may have paid for it, and the controls feel the same. |
 | Clothes and faces are simple parts, built on each player's device when someone can see them | Original, no uploads, no traffic, and nothing to pay for customers nobody sees. |
 | Both kinds of joints work | Roblox replaces the joints of player bodies in February 2027. |
+
+### Clues in the world (after the sound pass)
+
+| Choice | Reason |
+|---|---|
+| Every object carries one fact of the story, or it is not there | Clutter hides clues, and phones pay for every piece. |
+| Most things mean something else once you know the Attendant | The twist should have been there to see since Night 1. |
+| Red pen is his alone, and loose paper is always a page | Two rules players can learn without being told. |
+| The town sign counts down with each customer let through | The one choice that decides an ending was hard to see. Now it has a place in the world. |
+| His lantern is out while he is out | A warning for those who watch, on top of the words and sounds that everybody gets. |
+| Nothing else changes during a shift | What vanishes in front of a player looks like a bug. |
+| The page "The Hollow Creek Courier" is now the "Herald" | All the newspapers in the world already had that name. |
+| The map test counts lamps lit at once, not all lamps | Three emergency lamps are off while there is power, and only what is lit costs anything. |
+| A third file to import | The first two stay as they are, so nobody has to import them again. |

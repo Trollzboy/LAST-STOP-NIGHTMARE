@@ -22,6 +22,10 @@ FAMILIES = {
     "Merriweather": ("merriweather", (400, 700)),
     "GothamSSm": ("montserrat", (400, 700)),
     "Inconsolata": ("inconsolata", (400,)),
+    # Written on things in the world
+    "PermanentMarker": ("permanent-marker", (400,)),
+    "Kalam": ("kalam", (700,)),
+    "IndieFlower": ("indie-flower", (400,)),
 }
 MORE = "–—‘’“”…•×·✓"
 

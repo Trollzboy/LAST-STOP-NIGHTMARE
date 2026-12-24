@@ -1,6 +1,6 @@
 # The story: seven nights
 
-**Status: approved by you, and in the game. This page gives everything away.** The texts are in `PageConfig.luau`, `StoryConfig.luau` and `Customers.luau` in `src/shared/Config`. To test it, see [CAMPAIGN_TESTING.md](CAMPAIGN_TESTING.md).
+**Status: approved by you, and in the game. This page gives everything away.** The texts are in `PageConfig.luau`, `StoryConfig.luau` and `Customers.luau` in `src/shared/Config`. To test it, see [CAMPAIGN_TESTING.md](CAMPAIGN_TESTING.md). What the station itself tells, without a word from anyone, is in [CLUES.md](CLUES.md).
 
 Your brief sets the shape: seven nights, a mystery told in pieces, and three endings (Escape, Truth, Bad). The truth behind it was chosen because it explains things players already do and see.
 
