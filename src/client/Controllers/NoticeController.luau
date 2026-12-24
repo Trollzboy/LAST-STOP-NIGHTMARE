@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Sounds = require(script.Parent.Parent.Audio.Sounds)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Focus = require(UI.Focus)
@@ -13,18 +14,25 @@ local Theme = require(UI.Theme)
 
 local SHOW_SECONDS = 4
 local WARNING_SECONDS = 7 -- something is about to happen, so it stays longer
+local CAPTION_SECONDS = 2.5
+local RANKS = { Sound = 0, Call = 1, Warning = 3 }
 local MOST_SHOWN, MOST_ON_PHONE = 3, 2 -- on a phone the register needs the room below
 local WIDTH = 262
 local LETTERS_IN_LINE = 24 -- at least this many fit
 local LINE_HEIGHT = 20
--- "Call" is a message from another player.
+-- "Call" is a message from another player. "Sound" is the caption of a sound, for players who want those.
 local TONES = {
 	Good = { color = Theme.Good, icon = "Check" },
 	Bad = { color = Theme.Bad, icon = "Cross" },
 	Info = { color = Theme.Text, icon = "Info" },
 	Warning = { color = Theme.Accent, icon = "Warning" },
 	Call = { color = Theme.Call, icon = "Speech" },
+	Sound = { color = Theme.Muted, icon = "Sound" },
 }
+
+local SOUNDS = { Good = "Good", Bad = "Bad", Call = "Call" } -- a warning comes with its own. See EventConfig
+local SOUND_WAITS = 0.12 -- seconds, in case something more important is heard at the same time
+local ALERT_COUNTS = 0.6 -- ...within these seconds, and then a message makes no sound
 
 local NoticeController = {}
 
@@ -54,13 +62,14 @@ function NoticeController.start()
 		end
 	end
 
-	-- When there is no room, messages from players go first and warnings last, so nothing can push one out.
+	-- When there is no room, captions go first, then messages from players, and warnings last, so nothing can
+	-- push one out.
 	local function trim()
 		while #shown > (if Responsive.isCompact() then MOST_ON_PHONE else MOST_SHOWN) do
 			local first, best = shown[1], math.huge
 			for _, label in shown do -- the oldest one first
 				local tone = label:GetAttribute("Tone")
-				local rank = if tone == "Call" then 1 elseif tone == "Warning" then 3 else 2
+				local rank = RANKS[tone] or 2
 				if rank < best then
 					first, best = label, rank
 				end
@@ -118,7 +127,18 @@ function NoticeController.start()
 		Motion.to(label, Theme.Smooth, { TextTransparency = 0 })
 		table.insert(shown, label)
 		trim()
-		task.delay(if tone == "Warning" then WARNING_SECONDS else SHOW_SECONDS, remove, label)
+		local seconds = if tone == "Warning"
+			then WARNING_SECONDS
+			elseif tone == "Sound" then CAPTION_SECONDS
+			else SHOW_SECONDS
+		task.delay(seconds, remove, label)
+		if SOUNDS[tone] then
+			task.delay(SOUND_WAITS, function()
+				if Sounds.sinceGroup("Alerts") > ALERT_COUNTS then
+					Sounds.play(SOUNDS[tone])
+				end
+			end)
+		end
 	end
 	Net.remote(Net.Names.Notice).OnClientEvent:Connect(show)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

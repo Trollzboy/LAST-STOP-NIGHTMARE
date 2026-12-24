@@ -28,6 +28,7 @@ function Person.new(player: Player): any
 		player = player,
 		body = nil :: any,
 		figure = nil :: any,
+		swing = nil :: number?, -- how far the left leg is in front of the right one, or nil if it is not drawn
 		_character = nil :: Model?,
 		_checkAt = 0,
 		_lookAt = 0,
@@ -137,6 +138,7 @@ function Person:update(dt: number, weight: number, others: { BasePart })
 	local body, figure = self.body, self.figure
 	if not body or weight <= 0 or self.player:GetAttribute("Hiding") then
 		self._wasSeen = false
+		self.swing = nil
 		return
 	end
 	if not self._wasSeen then
@@ -145,8 +147,11 @@ function Person:update(dt: number, weight: number, others: { BasePart })
 	end
 	self:_hands(now)
 	local calm = GuiService.ReducedMotionEnabled
+	local played = body:read()
+	-- A leg that points forward looks up or down by the same angle. Which of the two does not matter.
+	self.swing = played.LeftHip.LookVector.Y - played.RightHip.LookVector.Y
 	body:write(
-		figure:wear(body:read(), body.root.CFrame, {
+		figure:wear(played, body.root.CFrame, {
 			look = self:_look(now, others),
 			box = BOX,
 			isOnFloor = body.humanoid.FloorMaterial ~= Enum.Material.Air,

@@ -60,6 +60,7 @@ function AutoDoorController.start()
 				local shouldOpen = isAnyoneNear(panel.closed.Position)
 				if shouldOpen ~= panel.isOpen then
 					panel.isOpen = shouldOpen
+					panel.part:SetAttribute("IsOpen", shouldOpen) -- only here, for what is heard through it
 					local goal = { CFrame = if shouldOpen then panel.opened else panel.closed }
 					TweenService:Create(panel.part, SLIDE, goal):Play()
 				end

@@ -6,6 +6,7 @@ local SharedState = require(ReplicatedStorage.Shared.SharedState)
 local Services = script.Parent.Services
 
 require(script.Parent.PropImport).start()
+require(script.Parent.SoundImport).start()
 SharedState.create()
 Net.createRemotes()
 

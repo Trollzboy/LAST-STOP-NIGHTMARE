@@ -29,9 +29,9 @@ local HandbookController = require(script.Parent.HandbookController)
 local OptionsController = require(script.Parent.OptionsController)
 local PagesController = require(script.Parent.PagesController)
 local RecordController = require(script.Parent.RecordController)
-local SoundController = require(script.Parent.SoundController)
 local UpgradeController = require(script.Parent.UpgradeController)
 local ViewPoint = require(script.Parent.ViewPoint)
+local Sounds = require(script.Parent.Parent.Audio.Sounds)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Curtain = require(UI.Curtain)
@@ -289,7 +289,7 @@ function TitleScreenController.start()
 		end
 		gui:Destroy()
 		back:Destroy()
-		SoundController.loop("Title", false)
+		Sounds.loop("Title", 0)
 		GuiService.TouchControlsEnabled = true
 		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 			GuiService.SelectedObject = nil
@@ -303,7 +303,7 @@ function TitleScreenController.start()
 			return
 		end
 		isLeaving = true
-		SoundController.play("Start")
+		Sounds.play("Start")
 		Curtain.through(close)
 	end
 
@@ -365,7 +365,7 @@ function TitleScreenController.start()
 	rest.Visible = false
 	gui.Parent = playerGui
 	back.Parent = playerGui
-	SoundController.loop("Title", true)
+	Sounds.loop("Title", 1)
 
 	start.Activated:Connect(leave)
 	for _, connection in

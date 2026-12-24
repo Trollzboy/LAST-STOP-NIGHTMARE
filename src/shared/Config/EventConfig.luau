@@ -8,7 +8,8 @@
 	MustHappenBy  the latest hour for it, unless something is in the way. A list: the first time, the second...
 	MostTimes   how often it can happen in one night. Without it: any number
 	Conflicts   never at the same time as these
-	Warning     shown to everyone for Seconds before anything happens
+	Warning     shown to everyone for Seconds before anything happens. Sound is what is heard with it: a name in
+	            SoundConfig that fits the words
 	Counterplay what players can do about it. The tests fail if either is missing.
 
 	The code for each is the module of the same name in server/Events. NightConfig says which nights have which.
@@ -20,7 +21,7 @@ return table.freeze({
 			FromHour = 0.4,
 			Weight = 3,
 			Conflicts = {},
-			Warning = { Text = "Something fell over in the store.", Seconds = 3 },
+			Warning = { Text = "Something fell over in the store.", Sound = "Crash", Seconds = 3 },
 			Counterplay = "Restock the empty shelves.",
 		},
 		CameraInterference = {
@@ -28,7 +29,7 @@ return table.freeze({
 			FromHour = 0.7,
 			Weight = 3,
 			Conflicts = { "Blackout" },
-			Warning = { Text = "The cameras are losing signal.", Seconds = 4 },
+			Warning = { Text = "The cameras are losing signal.", Sound = "CamerasFail", Seconds = 4 },
 			Counterplay = "Reset them at the security desk, or wait.",
 		},
 		UnlockedDoor = {
@@ -36,7 +37,7 @@ return table.freeze({
 			FromHour = 0.9,
 			Weight = 3,
 			Conflicts = {},
-			Warning = { Text = "You hear a lock turn at the rear exit.", Seconds = 3 },
+			Warning = { Text = "You hear a lock turn at the rear exit.", Sound = "Lock", Seconds = 3 },
 			Counterplay = "Close the rear exit.",
 		},
 		DarkCar = {
@@ -44,7 +45,7 @@ return table.freeze({
 			FromHour = 1.2,
 			Weight = 2,
 			Conflicts = {},
-			Warning = { Text = "A car is coming with its lights off.", Seconds = 3 },
+			Warning = { Text = "A car is coming with its lights off.", Sound = "Warning", Seconds = 3 },
 			Counterplay = "Do not fuel it. It will leave.",
 		},
 		Blackout = {
@@ -53,7 +54,7 @@ return table.freeze({
 			Weight = 2,
 			Major = true,
 			Conflicts = { "Attendant", "CameraInterference" },
-			Warning = { Text = "The lights are failing.", Seconds = 5 },
+			Warning = { Text = "The lights are failing.", Sound = "Warning", Seconds = 5 },
 			Counterplay = "Reset the generator in the backroom.",
 		},
 		Attendant = {
@@ -63,7 +64,7 @@ return table.freeze({
 			Major = true,
 			MustHappenBy = 3.8, -- not later than this, unless a blackout is in the way
 			Conflicts = { "Blackout" },
-			Warning = { Text = "The birds outside have gone quiet.", Seconds = 4 },
+			Warning = { Text = "The birds outside have gone quiet.", Sound = "Hush", Seconds = 4 },
 			Counterplay = "Hide before it sees you, or run out of its sight.",
 		},
 	},

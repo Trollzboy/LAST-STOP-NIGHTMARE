@@ -630,6 +630,9 @@ for joint, turn in Lying do
 	Lying[joint] = CFrame.fromOrientation(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3])) :: any
 end
 
+-- Taking the money looks the same as any other key, but it is heard. See WorldSoundController.
+Poses.Till, Poses.Card = Poses.Key, Poses.Key
+
 return table.freeze({
 	Styles = table.freeze(Styles),
 	Poses = table.freeze(Poses),

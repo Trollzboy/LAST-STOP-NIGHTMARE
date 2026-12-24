@@ -36,6 +36,7 @@ local EVENTS = {
 	GuiButton = { "Activated" },
 	GuiObject = { "InputBegan", "InputEnded" },
 	TweenBase = { "Completed" },
+	Sound = { "Ended" },
 	DataModel = { "Loaded" },
 }
 
@@ -68,6 +69,9 @@ local DEFAULTS = {
 	["TextButton.GuiState"] = roblox.Enum.GuiState.Idle,
 	["ScreenGui.ScreenInsets"] = roblox.Enum.ScreenInsets.CoreUISafeInsets,
 	["ScreenGui.IgnoreGuiInset"] = false,
+	["Sound.IsPlaying"] = false,
+	["Sound.TimeLength"] = 0,
+	["Sound.TimePosition"] = 0,
 }
 
 local guids = 0
@@ -137,6 +141,8 @@ function Engine.new(placePath: string)
 		_serial = 0,
 		walls = nil, -- set to a list of parts to record customers walking through them
 		collisions = {},
+		heard = {}, -- every sound that was started. See Methods.Sound
+		soundSeconds = {}, -- [SoundId] = how long it is
 		frame = 0.1, -- seconds between two frames
 		draws = false, -- set to true to move the limbs of bodies as well, which takes time
 	}, Engine)
@@ -761,6 +767,9 @@ function Engine:_buildInstanceApi()
 				end
 			end
 		end,
+		GetAttributes = function(self)
+			return table.clone(dataOf[self].attributes)
+		end,
 		GetAttributeChangedSignal = function(self, name)
 			return signal(self, "Attribute:" .. name)
 		end,
@@ -821,6 +830,54 @@ function Engine:_buildInstanceApi()
 		end,
 		InputHoldEnd = function(self)
 			hold(self, "PromptButtonHoldEnded")
+		end,
+	}
+	--[[
+		Sounds take as long as `engine.soundSeconds` says for their id, by default a second, and are never heard
+		here. `engine.heard` lists every start: when, which file, for whom and the Sound itself.
+	]]
+	Methods.Sound = {
+		Play = function(self)
+			local data = dataOf[self]
+			assert(data.values.SoundId, "A sound without an id was played")
+			data.run = (data.run or 0) + 1
+			data.values.IsPlaying = true
+			data.values.TimeLength = engine.soundSeconds[self.SoundId] or 1
+			data.values.TimePosition = 0
+			table.insert(engine.heard, {
+				at = engine.time,
+				file = self.Name,
+				sound = self,
+				owner = engine.owner,
+				volume = self.Volume,
+				speed = self.PlaybackSpeed,
+				spot = self.Parent.ClassName == "Attachment" and self.Parent.WorldPosition or nil,
+			})
+			if not self.Looped then
+				local run = data.run
+				engine.globals.task.delay(data.values.TimeLength / self.PlaybackSpeed, function()
+					if data.run == run and data.values.IsPlaying then
+						data.values.IsPlaying = false
+						signal(self, "Ended"):fire()
+					end
+				end)
+			end
+		end,
+		Stop = function(self)
+			local data = dataOf[self]
+			data.run = (data.run or 0) + 1
+			data.values.IsPlaying = false
+		end,
+	}
+	Methods.SoundService = {
+		SetListener = function(_, kind, value)
+			assert(kind ~= roblox.Enum.ListenerType.CFrame or typeof(value) == "CFrame")
+			engine.listener = value
+		end,
+	}
+	Methods.ContentProvider = {
+		PreloadAsync = function(_, list)
+			engine.preloaded = #list
 		end,
 	}
 	Methods.PVInstance = {
@@ -988,17 +1045,27 @@ function Engine:_buildInstanceApi()
 		GetServerTimeNow = function()
 			return engine.time + 1.7e9
 		end,
-		-- Finds the first of the listed parts on the line. Every part counts as a block.
+		-- Finds the first of the listed parts on the line. Every part counts as a block. With Exclude, only the
+		-- solid parts of the map count, which never move, and only for looking straight down.
 		Raycast = function(_, origin, direction, params)
-			assert(params.FilterType == roblox.Enum.RaycastFilterType.Include, "Only Include is supported")
+			local list = params.FilterDescendantsInstances
+			if params.FilterType == roblox.Enum.RaycastFilterType.Exclude then
+				assert(params.RespectCanCollide and direction.X == 0 and direction.Z == 0, "Not supported")
+				list = engine:_floorsUnder(origin)
+			end
 			local best, bestPart = 1, nil
-			for _, part in params.FilterDescendantsInstances do
+			for _, part in list do
 				local at = engine:_rayHit(part, origin, direction)
 				if at and at <= best then
 					best, bestPart = at, part
 				end
 			end
-			return bestPart and { Instance = bestPart, Position = origin + direction * best }
+			return bestPart
+				and {
+					Instance = bestPart,
+					Position = origin + direction * best,
+					Material = bestPart.Material,
+				}
 		end,
 	}
 	Methods.RunService = {
@@ -1051,6 +1118,14 @@ function Engine:_buildInstanceApi()
 				dataOf[instance].tags[tag] = true
 				if isInGame(instance) then
 					fireTag(instance, tag, true)
+				end
+			end
+		end,
+		RemoveTag = function(_, instance, tag)
+			if dataOf[instance].tags[tag] then
+				dataOf[instance].tags[tag] = nil
+				if isInGame(instance) then
+					fireTag(instance, tag, false)
 				end
 			end
 		end,
@@ -1208,6 +1283,26 @@ function Engine:_addBody(model, look)
 end
 
 -- Where along the ray (0 to 1) it enters a part, or nil. Rays that start inside a part miss it, as in Roblox.
+-- The solid parts of the map above or below a position.
+function Engine:_floorsUnder(at)
+	if not self._floors then
+		self._floors = {}
+		for _, part in self.workspace.Map:GetDescendants() do
+			if part:IsA("BasePart") and part.CanCollide then
+				table.insert(self._floors, part)
+			end
+		end
+	end
+	local found = {}
+	for _, part in self._floors do
+		local place, half = part.CFrame.Position, part.Size.Magnitude / 2
+		if math.abs(place.X - at.X) < half and math.abs(place.Z - at.Z) < half then
+			table.insert(found, part)
+		end
+	end
+	return found
+end
+
 function Engine:_rayHit(part, origin, direction): number?
 	local cframe = part.CFrame
 	self._boxes = self._boxes or {}
@@ -1400,6 +1495,10 @@ function Engine:_loadPlace(path: string)
 	local camera = self.create("Camera")
 	camera.Parent = self.workspace
 	self.workspace.CurrentCamera = camera
+	local terrain = self.create("Terrain")
+	terrain.Name, terrain.CanCollide = "Terrain", false
+	terrain.Parent = self.workspace
+	self.workspace.Terrain = terrain
 	self.globals.game = self.game
 	self.globals.workspace = self.workspace
 	self.workspace:SetAttribute("SkipTitle", true) -- most tests begin in the lobby; tests/title does not

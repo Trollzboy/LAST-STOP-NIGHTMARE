@@ -36,7 +36,6 @@ function MissingStock.run()
 	for i, product in taken do
 		names[i] = product.Name
 	end
-	Notify.cue("Crash")
 	Notify.everyone(`Gone from the shelves: {table.concat(names, " and ")}`, "Bad")
 
 	local endsAt = os.clock() + LASTS

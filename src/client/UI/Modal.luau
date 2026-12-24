@@ -15,6 +15,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
+local Sounds = require(script.Parent.Parent.Audio.Sounds)
 local Create = require(script.Parent.Create)
 local Motion = require(script.Parent.Motion)
 local Responsive = require(script.Parent.Responsive)
@@ -22,6 +23,7 @@ local Theme = require(script.Parent.Theme)
 
 local HEADER = 48
 local EDGE = 8 -- between a window and the edge of the screen
+local CLEAR_SHARE = 0.46 -- of the height, for windows that do not dim the world: so much of it stays in view
 
 local Modal = {}
 Modal.__index = Modal
@@ -110,6 +112,7 @@ function Modal.new(options: Options)
 		dim = dim,
 		layer = layer,
 		isForced = options.IsForced == true,
+		isPaper = isPaper,
 		isClear = options.IsClear == true,
 		height = options.Height,
 		onClosed = nil :: (() -> ())?,
@@ -144,6 +147,9 @@ end
 
 function Modal:_resize()
 	local most = Responsive.room(self.gui).Y - 2 * EDGE
+	if self.isClear then
+		most *= CLEAR_SHARE
+	end
 	local height = math.floor(math.max(200, math.min(self.height, most)))
 	self.panel.Size = UDim2.fromOffset(self.panel.Size.X.Offset, height)
 end
@@ -170,6 +176,7 @@ function Modal:open()
 	self:_resize()
 	self.gui.Enabled = true
 	self.shade.Enabled = true
+	Sounds.play(if self.isPaper then "Page" else "Open")
 	Motion.enter(self.panel, 0, 24)
 	if not self.isClear then
 		Motion.fadeIn(self.dim, Theme.ShadeTransparency)
@@ -185,6 +192,7 @@ function Modal:close()
 	end
 	self.gui.Enabled = false
 	self.shade.Enabled = false
+	Sounds.play("Close")
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 		GuiService.SelectedObject = nil
 	end

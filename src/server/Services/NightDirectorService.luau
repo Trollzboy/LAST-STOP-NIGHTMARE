@@ -38,7 +38,7 @@ local function run(name: string)
 	entry.thread = task.spawn(function()
 		local warning = EventConfig.Events[name].Warning
 		Notify.everyone(warning.Text, "Warning")
-		Notify.cue("Warning")
+		Notify.cue(warning.Sound)
 		task.wait(warning.Seconds)
 		-- One event going wrong must not stop the shift.
 		local ok, message = pcall(events[name].run, entry.cleanup)

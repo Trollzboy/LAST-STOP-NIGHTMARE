@@ -2,7 +2,9 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, and new characters and movement. All of it waits for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, and [docs/STORY.md](docs/STORY.md) for the story (it gives everything away).
+**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, and sound. All of it waits for Studio testing.** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/SOUND.md](docs/SOUND.md) for the sound, and [docs/STORY.md](docs/STORY.md) for the story (it gives everything away).
+
+**The game is silent until the sounds are uploaded to your Roblox account.** One command does it: see [docs/SOUND.md](docs/SOUND.md#bringing-the-sounds-in).
 
 **The detailed props are imported in Studio, not in this folder.** A place built from here shows the simple blocks until the two imports are saved here too: see [docs/PROPS.md](docs/PROPS.md).
 
@@ -42,7 +44,7 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | The pages players find | `src/shared/Config/PageConfig.luau` |
 | Endings, the last customer, word from town | `src/shared/Config/StoryConfig.luau` |
 | Colours, letters, spacing of the interface | `src/client/UI/Theme.luau` |
-| Sounds (all empty for now) | `src/shared/Config/SoundConfig.luau` |
+| Sounds: how loud, how far, captions | `src/shared/Config/SoundConfig.luau`; their ids in `SoundIds.luau` |
 | Skip the title screen (also in the live game) | Workspace attribute `SkipTitle` |
 | No anomalies or events by themselves (Studio only) | Workspace attribute `TestCalm` |
 | Short test shift (Studio only) | Workspace attribute `TestShiftSeconds`; set to 0 for each night's own length |
@@ -64,6 +66,7 @@ lune run tests/props     # only the detailed props: finding the import, and cove
 lune run tests/title     # only the loading screen, the title screen and the curtain
 lune run tests/ui        # only the interface: every screen on every device, windows, keys, prompts
 lune run tests/motion    # only how bodies move, what they wear and hold, and that it changes nothing else
+lune run tests/sound     # only the sounds: that they fit place and moment, repeat nothing and give nothing away
 lune run tests/light     # only the light: can everything be seen, does nothing flash, what does it cost
 stylua --check src tests tools
 selene src

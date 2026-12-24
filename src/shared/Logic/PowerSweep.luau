@@ -12,9 +12,14 @@ local PowerSweep = {}
 
 PowerSweep.Seconds = SWEEP + WARMS -- after this nothing changes any more
 
+-- Seconds from the start of an outage until this lamp goes out.
+function PowerSweep.diesAfter(far: number): number
+	return (1 - far) * SWEEP
+end
+
 -- How bright a lamp is. `far` is 0 at the generator and 1 for the farthest lamp.
 function PowerSweep.lamp(far: number, hasPower: boolean, since: number): number
-	local waits = if hasPower then far * SWEEP else (1 - far) * SWEEP
+	local waits = if hasPower then far * SWEEP else PowerSweep.diesAfter(far)
 	local own = since - waits
 	if hasPower then
 		return if own < 0 then 0 else math.min(1, STARTS_AT + (1 - STARTS_AT) * own / WARMS)

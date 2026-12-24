@@ -4,7 +4,7 @@
 
 Keep the **Output** window open. Copy me any red text, and any orange line that starts with a name in brackets, such as `[Attendant]`.
 
-**There is no sound yet.** Every sound is an empty slot, so judge the scares by what you see. To add one, find it in the Creator Store and paste its id into `src/shared/Config/SoundConfig.luau`.
+**Sound came later.** The game is silent until the sounds are uploaded: see [SOUND.md](SOUND.md).
 
 ## The Test menu
 

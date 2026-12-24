@@ -8,7 +8,8 @@
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
       "ImportedProps": { "$path": { "optional": "assets/Props.rbxm" } },
-      "ImportedDetails": { "$path": { "optional": "assets/Details.rbxm" } }
+      "ImportedDetails": { "$path": { "optional": "assets/Details.rbxm" } },
+      "ImportedSounds": { "$path": { "optional": "assets/Sounds.rbxm" } }
     },
     "ServerScriptService": {
       "Server": { "$path": "src/server" }

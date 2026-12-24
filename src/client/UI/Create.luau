@@ -7,6 +7,7 @@
 ]]
 local GuiService = game:GetService("GuiService")
 
+local Sounds = require(script.Parent.Parent.Audio.Sounds)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Responsive = require(script.Parent.Responsive)
@@ -400,6 +401,7 @@ function Create.button(properties: Properties): TextButton
 	button:GetAttributeChangedSignal("Kind"):Connect(function()
 		paint(button, 0)
 	end)
+	button.Activated:Connect(Sounds.press)
 	button.Parent = properties.Parent
 	return button
 end

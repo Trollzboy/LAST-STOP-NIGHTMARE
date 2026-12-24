@@ -120,7 +120,8 @@ local function onPay(player: Player, option: number)
 	end
 	sale.lastActionAt = os.clock()
 	operatedAt = os.clock()
-	Acts.play(player, "Key", registerPart.Position)
+	local hands = if result ~= "Paid" then "Key" elseif sale.checkout.method == "Cash" then "Till" else "Card"
+	Acts.play(player, hands, registerPart.Position)
 	if result == "Paid" then
 		AnomalyService.decide(sale.customer, "Serve", nil, sale.checkout.total, player)
 	else

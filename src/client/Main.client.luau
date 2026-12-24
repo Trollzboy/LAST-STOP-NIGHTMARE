@@ -9,6 +9,8 @@ require(Client.UI.Chat).start()
 require(Client.ProgressView).start()
 require(Client.Settings).start()
 require(Client.Props).start() -- before anything that draws the world
+require(Client.Place).start() -- before anything that looks or sounds different in another place
+require(Client.Audio.Sounds).start() -- before anything that is heard
 for _, name in
 	{
 		"AtmosphereController",
@@ -35,6 +37,9 @@ for _, name in
 		"EffectsController",
 		"ViewPoint",
 		"SoundController",
+		"AmbienceController",
+		"StepsController",
+		"WorldSoundController",
 		"DangerController",
 		"HidingController",
 		"CameraController",

@@ -13,8 +13,8 @@ local Shared = ReplicatedStorage.Shared
 local RuntimeTags = require(Shared.Config.RuntimeTags)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
-local SoundController = require(script.Parent.SoundController)
 local ViewPoint = require(script.Parent.ViewPoint)
+local Sounds = require(script.Parent.Parent.Audio.Sounds)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Focus = require(UI.Focus)
@@ -258,7 +258,11 @@ function CameraController.start()
 		screen.Enabled = view ~= nil
 		Focus.set("Cameras", view ~= nil)
 		local hasSignal = not SharedState.get("CamerasDown")
-		SoundController.loop("Static", view ~= nil, if hasSignal then 1 else 1.4)
+		Sounds.loop(
+			"Static",
+			if view then (if hasSignal then 0.45 else 1) else 0,
+			if hasSignal then 1 else 1.15
+		)
 		if view then
 			title.Text = `CAM {view.camera}  {view.label}`
 			noSignal.Visible = not hasSignal
@@ -272,6 +276,9 @@ function CameraController.start()
 		ViewPoint.set(view and view.cframe)
 	end
 	Net.remote(Net.Names.CameraView).OnClientEvent:Connect(function(newView)
+		if newView and (not view or view.camera ~= newView.camera) then
+			Sounds.play("CameraCut")
+		end
 		view = newView
 		draw()
 	end)

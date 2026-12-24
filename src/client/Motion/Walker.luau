@@ -31,6 +31,7 @@ function Walker.new(model: Model): any
 		_checkAt = 0,
 		_lookAt = 0,
 		_target = nil :: BasePart?,
+		mode = "Stand", -- "Step" while its legs may move. See _mode
 		_wasSeen = false,
 		_isDressed = false, -- not before someone can see it: most customers come from far away
 		_stoppedAt = -math.huge,
@@ -146,6 +147,7 @@ function Walker:update(dt: number, weight: number)
 		return
 	end
 	local mode = self:_mode(now)
+	self.mode = mode
 	if weight <= 0 then
 		self._wasSeen = false
 		return
@@ -187,6 +189,12 @@ function Walker:update(dt: number, weight: number)
 		weight
 	)
 	self._clothes:update(now)
+end
+
+-- Where its feet are in their two steps, from 0 to 1, or nil if it is not drawn now or does not walk.
+function Walker:stepPhase(): number?
+	local gait = self._wasSeen and self.figure and self.figure.gait
+	return if gait and gait.isWalking then gait.phase else nil
 end
 
 function Walker:destroy()

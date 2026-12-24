@@ -1,0 +1,667 @@
+{
+ "Bad": {
+  "seconds": 0.696,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -10.9
+ },
+ "BedBack": {
+  "seconds": 32.0,
+  "loop": true,
+  "stereo": true,
+  "loudness": -23.0,
+  "peak": -8.4
+ },
+ "BedDread": {
+  "seconds": 32.0,
+  "loop": true,
+  "stereo": true,
+  "loudness": -23.0,
+  "peak": -10.8
+ },
+ "BedHunt": {
+  "seconds": 16.0,
+  "loop": true,
+  "stereo": true,
+  "loudness": -23.0,
+  "peak": -10.9
+ },
+ "BedLobby": {
+  "seconds": 24.0,
+  "loop": true,
+  "stereo": true,
+  "loudness": -23.0,
+  "peak": -10.5
+ },
+ "BedNight": {
+  "seconds": 32.0,
+  "loop": true,
+  "stereo": true,
+  "loudness": -23.0,
+  "peak": -9.5
+ },
+ "BedStore": {
+  "seconds": 24.0,
+  "loop": true,
+  "stereo": true,
+  "loudness": -23.0,
+  "peak": -11.6
+ },
+ "BoxDown": {
+  "seconds": 0.44,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -5.6
+ },
+ "BoxUp": {
+  "seconds": 0.515,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.1
+ },
+ "Breath": {
+  "seconds": 6.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -6.7
+ },
+ "Buy": {
+  "seconds": 0.849,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.6
+ },
+ "Call": {
+  "seconds": 0.472,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.2
+ },
+ "CameraCut": {
+  "seconds": 0.148,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.3
+ },
+ "CameraLost": {
+  "seconds": 0.798,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.8
+ },
+ "CarIdle": {
+  "seconds": 8.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -9.8
+ },
+ "CarRoll": {
+  "seconds": 8.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -13.1
+ },
+ "CardOk": {
+  "seconds": 0.22,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -15.2
+ },
+ "Caught": {
+  "seconds": 2.85,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -8.8
+ },
+ "Compressor": {
+  "seconds": 1.747,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -8.0
+ },
+ "Cooler": {
+  "seconds": 12.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -12.2
+ },
+ "Count": {
+  "seconds": 0.088,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -1.8
+ },
+ "Crank": {
+  "seconds": 2.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -6.5
+ },
+ "Crash": {
+  "seconds": 3.307,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -6.1
+ },
+ "Creak": {
+  "seconds": 1.845,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -10.6
+ },
+ "Crickets": {
+  "seconds": 24.0,
+  "loop": true,
+  "stereo": true,
+  "loudness": -23.0,
+  "peak": -7.6
+ },
+ "DoorChime": {
+  "seconds": 1.462,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -13.5
+ },
+ "DoorOpen1": {
+  "seconds": 1.307,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -5.2
+ },
+ "DoorOpen2": {
+  "seconds": 1.682,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -5.8
+ },
+ "DoorShut1": {
+  "seconds": 0.854,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.7
+ },
+ "DoorShut2": {
+  "seconds": 0.849,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.5
+ },
+ "Failed": {
+  "seconds": 5.941,
+  "loop": false,
+  "stereo": true,
+  "loudness": -17.0,
+  "peak": -7.8
+ },
+ "Fall": {
+  "seconds": 0.748,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -2.9
+ },
+ "Generator": {
+  "seconds": 8.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -10.8
+ },
+ "Good": {
+  "seconds": 0.527,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.6
+ },
+ "Gust": {
+  "seconds": 4.421,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -8.3
+ },
+ "Heartbeat": {
+  "seconds": 0.331,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -2.3
+ },
+ "HelpUp": {
+  "seconds": 0.85,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.3,
+  "peak": -3.6
+ },
+ "HideIn": {
+  "seconds": 0.944,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -4.6
+ },
+ "HideOut": {
+  "seconds": 0.825,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -2.2
+ },
+ "Hour": {
+  "seconds": 2.892,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -11.4
+ },
+ "LampOff": {
+  "seconds": 0.796,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.3
+ },
+ "Lock": {
+  "seconds": 1.279,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.2
+ },
+ "Monitors": {
+  "seconds": 10.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -12.5
+ },
+ "Neon": {
+  "seconds": 8.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -14.0
+ },
+ "NightBegins": {
+  "seconds": 3.027,
+  "loop": false,
+  "stereo": true,
+  "loudness": -17.0,
+  "peak": -7.4
+ },
+ "Nozzle": {
+  "seconds": 0.491,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -6.2
+ },
+ "Open": {
+  "seconds": 0.197,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -8.3
+ },
+ "Owl1": {
+  "seconds": 3.299,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -14.7
+ },
+ "Owl2": {
+  "seconds": 3.147,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -12.0
+ },
+ "Page": {
+  "seconds": 0.796,
+  "loop": false,
+  "stereo": false,
+  "loudness": -18.1,
+  "peak": -2.2
+ },
+ "Pipe": {
+  "seconds": 1.601,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.2
+ },
+ "PowerOff": {
+  "seconds": 2.629,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.2
+ },
+ "PowerOn": {
+  "seconds": 2.072,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.7
+ },
+ "Press": {
+  "seconds": 0.051,
+  "loop": false,
+  "stereo": false,
+  "loudness": -18.4,
+  "peak": -3.3
+ },
+ "PumpFlow": {
+  "seconds": 6.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -12.6
+ },
+ "PutDown1": {
+  "seconds": 0.335,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -1.7
+ },
+ "PutDown2": {
+  "seconds": 0.28,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -4.0
+ },
+ "PutDown3": {
+  "seconds": 0.211,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.8,
+  "peak": -3.5
+ },
+ "RearDoor": {
+  "seconds": 3.162,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.1
+ },
+ "Reward": {
+  "seconds": 1.383,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -10.5
+ },
+ "Right": {
+  "seconds": 1.278,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -10.6
+ },
+ "Scan": {
+  "seconds": 0.085,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -12.7
+ },
+ "Seen": {
+  "seconds": 2.303,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.1
+ },
+ "Shelf1": {
+  "seconds": 0.729,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -2.8
+ },
+ "Shelf2": {
+  "seconds": 0.782,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -4.8
+ },
+ "Shelf3": {
+  "seconds": 0.847,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.5
+ },
+ "SlideOpen": {
+  "seconds": 0.858,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -8.2
+ },
+ "SlideShut": {
+  "seconds": 0.874,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.4
+ },
+ "Start": {
+  "seconds": 2.302,
+  "loop": false,
+  "stereo": true,
+  "loudness": -17.0,
+  "peak": -9.8
+ },
+ "Static": {
+  "seconds": 8.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -14.5
+ },
+ "StepGround1": {
+  "seconds": 0.301,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.7
+ },
+ "StepGround2": {
+  "seconds": 0.301,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -5.2
+ },
+ "StepGround3": {
+  "seconds": 0.297,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -1.9
+ },
+ "StepHeavy1": {
+  "seconds": 0.851,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.3
+ },
+ "StepHeavy2": {
+  "seconds": 0.792,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -4.2
+ },
+ "StepHeavy3": {
+  "seconds": 0.841,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -6.6
+ },
+ "StepHeavy4": {
+  "seconds": 0.752,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -4.7
+ },
+ "StepStone1": {
+  "seconds": 0.264,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.8,
+  "peak": -3.5
+ },
+ "StepStone2": {
+  "seconds": 0.241,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.8,
+  "peak": -3.8
+ },
+ "StepStone3": {
+  "seconds": 0.233,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.8,
+  "peak": -3.2
+ },
+ "StepStone4": {
+  "seconds": 0.243,
+  "loop": false,
+  "stereo": false,
+  "loudness": -18.1,
+  "peak": -2.8
+ },
+ "StepTile1": {
+  "seconds": 0.363,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.6,
+  "peak": -3.7
+ },
+ "StepTile2": {
+  "seconds": 0.342,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.6,
+  "peak": -3.6
+ },
+ "StepTile3": {
+  "seconds": 0.389,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.7
+ },
+ "StepTile4": {
+  "seconds": 0.35,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.8,
+  "peak": -3.0
+ },
+ "StepWood1": {
+  "seconds": 0.403,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -4.7
+ },
+ "StepWood2": {
+  "seconds": 0.392,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.1
+ },
+ "StepWood3": {
+  "seconds": 0.414,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -5.6
+ },
+ "Survived": {
+  "seconds": 6.79,
+  "loop": false,
+  "stereo": true,
+  "loudness": -17.0,
+  "peak": -10.7
+ },
+ "Take": {
+  "seconds": 0.347,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.1
+ },
+ "Tick": {
+  "seconds": 1.06,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.4
+ },
+ "Till": {
+  "seconds": 0.992,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -6.2
+ },
+ "Title": {
+  "seconds": 64.0,
+  "loop": true,
+  "stereo": true,
+  "loudness": -23.0,
+  "peak": -9.7
+ },
+ "Warning": {
+  "seconds": 2.491,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -11.7
+ },
+ "Wrong": {
+  "seconds": 1.53,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -13.0
+ }
+}

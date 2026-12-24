@@ -3,10 +3,7 @@
 	Everything here is also in words, never only a sound or a colour. Nothing flashes.
 ]]
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local SharedState = require(ReplicatedStorage.Shared.SharedState)
-local SoundController = require(script.Parent.SoundController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Focus = require(UI.Focus)
@@ -143,8 +140,6 @@ function DangerController.start()
 			title.Text = "It sees you. Run!"
 			detail.Text = "Get out of its sight. You are faster"
 		end
-		local danger = SharedState.get("Danger")
-		SoundController.loop("Heartbeat", danger ~= nil and not isDown, if isHunted then 1.6 else 1)
 		for _, player in Players:GetPlayers() do
 			if player ~= localPlayer then
 				refreshMarker(player)

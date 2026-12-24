@@ -94,6 +94,11 @@ function MotionController.callOut(player: Player, number: number)
 	person:play(callOut.Pose, at)
 end
 
+-- Everybody who moves: customers and the Attendant by model, and players. For their footsteps.
+function MotionController.movers(): ({ [Model]: any }, { [Player]: any })
+	return walkers, persons
+end
+
 function MotionController.start()
 	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant } do
 		local function add(model: Instance)

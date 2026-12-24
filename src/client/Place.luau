@@ -16,11 +16,13 @@ local boxes: { Look.Box } = {}
 local weights: { [string]: number } = {}
 local main: string = Look.Outside
 local lastAt: Vector3? = nil
+local version = 0
 
 local A_STEP = 0.2 -- studs. Less than this changes nothing worth working out
 
 local function readBoxes()
 	boxes, lastAt = {}, nil
+	version += 1
 	for _, part in CollectionService:GetTagged(MapTags.LightZone) do
 		table.insert(boxes, { place = part:GetAttribute("Place"), at = part.CFrame, half = part.Size / 2 })
 	end
@@ -46,6 +48,21 @@ end
 
 function Place.main(): string
 	return main
+end
+
+-- The same for any other position, such as where the player's ears are.
+function Place.around(position: Vector3): { [string]: number }
+	return Look.places(boxes, position, LookConfig.SoftEdge)
+end
+
+-- The one place a position is in. `current` is where it was before, if it moves.
+function Place.of(position: Vector3, current: string?): string
+	return Look.main(Look.places(boxes, position, LookConfig.SoftEdge), current or Look.Outside)
+end
+
+-- Another number whenever the boxes have changed, for those who keep what they found out with Place.of.
+function Place.version(): number
+	return version
 end
 
 function Place.start()

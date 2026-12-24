@@ -335,7 +335,7 @@ All four recommendations were approved.
 | An anomaly you never decide about leaves like any impatient customer | Anything else would reveal what it was. |
 | Resetting your character while hunted or down does not help | It would be an escape button. |
 | Nothing new flashes | The flashing limit below also covers blackouts and scares. |
-| Sounds are empty slots in `SoundConfig.luau` | I could not verify any sound I am allowed to use, so I did not guess. Everything a sound would say is also on screen. |
+| Sounds were empty slots at first. Since then 95 were made for the game: see [SOUND.md](SOUND.md) | I could not verify any sound from the Creator Store that I am allowed to use, so I did not guess. Everything a sound says is also on screen. |
 
 ### Choices made during Phase 4
 

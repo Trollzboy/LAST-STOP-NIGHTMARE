@@ -109,7 +109,6 @@ function AtmosphereController.start()
 	for _, name in { "Atmosphere", "Grade", "Glow", "Focus" } do
 		targets[name] = Lighting:WaitForChild(name)
 	end
-	Place.start()
 	RunService.RenderStepped:Connect(function(seconds: number)
 		local hasMoved, isChanging = Place.update(), feel(seconds)
 		if hasMoved or isChanging or os.clock() - drawnAt > QUIET_SECONDS then

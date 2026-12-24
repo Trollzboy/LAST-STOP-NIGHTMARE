@@ -12,8 +12,9 @@ local Dock = require(Client.UI.Dock)
 local Modal = require(Client.UI.Modal)
 local Theme = require(Client.UI.Theme)
 
-local TEXT = 24 -- the height of one line
-local ENTRY = TEXT + 4 + Theme.ButtonHeight
+local WORDS = 0.36 -- of the width; the rest is for the buttons
+local NAME, DETAIL = 25, 20 -- the heights of the two lines
+local ENTRY = Theme.ButtonHeight
 local SPACE = 8 -- between two entries
 local AROUND = 48 + 10 + 2 * Theme.Pad + 4 -- the title and the edges of the window
 
@@ -29,7 +30,7 @@ function OptionsController.start()
 	modal = Modal.new({
 		Name = "Options",
 		Title = "Options",
-		Width = 560,
+		Width = 600,
 		Height = AROUND + #SettingConfig * (ENTRY + SPACE) - SPACE,
 		IsClear = true,
 	})
@@ -52,22 +53,23 @@ function OptionsController.start()
 			Name = "Name",
 			Style = "Strong",
 			Text = setting.Name,
-			Size = UDim2.new(0.36, 0, 0, TEXT),
+			Position = UDim2.new(0, 0, 0.5, -(NAME + DETAIL) / 2),
+			Size = UDim2.new(WORDS, -SPACE, 0, NAME),
 			Parent = entry,
 		})
 		Create.label({
 			Name = "Detail",
+			Style = "Small",
 			Text = setting.Detail,
 			TextColor3 = Theme.Muted,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Position = UDim2.fromScale(0.36, 0),
-			Size = UDim2.new(0.64, 0, 0, TEXT),
+			Position = UDim2.new(0, 0, 0.5, NAME - (NAME + DETAIL) / 2),
+			Size = UDim2.new(WORDS, -SPACE, 0, DETAIL),
 			Parent = entry,
 		})
 		local row = Create.row({
 			Name = "Choices",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
+			Position = UDim2.fromScale(WORDS, 0),
+			Size = UDim2.new(1 - WORDS, 0, 0, ENTRY),
 			Parent = entry,
 		}, #setting.Choices)
 		local buttons = {}

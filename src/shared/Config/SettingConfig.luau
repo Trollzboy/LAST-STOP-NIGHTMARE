@@ -13,8 +13,30 @@ return table.freeze({
 	{
 		Id = "Effects",
 		Name = "Fog and dust",
-		Detail = "Choose Fewer if the game is not smooth",
+		Detail = "Fewer runs smoother",
 		Choices = { "Full", "Fewer" },
+		Default = 1,
+	},
+	-- The volume of everything is in Roblox's own menu.
+	{
+		Id = "Background",
+		Name = "Background sound",
+		Detail = "Music, wind and machines",
+		Choices = { "Off", "Quiet", "Full" },
+		Default = 3,
+	},
+	{
+		Id = "Sudden",
+		Name = "Sudden sounds",
+		Detail = "How loud the scares are",
+		Choices = { "Full", "Softer" },
+		Default = 1,
+	},
+	{
+		Id = "Captions",
+		Name = "Sound captions",
+		Detail = "Says what is heard, and where",
+		Choices = { "Off", "On" },
 		Default = 1,
 	},
 })
