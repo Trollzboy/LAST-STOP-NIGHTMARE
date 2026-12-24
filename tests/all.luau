@@ -9,6 +9,7 @@ for _, file in
 	{
 		"tests/game",
 		"tests/horror",
+		"tests/light",
 		"tests/team",
 		"tests/progress",
 		"tests/props",

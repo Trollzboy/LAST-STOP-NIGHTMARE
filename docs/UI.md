@@ -90,9 +90,9 @@ Sizes are in units. `UI/Responsive.luau` makes them 0.75 pixels each on a phone 
 | `Create` | Panels, labels, rows, chips, meters, avatars, lists that scroll, and boards that hang in the world |
 | `Create.button` | `Primary`, `Secondary`, `Danger`, `Quiet`, `Selected`, `Paper`. Each has its own look when pointed at, pressed, switched off and chosen with a gamepad |
 | `Icons` | Icons drawn from plain frames: nothing to upload, sharp at every size |
-| `Modal` | Windows. One at a time, the rest dimmed. Closes with the button, a tap beside it, B on a gamepad, or danger |
+| `Modal` | Windows. One at a time, the rest dimmed. Closes with the button, a tap beside it, B on a gamepad, or danger. With `IsClear` the rest is not dimmed and the window sits low, so a change of the picture can be seen: Options uses it |
 | `ListScreen` | A window with a list: upgrades, achievements, pages |
-| `Dock` | The buttons at the top right, with the keys H, C and Q |
+| `Dock` | The buttons at the top right, with the keys H, C, Q and O |
 | `Focus` | Which screen wants the middle now. Others make way |
 | `Motion` | Sliding and fading. Off for players who ask Roblox for less motion |
 | `Curtain` | The change between two parts of the game: `close`, `open`, `cut` (closed at once) and `through` |

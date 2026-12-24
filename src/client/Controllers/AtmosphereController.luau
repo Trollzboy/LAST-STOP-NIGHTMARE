@@ -1,45 +1,122 @@
--- Moves the sky, light, fog and colour with the shift clock.
+--[[
+	The look of the picture: light, fog and colour. It adds up the hour (MoodConfig), the places the camera is
+	in and what is going on (LookConfig), and the player's own brightness.
+]]
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
+local LookConfig = require(Shared.Config.LookConfig)
 local MoodConfig = require(Shared.Config.MoodConfig)
-local Keyframes = require(Shared.Logic.Keyframes)
+local Look = require(Shared.Logic.Look)
 local SharedState = require(Shared.SharedState)
 local ShiftClock = require(script.Parent.ShiftClock)
+local Client = script.Parent.Parent
+local Place = require(Client.Place)
+local Settings = require(Client.Settings)
+local Focus = require(Client.UI.Focus)
 
-local UPDATE_SECONDS = 1
+local NORMAL_BRIGHTNESS = 2
+local TOO_SMALL = 0.0015 -- a change nobody can see is not worth telling the renderer
+local QUIET_SECONDS = 0.5 -- how often to look when nothing but the clock moves
+local CLOCK_STEP = 0.02 -- hours. Moving the moon makes Roblox draw the sky and its shadows again
 
 local AtmosphereController = {}
 
-local function applyMood(hour: number)
-	Lighting.ClockTime = hour
-	local from, to, alpha = Keyframes.at(MoodConfig, hour)
-	for group, target in { Lighting = Lighting, Atmosphere = Lighting.Atmosphere, Grade = Lighting.Grade } do
-		for property, start in from[group] do
-			local goal = to[group][property]
-			target[property] = if typeof(start) == "Color3"
-				then start:Lerp(goal, alpha)
-				else start + (goal - start) * alpha
+local targets: { [string]: Instance } = {}
+local felt: { [string]: number } = {} -- how strongly each event is felt now, 0 to 1
+local lastHour = 0
+local drawnAt = -math.huge
+
+local function isGoingOn(): { [string]: boolean }
+	local player = Players.LocalPlayer
+	local isDown = player:GetAttribute("Downed") ~= nil
+	return {
+		Title = Focus.has("Menu"),
+		Camera = Focus.has("Cameras"),
+		Hiding = Focus.has("Hiding"),
+		Blackout = SharedState.get("Power") == false,
+		Down = isDown,
+		Hunted = player:GetAttribute("Hunted") == true and not isDown,
+	}
+end
+
+local function set(target: any, property: string, value: any)
+	local old = target[property]
+	local difference = if typeof(value) == "Color3"
+		then math.max(math.abs(old.R - value.R), math.abs(old.G - value.G), math.abs(old.B - value.B))
+		else math.abs(old - value)
+	if difference > TOO_SMALL then
+		target[property] = value
+	end
+end
+
+-- The hour of the shift. The results keep the last one, and before a shift it is midnight.
+local function hourNow(): number
+	local hour = ShiftClock.hour()
+	if hour then
+		lastHour = hour
+	elseif SharedState.get("State") ~= "Results" then
+		lastHour = 0
+	end
+	return lastHour
+end
+
+-- Moves every event towards on or off. Returns whether any of them moved.
+local function feel(seconds: number): boolean
+	local events, isMoving = isGoingOn(), false
+	for name, change in LookConfig.Moments do
+		local old = felt[name] or 0
+		felt[name] = Look.approach(old, events[name], change, seconds)
+		isMoving = isMoving or felt[name] ~= old
+	end
+	return isMoving
+end
+
+local function draw()
+	drawnAt = os.clock()
+	local hour = hourNow()
+	local look = Look.at(MoodConfig, hour)
+	for place, weight in Place.weights() do
+		if LookConfig.Places[place] then
+			Look.add(look, LookConfig.Places[place], weight)
 		end
+	end
+	for name, change in LookConfig.Moments do
+		Look.add(look, change, felt[name] or 0)
+	end
+	look.Lighting.ExposureCompensation += (Settings.get("Brightness") - NORMAL_BRIGHTNESS) * LookConfig.BrightnessStep
+
+	if math.abs(Lighting.ClockTime - hour) > CLOCK_STEP then
+		Lighting.ClockTime = hour
+	end
+	for group, target in targets do
+		for property, value in look[group] or {} do
+			set(target, property, value)
+		end
+	end
+	local focus = targets.Focus :: DepthOfFieldEffect
+	local isSoft = look.Focus ~= nil and look.Focus.FarIntensity > 0.01
+	if focus.Enabled ~= isSoft then
+		focus.Enabled = isSoft
 	end
 end
 
 function AtmosphereController.start()
-	Lighting:WaitForChild("Atmosphere")
-	Lighting:WaitForChild("Grade")
-
-	task.spawn(function()
-		while true do
-			local hour = ShiftClock.hour()
-			if hour then
-				applyMood(hour)
-			elseif SharedState.get("State") ~= "Results" then
-				applyMood(0)
-			end
-			task.wait(UPDATE_SECONDS)
+	targets.Lighting = Lighting
+	for _, name in { "Atmosphere", "Grade", "Glow", "Focus" } do
+		targets[name] = Lighting:WaitForChild(name)
+	end
+	Place.start()
+	RunService.RenderStepped:Connect(function(seconds: number)
+		local hasMoved, isChanging = Place.update(), feel(seconds)
+		if hasMoved or isChanging or os.clock() - drawnAt > QUIET_SECONDS then
+			draw()
 		end
 	end)
+	Settings.onChanged(draw)
 end
 
 return AtmosphereController

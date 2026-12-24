@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local SettingConfig = require(Shared.Config.SettingConfig)
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local Progress = require(Shared.Logic.Progress)
 local Story = require(Shared.Logic.Story)
@@ -29,6 +30,19 @@ local function buy(player: Player, id: string, level: number)
 	end)
 	if problem then
 		Notify.player(player, problem, "Info")
+	end
+end
+
+-- Keeps a choice from the Options window. The server itself never uses it.
+local function saveSetting(player: Player, id: string, choice: number)
+	for _, setting in SettingConfig do
+		if setting.Id == id and setting.Choices[choice] then
+			DataService.change(player, function(profile)
+				local isNew = profile.settings[id] ~= choice
+				profile.settings[id] = choice
+				return isNew
+			end)
+		end
 	end
 end
 
@@ -103,6 +117,7 @@ function ProgressService.start()
 		args = { "string", "number" },
 		states = { Lobby = true, Intermission = true },
 	}, buy)
+	Requests.listen(Net.Names.SaveSetting, { args = { "string", "number" } }, saveSetting)
 end
 
 return ProgressService

@@ -81,7 +81,7 @@ src/
     Entities/               the Attendant and the markers it walks along
   client/                   -> StarterPlayerScripts
     Main.client.luau
-    Controllers/            HUD, Interaction, Register, CCTV, Report, Audio, Effects
+    Controllers/            HUD, Interaction, Register, CCTV, Report, Audio, Atmosphere, Lights, Effects, Options
     UI/                     the design system: colours, letters, icons, buttons, windows (see UI.md)
 assets/                     map and models (.rbxm)
 tools/                      map patches, tools/props: the detailed props, modelled in Blender from code, and tools/ui: measures and draws the interface
@@ -393,7 +393,7 @@ All four recommendations were approved.
 |---|---|
 | Realistic lighting style, with quality kept over view distance | Fog already hides the distance, and shadows carry the mood. |
 | Built-in Roblox materials only | Free, licensed, nothing to download. Since the art pass this is true only of floors, walls, ground and signs. |
-| 27 lights in the map (30 since Phase 3), 4 with shadows | Shadow lights cost the most on phones. The map test enforces a limit. |
+| 27 lights in the map (30 since Phase 3), 4 with shadows at once | Shadow lights cost the most on phones. The map test enforces a limit. |
 | Light, fog and colour follow the in-game hour | The night gets worse until 3 AM and dawn feels like relief. |
 | One faulty light at a time, at most two dips, off with Reduced Motion | Fast flashing can trigger seizures. The tests enforce it. **Phase 3 scares must follow the same limit.** |
 | Decoration is never solid | It cannot block players, customers or cars. |
@@ -448,6 +448,19 @@ The design system itself is in [UI.md](UI.md).
 | The shots are parts in the map | You can move the camera in Studio without touching code. |
 | Every player has their own title, and the server does not know about it | Nobody waits for someone who reads the menu, and there is nothing to cheat with. |
 | Who joins during a shift skips it | The crew needs them now. |
-| The menu says *Play*, with the four windows that already exist | A first-time player needs one clear button. Settings can join when there is something to set. |
+| The menu says *Play*, with the four windows that already exist | A first-time player needs one clear button. Options joined with the second lighting pass. |
 | The curtain closes shortly before the server moves everyone | The time is already known to every player, so the jump is never seen and the server did not change. |
 | Between a shift and its results there is no curtain | Nobody is moved, and seeing how it ended matters. |
+
+### Second lighting pass (after the title screen)
+
+| Choice | Reason |
+|---|---|
+| The look is added up from the hour, the place and what is going on | Three short lists to tune, instead of one for every case. |
+| Shadows follow the player: four lamps for each place | Every room has real shadows, for the same price as before. |
+| No event may make the picture darker | A scare must never hide what the player has to do. |
+| A blackout runs from the pumps to the generator, the light comes back the other way | It shows where to go without a marker, and each lamp changes only once, so nothing flashes. |
+| Brightness and *Fog and dust* are options, saved with progress | Screens differ more than any setting of mine can cover, and slow devices need a way out. |
+| Saved progress is now version 3 | It holds the options. Everything earned before stays. An older place file leaves newer progress alone and does not save. |
+| Particles have one budget, and phones get half | The cost is known before anyone sees it on a real phone. |
+| Pictures for mist and light come with Roblox for now | Nothing to upload. Softer ones of my own are ready in `assets/effects`. |

@@ -77,6 +77,9 @@ case("expected number of key objects", function()
 			HuntSpawn = 3,
 			HidingSpot = 3,
 			PageSpot = 14,
+			LightZone = 6,
+			AirZone = 8,
+			LampBeam = 7,
 		}
 	do
 		equal(#tagged[tag], count, tag)
@@ -100,7 +103,7 @@ case("lights suit phones: few in total, few with shadows", function()
 			assert(instance.Range <= 60, "Roblox caps light range at 60")
 		end
 	end
-	assert(shadows <= 4, `{shadows} shadow lights`)
+	assert(shadows <= 4, `{shadows} shadow lights`) -- the game moves them around, but never has more
 	assert(total <= 30, `{total} lights`)
 end)
 
@@ -116,6 +119,37 @@ case("faulty lights each have their own id, and a light", function()
 			lights += if child:IsA("Light") then 1 else 0
 		end
 		equal(lights, 1, `lights in {part:GetFullName()}`)
+	end
+end)
+
+case("the boxes for light and air are invisible, in nobody's way, and always loaded", function()
+	for _, name in { "LightZones", "AirZones" } do
+		equal(tostring(map[name].ModelStreamingMode):match("%w+$"), "Persistent", name)
+		for _, box in map[name]:GetChildren() do
+			assert(box.Transparency == 1 and not box.CastShadow, box.Name)
+			assert(not (box.CanCollide or box.CanQuery or box.CanTouch), `{box.Name} is solid`)
+		end
+	end
+	local function placeOf(position): string
+		for _, zone in tagged[MapTags.LightZone] do
+			if contains(zone, position, 0, 0) then
+				return zone:GetAttribute("Place")
+			end
+		end
+		return "Outside"
+	end
+	for tag, place in
+		{
+			Register = "Store",
+			Generator = "Back",
+			SecurityConsole = "Security",
+			LobbySpawn = "Lobby",
+			FuelPump = "Canopy",
+		}
+	do
+		for _, part in tagged[tag] do
+			equal(placeOf(part.CFrame.Position), place, part.Name)
+		end
 	end
 end)
 

@@ -44,6 +44,8 @@ local DEFAULTS = {
 	["GuiService.ReducedMotionEnabled"] = false,
 	["GuiService.TouchControlsEnabled"] = true,
 	["ContentProvider.RequestQueueSize"] = 0,
+	["UserInputService.TouchEnabled"] = false,
+	["UserInputService.KeyboardEnabled"] = true,
 	["Camera.FieldOfView"] = 70,
 	["Humanoid.AutoRotate"] = true,
 	["Part.LocalTransparencyModifier"] = 0,
@@ -164,6 +166,21 @@ local FRAME = 0.1
 local STOPS_SHORT = 1.1 -- characters may stop this far from where they were sent
 local MOVE_TIMEOUT = 8 -- Humanoid:MoveTo gives up after this long
 
+-- The normal camera looks through the eyes of the first player who has a body.
+function Engine:_follow()
+	local camera = self.workspace and self.workspace.CurrentCamera
+	if not camera or camera.CameraType ~= roblox.Enum.CameraType.Custom then
+		return
+	end
+	for _, player in self.players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			camera.CFrame = root.CFrame + roblox.Vector3.new(0, 2, 0)
+			return
+		end
+	end
+end
+
 -- Moves walking characters and fires RenderStepped.
 function Engine:_frame()
 	for humanoid, order in self._walkers do
@@ -202,6 +219,7 @@ function Engine:_frame()
 			end
 		end
 	end
+	self:_follow()
 	local renderStepped = self.game and self.signal(self.game:GetService("RunService"), "RenderStepped")
 	if renderStepped and next(renderStepped.connections) then
 		renderStepped:fire(nil, FRAME)
@@ -1196,6 +1214,7 @@ function Engine:_buildGlobals()
 			"Enum",
 			"Font",
 			"ColorSequence",
+			"NumberRange",
 			"NumberSequence",
 			"NumberSequenceKeypoint",
 			"UDim",

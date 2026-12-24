@@ -9,6 +9,7 @@
 	  Layer           Theme.Layer.Window unless given. Windows in different layers can be open together
 	  Tone            "Panel" or "Paper"
 	  IsForced        cannot be closed by the player, and stays in danger
+	  IsClear         the world behind it is not dimmed, and the window is low so that it can be seen
 ]]
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -33,6 +34,7 @@ export type Options = {
 	Layer: number?,
 	Tone: string?,
 	IsForced: boolean?,
+	IsClear: boolean?,
 }
 
 local windows: { any } = {}
@@ -49,7 +51,7 @@ function Modal.new(options: Options)
 		Name = "Shade",
 		AutoButtonColor = false,
 		BackgroundColor3 = Theme.Shade,
-		BackgroundTransparency = Theme.ShadeTransparency,
+		BackgroundTransparency = if options.IsClear then 1 else Theme.ShadeTransparency,
 		BorderSizePixel = 0,
 		Selectable = false,
 		Size = UDim2.fromScale(1, 1),
@@ -62,8 +64,8 @@ function Modal.new(options: Options)
 		Fixed = true,
 		Gap = 10,
 		Tone = options.Tone,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, if options.IsClear then 1 else 0.5),
+		Position = if options.IsClear then UDim2.new(0.5, 0, 1, -EDGE) else UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(options.Width, options.Height),
 		Parent = gui,
 	})
@@ -108,6 +110,7 @@ function Modal.new(options: Options)
 		dim = dim,
 		layer = layer,
 		isForced = options.IsForced == true,
+		isClear = options.IsClear == true,
 		height = options.Height,
 		onClosed = nil :: (() -> ())?,
 	}, Modal)
@@ -168,7 +171,9 @@ function Modal:open()
 	self.gui.Enabled = true
 	self.shade.Enabled = true
 	Motion.enter(self.panel, 0, 24)
-	Motion.fadeIn(self.dim, Theme.ShadeTransparency)
+	if not self.isClear then
+		Motion.fadeIn(self.dim, Theme.ShadeTransparency)
+	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 		GuiService:Select(self.panel)
 	end

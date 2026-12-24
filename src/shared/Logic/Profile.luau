@@ -6,7 +6,7 @@
 ]]
 local Profile = {}
 
-local VERSION = 2
+local VERSION = 3
 local MOST = 1e9 -- no number in a profile may be larger
 
 export type Profile = {
@@ -18,12 +18,18 @@ export type Profile = {
 	stats: { [string]: number },
 	story: { [string]: number }, -- see Logic/Story
 	pages: { [string]: number }, -- 1 by id in PageConfig, once found
+	settings: { [string]: number }, -- number of the choice by id in SettingConfig, once chosen
 }
 
 local MIGRATIONS: { [number]: (any) -> any } = {
 	-- The campaign was added.
 	[1] = function(data)
 		data.story, data.pages = {}, {}
+		return data
+	end,
+	-- The options were added.
+	[2] = function(data)
+		data.settings = {}
 		return data
 	end,
 }
@@ -38,6 +44,7 @@ function Profile.new(): Profile
 		stats = {},
 		story = {},
 		pages = {},
+		settings = {},
 	}
 end
 
@@ -70,6 +77,7 @@ function Profile.copy(profile: any): Profile
 		stats = numbers(profile.stats),
 		story = numbers(profile.story),
 		pages = numbers(profile.pages),
+		settings = numbers(profile.settings),
 	}
 end
 

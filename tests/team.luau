@@ -439,8 +439,9 @@ case("away: an idle player holds up neither the start, the difficulty nor the pa
 	fidget(p)
 	engine:run(2)
 	shows(p, "Robin  away")
+	-- Early in the shift: near its end one more player hardly changes the smallest goal, "Refuel 5 cars".
 	local alone = goalsOf(engine)[1].need
-	Bot.run(engine, { Bot.new(engine, p) }, 400)
+	Bot.run(engine, { Bot.new(engine, p) }, 100)
 	equal(idle:GetAttribute("Away"), true)
 	equal(p:GetAttribute("Away"), nil)
 	-- They are back as soon as they move.

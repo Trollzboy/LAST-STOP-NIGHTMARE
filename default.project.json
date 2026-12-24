@@ -38,10 +38,10 @@
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": true,
         "ClockTime": 0,
-        "Brightness": 1.5,
-        "Ambient": [0.1333, 0.1451, 0.1804],
-        "OutdoorAmbient": [0.1412, 0.1647, 0.2275],
-        "ExposureCompensation": 0.1,
+        "Brightness": 2.3,
+        "Ambient": [0.149, 0.1647, 0.2039],
+        "OutdoorAmbient": [0.1725, 0.2118, 0.298],
+        "ExposureCompensation": 0.15,
         "EnvironmentDiffuseScale": 0.4,
         "EnvironmentSpecularScale": 0.6,
         "GlobalShadows": true,
@@ -50,25 +50,39 @@
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.38,
+          "Density": 0.42,
           "Offset": 0.1,
-          "Color": [0.1647, 0.1882, 0.2353],
-          "Decay": [0.0784, 0.0902, 0.1255],
+          "Color": [0.1882, 0.2353, 0.3216],
+          "Decay": [0.0863, 0.1059, 0.1569],
           "Glare": 0,
-          "Haze": 1.6
+          "Haze": 1.8
         }
       },
       "Grade": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Contrast": 0.12,
-          "Saturation": -0.1,
-          "TintColor": [0.9412, 0.9686, 1]
+          "Contrast": 0.1,
+          "Saturation": -0.04,
+          "TintColor": [0.9412, 0.9647, 1]
         }
       },
       "Glow": {
         "$className": "BloomEffect",
         "$properties": { "Intensity": 0.5, "Size": 26, "Threshold": 1.4 }
+      },
+      "Focus": {
+        "$className": "DepthOfFieldEffect",
+        "$properties": {
+          "Enabled": false,
+          "FarIntensity": 0,
+          "NearIntensity": 0,
+          "FocusDistance": 38,
+          "InFocusRadius": 34
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": { "StarCount": 900, "MoonAngularSize": 9, "SunAngularSize": 12 }
       }
     },
     "SoundService": {

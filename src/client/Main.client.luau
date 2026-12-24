@@ -7,6 +7,7 @@ require(Client.UI.Dock).start()
 require(Client.UI.Curtain).start()
 require(Client.UI.Chat).start()
 require(Client.ProgressView).start()
+require(Client.Settings).start()
 require(Client.Props).start() -- before anything that draws the world
 for _, name in
 	{
@@ -30,6 +31,7 @@ for _, name in
 		"VehicleController",
 		"AutoDoorController",
 		"LightsController",
+		"EffectsController",
 		"ViewPoint",
 		"SoundController",
 		"DangerController",
@@ -39,6 +41,7 @@ for _, name in
 		"HandbookController",
 		"CrewController",
 		"CallOutController",
+		"OptionsController",
 		"DebugController",
 		"TitleScreenController", -- last: it takes the loading screen away
 	}

@@ -48,7 +48,7 @@ Test shifts last 5 minutes in Studio. For a full 18-minute shift, set the Worksp
 - [ ] Puddles on the lot and oil stains by the pumps lie flat and do not shimmer.
 - [ ] Phone emulator and a real phone: still smooth, and not too dark.
 
-Too dark or too bright overall? Change `ExposureCompensation` in all three entries of `src/shared/Config/MoodConfig.luau`.
+Too dark or too bright overall? Change `ExposureCompensation` in all five entries of `src/shared/Config/MoodConfig.luau`. The light was redone since: see [LIGHTING.md](LIGHTING.md) for the newer checklist.
 
 ## Two players, and phone emulator
 

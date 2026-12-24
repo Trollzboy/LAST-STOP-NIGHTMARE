@@ -15,7 +15,7 @@ local Tour = require("./tour")
 local case, equal = Check.case, Check.equal
 local gui, item, press, isShowing = Play.gui, Play.item, Play.press, Play.isShowing
 
-local SCREENS = 25 -- that the tour visits
+local SCREENS = 26 -- that the tour visits
 local ROUNDING = 0.5 -- pixels of extra text size that must still fit, because Roblox may draw a little wider
 
 local function client(engine): any
@@ -263,14 +263,14 @@ end)
 
 ---------------------------------------------------------------- keys, prompts and messages
 
-case("keys: H, C and Q do what their buttons do, but not while typing", function()
+case("keys: H, C, Q and O do what their buttons do, but not while typing", function()
 	local engine, players = Play.boot({ "Casey", "Robin" })
 	local p = players[1]
 	engine:run(10)
 	local function isOpen(name: string): boolean
 		return if name == "Crew" then gui(p, "Crew").Panel.Visible else gui(p, name).Enabled
 	end
-	for key, name in { H = "Handbook", C = "Crew", Q = "CallOuts" } do
+	for key, name in { H = "Handbook", C = "Crew", Q = "CallOuts", O = "Options" } do
 		local before = isOpen(name)
 		keyDown(engine, key, true)
 		equal(isOpen(name), before, `{key} while typing`)

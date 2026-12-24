@@ -26,6 +26,7 @@ local SharedState = require(Shared.SharedState)
 local Loading = require(ReplicatedFirst.First.Loading)
 local Logo = require(ReplicatedFirst.First.Logo)
 local HandbookController = require(script.Parent.HandbookController)
+local OptionsController = require(script.Parent.OptionsController)
 local PagesController = require(script.Parent.PagesController)
 local RecordController = require(script.Parent.RecordController)
 local SoundController = require(script.Parent.SoundController)
@@ -215,6 +216,18 @@ function TitleScreenController.start()
 		}).Activated
 			:Connect(item.open)
 	end
+	-- Not with the other buttons: those are about the game, this is about the screen.
+	Create.button({
+		Name = "Options",
+		Kind = "Quiet",
+		Icon = "Sliders",
+		Text = "Options",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -Theme.Margin, 0, 28),
+		Size = UDim2.fromOffset(140, Theme.ButtonHeight),
+		Parent = gui,
+	}).Activated
+		:Connect(OptionsController.open)
 	-- Where this shot is, like the title on a film.
 	local strip = Create.instance("Frame", {
 		Name = "Strip",

@@ -24,6 +24,7 @@ local REST = { -- every screen after the title
 	"Crew",
 	"Hud",
 	"Handbook",
+	"Options",
 	"CallOuts",
 	"RegisterEmpty",
 	"Decide",
@@ -217,6 +218,7 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 			"NightCard",
 			"NightTitle",
 			"Handbook",
+			"Options",
 			"CallOuts",
 			"Hiding",
 			"Danger",
@@ -252,6 +254,13 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 		engine:run(0.5)
 		show("Handbook", engine, p)
 		press(engine, find(gui(p, "Handbook"), "Close"))
+		engine:run(0.5)
+	end
+	if wants("Options") then
+		press(engine, find(gui(p, "Dock"), "Options"))
+		engine:run(0.5)
+		show("Options", engine, p)
+		press(engine, find(gui(p, "Options"), "Close"))
 		engine:run(0.5)
 	end
 	if wants("CallOuts") then

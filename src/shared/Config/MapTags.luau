@@ -30,5 +30,9 @@ return table.freeze({
 	Prop = "Prop", -- drawn as a detailed prop; see Controllers/PropController
 	PropCover = "PropCover", -- hidden once the prop named in its CoveredBy attribute is there
 	TitleShot = "TitleShot", -- a camera shot for the title screen; see Controllers/TitleScreenController
+	LightZone = "LightZone", -- a box; Place says which look in LookConfig it has inside
+	AirZone = "AirZone", -- a box; Effect ("Mist" or "Dust") says what drifts there; see EffectConfig
+	LampBeam = "LampBeam", -- a lamp with light in the air under it: BeamLength, BeamWidth, Moths
+	PlaceShadow = "PlaceShadow", -- a lamp that casts shadows in some places: Shadow<Place> is its turn, 1 first
 	HuntSpawn = "HuntSpawn", -- where the Attendant first appears; must also be a HuntNode
 })

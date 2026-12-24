@@ -6,6 +6,7 @@
 ]]
 local roblox = require("@lune/roblox")
 local Bot = require("./bot")
+local PowerSweep = require("../src/shared/Logic/PowerSweep")
 local Check = require("./check")
 local Engine = require("./engine")
 local Play = require("./play")
@@ -800,7 +801,7 @@ case("screens glow, just in front of the glass, until the power goes", function(
 	equal(lamps, 9)
 	local bright = glows[1].Color
 	engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("Power", false)
-	engine:run(0.2)
+	engine:run(PowerSweep.Seconds + 0.2)
 	for _, light in glows do
 		assert(light.Color.G < bright.G * 0.5, "dark in a blackout")
 	end

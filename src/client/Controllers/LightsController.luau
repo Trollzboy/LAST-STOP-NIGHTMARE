@@ -1,8 +1,13 @@
 --[[
-	The station's lights: which are lit during a blackout, and the faulty ones that dim. Visual only.
+	The station's lamps. Visual only: the server only says whether there is power.
 	  PowerLight      goes out with the power, along with any sign on the same part
 	  EmergencyLight  the opposite
 	  FlickerLight    dims now and then
+	  LampBeam        has light in the air under it; see EffectsController
+	  PlaceShadow     casts shadows only while the camera is in the right place
+
+	A lamp's level also counts for the beam that hangs on it. Nothing here may flash: read
+	Logic/Flicker and Logic/PowerSweep before changing how a level moves.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
@@ -11,17 +16,38 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
+local EffectConfig = require(Shared.Config.EffectConfig)
 local MapTags = require(Shared.Config.MapTags)
+local RuntimeTags = require(Shared.Config.RuntimeTags)
 local Flicker = require(Shared.Logic.Flicker)
+local PowerSweep = require(Shared.Logic.PowerSweep)
 local Upgrades = require(Shared.Logic.Upgrades)
 local SharedState = require(Shared.SharedState)
+local Place = require(script.Parent.Parent.Place)
 
 local UNLIT = Color3.fromRGB(46, 48, 50)
-local TAGS = { MapTags.PowerLight, MapTags.EmergencyLight, MapTags.FlickerLight }
+local TAGS = {
+	MapTags.PowerLight,
+	MapTags.EmergencyLight,
+	MapTags.FlickerLight,
+	MapTags.LampBeam,
+	MapTags.PlaceShadow,
+}
+local DREAD = EffectConfig.Dread
+local MOST_SHADOWS = 4 -- lamps with shadows at once. They cost the most, above all on phones
+local STATION = 150 -- studs from the generator. The lobby is farther, and must not count
+local TOO_SMALL = 0.01
 
 local LightsController = {}
 
-type Fixture = { level: number?, color: Color3, brightness: { [Light]: number } }
+type Fixture = {
+	is: { [string]: boolean }, -- its tags from TAGS
+	level: number?, -- as last drawn
+	dread: number, -- 1, or less near the Attendant
+	far: number, -- see PowerSweep
+	color: Color3,
+	brightness: { [Instance]: number },
+}
 local fixtures: { [BasePart]: Fixture } = {}
 
 local function apply(part: BasePart, fixture: Fixture, level: number)
@@ -30,7 +56,7 @@ local function apply(part: BasePart, fixture: Fixture, level: number)
 		part.Color = UNLIT:Lerp(fixture.color, math.min(level, 1))
 	end
 	for _, instance in part:GetDescendants() do
-		if instance:IsA("Light") then
+		if instance:IsA("Light") or instance:IsA("Beam") then
 			fixture.brightness[instance] = fixture.brightness[instance] or instance.Brightness
 			instance.Brightness = fixture.brightness[instance] * level
 			instance.Enabled = level > 0
@@ -40,59 +66,162 @@ local function apply(part: BasePart, fixture: Fixture, level: number)
 	end
 end
 
+---------------------------------------------------------------- power
+
 local emergencyLevel = 1
+local powerChangedAt = -math.huge
+local farthest = 1
 
 local function readUpgrades()
 	local json = SharedState.get("Upgrades")
 	emergencyLevel = Upgrades.value(if json then HttpService:JSONDecode(json) else {}, "Lighting")
 end
 
-local function levelOf(part: BasePart, now: number, hasPower: boolean, isSteady: boolean): number
-	if part:HasTag(MapTags.EmergencyLight) then
-		return if hasPower then 0 else emergencyLevel
-	elseif not hasPower and part:HasTag(MapTags.PowerLight) then
-		return 0
-	elseif not isSteady and part:HasTag(MapTags.FlickerLight) then
-		return Flicker.level(part:GetAttribute("FlickerId"), now)
+-- How far each lamp is from the generator, as a share of the farthest one.
+local function measure()
+	local generator = CollectionService:GetTagged(MapTags.Generator)[1]
+	if not generator then
+		return
 	end
-	return 1
+	farthest = 1
+	local distances = {}
+	for part, fixture in fixtures do
+		if fixture.is[MapTags.PowerLight] then
+			distances[part] = (part.Position - generator.Position).Magnitude
+			if distances[part] < STATION then
+				farthest = math.max(farthest, distances[part])
+			end
+		end
+	end
+	for part, distance in distances do
+		fixtures[part].far = math.min(1, distance / farthest)
+	end
 end
 
-local function step()
+---------------------------------------------------------------- the Attendant
+
+local function findAttendant(): Vector3?
+	for _, model in CollectionService:GetTagged(RuntimeTags.Attendant) do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if root and model:FindFirstChild("Eyes") then -- without them he is only a man going home
+			return root.Position
+		end
+	end
+	return nil
+end
+
+local function moveDread(part: BasePart, fixture: Fixture, him: Vector3?, seconds: number)
+	local goal = 1
+	if him then
+		local near = math.clamp(1 - (part.Position - him).Magnitude / DREAD.Reach, 0, 1)
+		goal = 1 - (1 - DREAD.Lowest) * math.min(1, near * 2)
+	end
+	local most = DREAD.PerSecond * seconds
+	fixture.dread += math.clamp(goal - fixture.dread, -most, most)
+end
+
+---------------------------------------------------------------- every frame
+
+local function levelOf(
+	part: BasePart,
+	fixture: Fixture,
+	now: number,
+	hasPower: boolean,
+	isSteady: boolean
+): number
+	local since = os.clock() - powerChangedAt
+	if fixture.is[MapTags.EmergencyLight] then
+		return PowerSweep.emergency(hasPower, since) * emergencyLevel
+	end
+	local level = fixture.dread
+	if fixture.is[MapTags.PowerLight] then
+		level *= PowerSweep.lamp(fixture.far, hasPower, since)
+	end
+	if not isSteady and fixture.is[MapTags.FlickerLight] then
+		level *= Flicker.level(part:GetAttribute("FlickerId"), now)
+	end
+	return level
+end
+
+local function step(seconds: number)
 	local now = workspace:GetServerTimeNow()
 	local hasPower, isSteady = SharedState.get("Power"), GuiService.ReducedMotionEnabled
+	local him = if isSteady then nil else findAttendant()
 	for part, fixture in fixtures do
-		local level = levelOf(part, now, hasPower, isSteady)
-		if level ~= fixture.level then
+		if him or fixture.dread < 1 then
+			moveDread(part, fixture, him, seconds)
+		end
+		local level = levelOf(part, fixture, now, hasPower, isSteady)
+		local old = fixture.level
+		if not old or math.abs(level - old) > TOO_SMALL or (level ~= old and (level == 0 or level == 1)) then
 			apply(part, fixture, level)
 		end
 	end
 end
 
+--[[
+	Shadows follow the player: the lamps of the place the camera is in cast them, in the order of the map's
+	Shadow<Place> attributes. So every room has real shadows and no light through its walls, for the price of
+	a few lamps.
+]]
+local shadowsAt: string? = nil
+
+local function moveShadows()
+	local place = Place.main()
+	if place == shadowsAt then
+		return
+	end
+	shadowsAt = place
+	for part, fixture in fixtures do
+		if fixture.is[MapTags.PlaceShadow] then
+			local order = part:GetAttribute(`Shadow{place}`)
+			local light = part:FindFirstChildOfClass("SpotLight") or part:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Shadows = order ~= nil and order <= MOST_SHADOWS
+			end
+		end
+	end
+end
+
 function LightsController.start()
-	local function add(part: BasePart)
+	local function add(part: BasePart, tag: string)
 		if fixtures[part] then
+			fixtures[part].is[tag] = true
+			fixtures[part].level = nil
+			shadowsAt = nil
 			return
 		end
-		local fixture = { level = 1, color = part.Color, brightness = {} }
+		local fixture =
+			{ is = { [tag] = true }, level = 1, dread = 1, far = 0, color = part.Color, brightness = {} }
 		fixtures[part] = fixture
-		-- Its light can stream in later.
+		-- Its light, or something that hangs on it, can come later.
 		part.DescendantAdded:Connect(function()
 			fixture.level = nil
+			shadowsAt = nil
 		end)
+		shadowsAt = nil
 	end
 	for _, tag in TAGS do
-		CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+		CollectionService:GetInstanceAddedSignal(tag):Connect(function(part)
+			add(part, tag)
+		end)
 		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(part)
 			fixtures[part] = nil
 		end)
 		for _, part in CollectionService:GetTagged(tag) do
-			add(part)
+			add(part, tag)
 		end
 	end
+	SharedState.changed("Power"):Connect(function()
+		measure()
+		powerChangedAt = os.clock()
+	end)
 	SharedState.changed("Upgrades"):Connect(readUpgrades)
 	readUpgrades()
-	RunService.RenderStepped:Connect(step)
+	RunService.RenderStepped:Connect(function(seconds: number)
+		step(seconds)
+		moveShadows()
+	end)
 end
 
 return LightsController

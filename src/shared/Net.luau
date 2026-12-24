@@ -24,6 +24,7 @@ Net.Names = table.freeze({
 	CameraMark = "CameraMark", -- client -> server: (VisitId of a customer) only while watching the cameras
 	ChooseNight = "ChooseNight", -- client -> server: (number in NightConfig)
 	BuyUpgrade = "BuyUpgrade", -- client -> server: (Id in UpgradeConfig, the level to buy)
+	SaveSetting = "SaveSetting", -- client -> server: (Id in SettingConfig, number of the choice)
 	DebugRun = "DebugRun", -- client -> server: (command). Does nothing outside Studio.
 
 	ShiftResults = "ShiftResults", -- server -> client: (summary)

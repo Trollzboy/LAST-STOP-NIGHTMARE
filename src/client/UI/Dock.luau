@@ -1,6 +1,6 @@
 --[[
-	The column of buttons at the top right: the Handbook, the crew list and calling out. One place for them, one
-	size and one look. On a keyboard each also has a key.
+	The column of buttons at the top right: the Handbook, the crew list, calling out and the options. One
+	place for them, one size and one look. On a keyboard each also has a key.
 ]]
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -66,7 +66,7 @@ function Dock.start()
 		Name = "Column",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -Theme.Margin, 0, Theme.Margin),
-		Size = UDim2.fromOffset(WIDTH, 3 * Theme.ButtonHeight + 2 * Theme.Gap),
+		Size = UDim2.fromOffset(WIDTH, 4 * Theme.ButtonHeight + 3 * Theme.Gap),
 		Parent = gui,
 	}, { Create.list(Theme.Gap) })
 	Focus.onChanged(function()

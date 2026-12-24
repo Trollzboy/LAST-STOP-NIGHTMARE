@@ -265,7 +265,8 @@ case("saved before the campaign: everything is kept and the story starts at Nigh
 		stats = { Nights = 4 },
 	}
 	local profile = assert(Profile.load(old))
-	equal(profile.version, 2)
+	equal(profile.version, 3)
+	equal(next(profile.settings), nil)
 	equal(profile.coins, 70)
 	equal(profile.xp, 300)
 	equal(profile.upgrades.Storage, 1)
@@ -274,7 +275,7 @@ case("saved before the campaign: everything is kept and the story starts at Nigh
 	equal(Story.unlocked(profile), 1)
 	equal(Story.pagesFound({ profile }), 0)
 	equal(old.version, 1, "what was read is not changed")
-	local odd = Profile.load({ version = 2, story = "text", pages = { JobAd = "yes", [4] = 1 } })
+	local odd = Profile.load({ version = 3, story = "text", pages = { JobAd = "yes", [4] = 1 } })
 	equal(Story.unlocked(odd), 1)
 end)
 

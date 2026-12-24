@@ -7,7 +7,7 @@ Open the new place file and keep the **Output** window open. Copy me any red tex
 1. [ ] Press Play. You see the logo and its clock first, not Roblox's own loading screen. In Studio this can be very short.
 2. [ ] The logo slides to the left and the menu appears. **Take a screenshot of it for me.** Do the letters of LAST STOP touch the clock?
 3. [ ] Wait one minute. The camera shows five places: the road, a window, the sign, the monitors and the gate. Is one too dark, or is something in front of it?
-4. [ ] Open the four small buttons and close them again.
+4. [ ] Open the four small buttons and close them again. Do the same with **Options** at the top right.
 5. [ ] Press **Play** (or Enter). A red and cream stripe closes over the screen and opens on the lobby. You can walk, and the chat is back.
 6. [ ] Press Ready. The curtain closes just before you are moved, with the name of the night on it, and opens at the station.
 7. [ ] After the results it closes once more, and you are in the lobby.
@@ -19,7 +19,7 @@ To skip the title while you work on something else, tick the attribute `SkipTitl
 1. [ ] In the lobby, the crew is at the left, the night at the right, your level at the bottom. The break room is visible in between.
 2. [ ] **Take a screenshot of this lobby for me.** With it I can compare the real letter sizes with my measurements.
 3. [ ] Open Upgrades, Achievements and Pages. Close one with the X, one with a click beside it. Upgrades you cannot afford are grey and cannot be pressed.
-4. [ ] Start a shift. The keys **H**, **C** and **Q** open the Handbook, the crew list and the call-outs. While you type in the chat they do nothing.
+4. [ ] Start a shift. The keys **H**, **C**, **Q** and **O** open the Handbook, the crew list, the call-outs and the Options. While you type in the chat they do nothing.
 5. [ ] Walk up to a box in the storage room. The new button shows a key, what it does and what it is. Hold it: the bar fills.
 6. [ ] Work at the register: scan, take the money, refuse, report. In the question about the rule, the X means *never mind*.
 7. [ ] Open the Test menu, now at the bottom right, and press `Event:Attendant`. An open window closes by itself when you are seen.
