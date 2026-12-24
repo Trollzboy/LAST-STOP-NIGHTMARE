@@ -265,3 +265,14 @@ All four recommendations were approved.
 | Patience pauses while a customer is being served | Slow but attentive cashiers are not punished. |
 | Reputation starts at 60. Serving gives +2, a walk-out costs 8 | In simulation an ignored station fails after about 5 minutes, quick workers earn an S, and slow ones a C. Needs tuning with real players. |
 | Studio test shifts are now 5 minutes | Two minutes was too short for customers to finish shopping. |
+
+### Lighting and materials pass (after Phase 2)
+
+| Choice | Reason |
+|---|---|
+| Realistic lighting style, with quality kept over view distance | Fog already hides the distance, and shadows carry the mood. |
+| Built-in Roblox materials only | Free, licensed, nothing to download. Custom textures and models come once the layout is final. |
+| 27 lights in the map, 4 with shadows | Shadow lights cost the most on phones. The map test enforces a limit. |
+| Light, fog and colour follow the in-game hour | The night gets worse until 3 AM and dawn feels like relief. |
+| One faulty light at a time, at most two dips, off with Reduced Motion | Fast flashing can trigger seizures. The tests enforce it. **Phase 3 scares must follow the same limit.** |
+| Decoration is never solid | It cannot block players, customers or cars. |

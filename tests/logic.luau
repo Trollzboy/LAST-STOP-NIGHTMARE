@@ -7,8 +7,10 @@ local RequestGate = require("../src/shared/Logic/RequestGate")
 local ShiftSession = require("../src/shared/Logic/ShiftSession")
 local ArrivalSchedule = require("../src/shared/Logic/ArrivalSchedule")
 local Checkout = require("../src/shared/Logic/Checkout")
+local Flicker = require("../src/shared/Logic/Flicker")
 local FuelJob = require("../src/shared/Logic/FuelJob")
 local Inventory = require("../src/shared/Logic/Inventory")
+local Keyframes = require("../src/shared/Logic/Keyframes")
 local LanePath = require("../src/shared/Logic/LanePath")
 local Ledger = require("../src/shared/Logic/Ledger")
 local Money = require("../src/shared/Logic/Money")
@@ -18,6 +20,7 @@ local StationConfig = require("../src/shared/Config/StationConfig")
 local load = require("./load")
 local Products = load("src/shared/Config/Products")
 local Customers = load("src/shared/Config/Customers")
+local Mood = load("src/shared/Config/MoodConfig")
 local Vector3 = require("@lune/roblox").Vector3
 local case, equal, near = Check.case, Check.equal, Check.near
 
@@ -449,6 +452,70 @@ case("lanes: exact ends, smooth, no jumps", function()
 		equal(LanePath.ease(leg, 0), 0)
 		equal(LanePath.ease(leg, 2), 1)
 	end
+end)
+
+case("flicker: safe to look at, one light at a time, and every light gets a turn", function()
+	local start, seconds, step = 1790000000, 1800, 1 / 60 -- a real server time
+	local flashes, turns, dimTime, wasDim = {}, {}, 0, false
+	for i = 0, seconds / step do
+		local now = start + i * step
+		local dim = nil
+		for id = 1, Flicker.MaxId do
+			local level = Flicker.level(id, now)
+			assert(level > 0 and level <= 1)
+			if level < 1 then
+				assert(not dim, "two lights flicker at once")
+				dim = id
+			end
+		end
+		if dim then
+			dimTime += step
+			if not wasDim then
+				table.insert(flashes, now)
+				turns[dim] = (turns[dim] or 0) + 1
+			end
+		end
+		wasDim = dim ~= nil
+	end
+	-- The accessibility limit is three flashes in any second. This keeps to two.
+	for i = 3, #flashes do
+		assert(flashes[i] - flashes[i - 2] > 1, "three flashes within a second")
+	end
+	for id = 1, Flicker.MaxId do
+		assert((turns[id] or 0) >= 20, `light {id} flickers {turns[id] or 0} times in half an hour`)
+	end
+	assert(dimTime / seconds < 0.2, "mostly steady")
+	equal(Flicker.level(nil, start), 1, "a light without an id stays steady")
+end)
+
+case("keyframes: blend between hours, and hold at both ends", function()
+	local keys = { { Hour = 0, v = "a" }, { Hour = 3, v = "b" }, { Hour = 6, v = "c" } }
+	local function at(hour)
+		local from, to, alpha = Keyframes.at(keys, hour)
+		return `{from.v}{to.v}{alpha}`
+	end
+	equal(at(-1), "ab0")
+	equal(at(0), "ab0")
+	equal(at(1.5), "ab0.5")
+	equal(at(3), "bc0")
+	equal(at(6), "cc1")
+	equal(at(9), "cc1")
+end)
+
+case("mood: hours are in order and every entry sets the same things", function()
+	for i, key in Mood do
+		assert(i == 1 or key.Hour > Mood[i - 1].Hour)
+		for _, group in { "Lighting", "Atmosphere", "Grade" } do
+			for property, value in Mood[1][group] do
+				equal(typeof(key[group][property]), typeof(value), `{key.Hour}: {property}`)
+			end
+			for property in key[group] do
+				assert(Mood[1][group][property] ~= nil, `{property} is missing at midnight`)
+			end
+		end
+	end
+	equal(Mood[1].Hour, ShiftConfig.StartHour)
+	equal(Mood[#Mood].Hour, ShiftConfig.EndHour)
 end)
 
 Check.finish()

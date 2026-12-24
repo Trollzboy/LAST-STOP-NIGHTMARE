@@ -33,6 +33,7 @@ local DEFAULTS = {
 	["Humanoid.Sit"] = false,
 	["Humanoid.WalkSpeed"] = 16,
 	["AnimationTrack.IsPlaying"] = false,
+	["GuiService.ReducedMotionEnabled"] = false,
 	["Camera.ViewportSize"] = roblox.Vector2.new(1280, 720),
 }
 

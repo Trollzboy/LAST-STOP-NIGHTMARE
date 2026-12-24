@@ -10,6 +10,7 @@ local Engine = require("./engine")
 local ShiftConfig = require("../src/shared/Config/ShiftConfig")
 local StationConfig = require("../src/shared/Config/StationConfig")
 local Customers = require("./load")("src/shared/Config/Customers")
+local Mood = require("./load")("src/shared/Config/MoodConfig")
 local Money = require("../src/shared/Logic/Money")
 local case, equal, near = Check.case, Check.equal, Check.near
 
@@ -695,6 +696,85 @@ case("patience: an ignored customer walks out once, puts items back and goes hom
 	waitUntil(engine, 40, "them to go home", function()
 		return customer.Parent == nil
 	end)
+	assertClean(engine)
+end)
+
+local function closeTo(a, b): boolean
+	if typeof(a) == "Color3" then
+		return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
+	end
+	return math.abs(a - b) < 0.01
+end
+
+case("look: the place starts at midnight's mood, and it changes through the night until dawn", function()
+	local engine = boot(60)
+	local lighting = engine.game:GetService("Lighting")
+	local function matches(key, label)
+		local targets = { Lighting = lighting, Atmosphere = lighting.Atmosphere, Grade = lighting.Grade }
+		for group, target in targets do
+			for property, value in key[group] do
+				assert(
+					closeTo(target[property], value),
+					`{label}: {property} is {target[property]}, not {value}`
+				)
+			end
+		end
+	end
+	equal(lighting.LightingStyle, roblox.Enum.LightingStyle.Realistic)
+	matches(Mood[1], "as saved in the place")
+	local player = engine:join("P", 1)
+	matches(Mood[1], "in the lobby")
+	startShift(engine, { player })
+	engine:run(15)
+	assert(lighting.Atmosphere.Density > Mood[1].Atmosphere.Density + 0.02, "fog thickens")
+	waitUntil(engine, 60, "results", function()
+		return state(engine) == "Results"
+	end)
+	engine:run(2)
+	assert(lighting.OutdoorAmbient.R > Mood[1].Lighting.OutdoorAmbient.R * 2, "dawn is brighter")
+	waitUntil(engine, 30, "the lobby", function()
+		return state(engine) == "Lobby"
+	end)
+	engine:run(2)
+	matches(Mood[1], "back in the lobby")
+	assertClean(engine)
+end)
+
+case("look: faulty lights dip and recover together, and stay steady with reduced motion", function()
+	local engine = boot()
+	engine:join("P", 1)
+	local parts = tagged(engine, "FlickerLight")
+	local normal = {}
+	for _, part in parts do
+		local light = part:FindFirstChildOfClass("SpotLight") or part:FindFirstChildOfClass("PointLight")
+		normal[part] = { light = light, brightness = light.Brightness, color = part.Color }
+	end
+	local function countDips(seconds: number): (number, { [any]: boolean })
+		local dips, which = 0, {}
+		for _ = 1, seconds / 0.1 do
+			engine:run(0.1)
+			for part, was in normal do
+				local dimmed = was.light.Brightness < was.brightness * 0.5
+				equal(dimmed, not closeTo(part.Color, was.color), "the tube and its light go together")
+				if dimmed then
+					dips += 1
+					which[part] = true
+				end
+			end
+		end
+		return dips, which
+	end
+	local dips, which = countDips(240)
+	assert(dips > 0)
+	for part in normal do
+		assert(which[part], `{part:GetFullName()} never flickered`)
+	end
+	engine.game:GetService("GuiService").ReducedMotionEnabled = true
+	engine:run(0.2)
+	equal((countDips(120)), 0, "steady")
+	for _, was in normal do
+		assert(closeTo(was.light.Brightness, was.brightness), "left at full brightness")
+	end
 	assertClean(engine)
 end)
 

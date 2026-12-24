@@ -7,6 +7,7 @@ return table.freeze({
 	Interactable = "Interactable",
 	Door = "Door",
 	AutoDoor = "AutoDoor", -- slides open for anyone nearby; visual only
+	FlickerLight = "FlickerLight", -- a faulty light; needs a FlickerId from 1 to 8, each used once
 	Boundary = "Boundary", -- keeps players in; customers walk through
 	SupplyCrate = "SupplyCrate",
 	CustomerSpawn = "CustomerSpawn",

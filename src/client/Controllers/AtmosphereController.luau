@@ -1,10 +1,13 @@
--- Moves the sky with the shift clock, so dawn breaks as the shift ends, and fades between areas.
+-- Moves the sky, light, fog and colour with the shift clock, and fades between areas.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local SharedState = require(ReplicatedStorage.Shared.SharedState)
+local Shared = ReplicatedStorage.Shared
+local MoodConfig = require(Shared.Config.MoodConfig)
+local Keyframes = require(Shared.Logic.Keyframes)
+local SharedState = require(Shared.SharedState)
 local ShiftClock = require(script.Parent.ShiftClock)
 local Create = require(script.Parent.Parent.UI.Create)
 
@@ -12,6 +15,19 @@ local FADE = TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local UPDATE_SECONDS = 1
 
 local AtmosphereController = {}
+
+local function applyMood(hour: number)
+	Lighting.ClockTime = hour
+	local from, to, alpha = Keyframes.at(MoodConfig, hour)
+	for group, target in { Lighting = Lighting, Atmosphere = Lighting.Atmosphere, Grade = Lighting.Grade } do
+		for property, start in from[group] do
+			local goal = to[group][property]
+			target[property] = if typeof(start) == "Color3"
+				then start:Lerp(goal, alpha)
+				else start + (goal - start) * alpha
+		end
+	end
+end
 
 function AtmosphereController.start()
 	local gui = Create.screen("Fade", 10)
@@ -25,6 +41,8 @@ function AtmosphereController.start()
 		Parent = gui,
 	})
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Lighting:WaitForChild("Atmosphere")
+	Lighting:WaitForChild("Grade")
 
 	-- Hides the jump when players are moved between the lobby and the station.
 	local wasAtStation = nil
@@ -44,9 +62,9 @@ function AtmosphereController.start()
 		while true do
 			local hour = ShiftClock.hour()
 			if hour then
-				Lighting.ClockTime = hour
+				applyMood(hour)
 			elseif SharedState.get("State") ~= "Results" then
-				Lighting.ClockTime = 0
+				applyMood(0)
 			end
 			task.wait(UPDATE_SECONDS)
 		end

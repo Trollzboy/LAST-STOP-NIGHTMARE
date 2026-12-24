@@ -25,24 +25,45 @@
       "$attributes": { "TestShiftSeconds": 300 },
       "Map": { "$path": "assets/Map.rbxm" }
     },
+    "MaterialService": {
+      "$properties": { "Use2022Materials": true }
+    },
     "Lighting": {
       "$properties": {
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
         "ClockTime": 0,
         "Brightness": 1.5,
-        "Ambient": [0.2, 0.21, 0.27],
-        "OutdoorAmbient": [0.2, 0.22, 0.3],
-        "GlobalShadows": true
+        "Ambient": [0.1333, 0.1451, 0.1804],
+        "OutdoorAmbient": [0.1412, 0.1647, 0.2275],
+        "ExposureCompensation": 0.1,
+        "EnvironmentDiffuseScale": 0.4,
+        "EnvironmentSpecularScale": 0.6,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.25
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
           "Density": 0.38,
           "Offset": 0.1,
-          "Color": [0.24, 0.27, 0.33],
-          "Decay": [0.1, 0.11, 0.15],
+          "Color": [0.1647, 0.1882, 0.2353],
+          "Decay": [0.0784, 0.0902, 0.1255],
           "Glare": 0,
           "Haze": 1.6
         }
+      },
+      "Grade": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Contrast": 0.12,
+          "Saturation": -0.1,
+          "TintColor": [0.9412, 0.9686, 1]
+        }
+      },
+      "Glow": {
+        "$className": "BloomEffect",
+        "$properties": { "Intensity": 0.5, "Size": 26, "Threshold": 1.4 }
       }
     },
     "SoundService": {

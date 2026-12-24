@@ -36,6 +36,18 @@ Test shifts last 5 minutes in Studio. For a full 18-minute shift, set the Worksp
 - [ ] The numbers match what happened in the shift.
 - [ ] Do nothing for a full-length shift: it fails after about 5 minutes.
 
+## Look (lighting and materials pass)
+
+- [ ] Floors, walls and asphalt show texture, not flat colour. If they look flat, select **MaterialService** in Explorer and tick **Use2022Materials**. Opening the `.rbxl` file sets it; syncing into your own place with Rojo may not.
+- [ ] **Lighting > LightingStyle** says Realistic. Pumps and cars cast shadows under the canopy.
+- [ ] You can still find your way in the darkest spots: behind the store and at the edges of the lot.
+- [ ] Fog thickens towards 3 AM, and the last hour turns warm.
+- [ ] Four faulty lights dip now and then, never two together: refrigerator aisle, backroom, canopy, west lamp post.
+- [ ] Puddles on the lot and oil stains by the pumps lie flat and do not shimmer.
+- [ ] Phone emulator and a real phone: still smooth, and not too dark.
+
+Too dark or too bright overall? Change `ExposureCompensation` in all three entries of `src/shared/Config/MoodConfig.luau`.
+
 ## Two players, and phone emulator
 
 - [ ] One player works the register, the other runs pumps and shelves.

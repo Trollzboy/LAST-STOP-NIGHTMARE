@@ -15,6 +15,7 @@ for _, name in
 		"CustomerController",
 		"VehicleController",
 		"AutoDoorController",
+		"FlickerController",
 	}
 do
 	require(Client.Controllers[name]).start()

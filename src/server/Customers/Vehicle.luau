@@ -17,6 +17,7 @@ local PAINT = {
 	Color3.fromRGB(62, 78, 62),
 	Color3.fromRGB(40, 40, 46),
 }
+local PAINT_SHINE = 0.12
 local GLASS = Color3.fromRGB(40, 48, 54)
 local TYRE = Color3.fromRGB(26, 26, 28)
 local HEADLIGHT = Color3.fromRGB(255, 244, 214)
@@ -46,7 +47,8 @@ local function build(): Model
 	model.Name = "Vehicle"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	model.PrimaryPart =
-		part(model, "Chassis", Vector3.new(6, 2, 14), Vector3.zero, paint, Enum.Material.Metal)
+		part(model, "Chassis", Vector3.new(6, 2, 14), Vector3.zero, paint, Enum.Material.SmoothPlastic)
+	model.PrimaryPart.Reflectance = PAINT_SHINE
 
 	local cabinLength = if pickup then 4.6 else 7.4
 	local cabinZ = if pickup then -1 else 0.8
@@ -58,14 +60,15 @@ local function build(): Model
 		GLASS,
 		Enum.Material.Glass
 	)
-	part(
+	local roof = part(
 		model,
 		"Roof",
 		Vector3.new(5.3, 0.3, cabinLength - 0.6),
 		Vector3.new(0, 2.8, cabinZ),
 		paint,
-		Enum.Material.Metal
+		Enum.Material.SmoothPlastic
 	)
+	roof.Reflectance = PAINT_SHINE
 	for _, x in { -2.8, 2.8 } do
 		for _, z in { -4.4, 4.4 } do
 			local wheel = part(
@@ -74,7 +77,7 @@ local function build(): Model
 				Vector3.new(0.9, 2.2, 2.2),
 				Vector3.new(x, -0.4, z),
 				TYRE,
-				Enum.Material.SmoothPlastic
+				Enum.Material.Rubber
 			)
 			wheel.Shape = Enum.PartType.Cylinder
 		end

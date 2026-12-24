@@ -3,6 +3,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Check = require("./check")
 local MapTags = require("../src/shared/Config/MapTags")
+local Flicker = require("../src/shared/Logic/Flicker")
 local ShelfLayout = require("../src/shared/Logic/ShelfLayout")
 local Products = require("./load")("src/shared/Config/Products")
 local case, equal = Check.case, Check.equal
@@ -83,14 +84,38 @@ case("every part is anchored, and the part count suits phones", function()
 	print(`        ({#parts} parts)`)
 end)
 
-case("few lights cast shadows", function()
-	local shadows = 0
+case("lights suit phones: few in total, few with shadows", function()
+	local shadows, total = 0, 0
 	for _, instance in map:GetDescendants() do
-		if instance:IsA("Light") and instance.Shadows then
-			shadows += 1
+		if instance:IsA("Light") then
+			total += 1
+			shadows += if instance.Shadows then 1 else 0
+			assert(instance.Range <= 60, "Roblox caps light range at 60")
 		end
 	end
 	assert(shadows <= 4, `{shadows} shadow lights`)
+	assert(total <= 30, `{total} lights`)
+end)
+
+case("faulty lights each have their own id, and a light", function()
+	local seen = {}
+	for _, part in tagged[MapTags.FlickerLight] do
+		local id = part:GetAttribute("FlickerId")
+		assert(id and id >= 1 and id <= Flicker.MaxId and id % 1 == 0, `{part:GetFullName()}: bad FlickerId`)
+		assert(not seen[id], `FlickerId {id} is used twice, so two lights would flash together`)
+		seen[id] = true
+		local lights = 0
+		for _, child in part:GetChildren() do
+			lights += if child:IsA("Light") then 1 else 0
+		end
+		equal(lights, 1, `lights in {part:GetFullName()}`)
+	end
+end)
+
+case("decoration never gets in the way", function()
+	for _, part in map.Decor:GetChildren() do
+		assert(not (part.CanCollide or part.CanQuery or part.CanTouch), `{part.Name} is solid`)
+	end
 end)
 
 case("spawns are clear of obstacles", function()

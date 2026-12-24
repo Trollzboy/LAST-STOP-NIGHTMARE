@@ -12,9 +12,10 @@ local left, failed = #jobs, false
 for _, job in jobs do
 	task.spawn(function()
 		local result = process.exec("lune", { "run", table.unpack(job) })
-		print(`{table.concat(job, " ")}\n{result.stdout}{result.stderr}`)
+		-- Count it first: printing can fail if the output is cut off, and then this would wait forever.
 		failed = failed or not result.ok
 		left -= 1
+		print(`{table.concat(job, " ")}\n{result.stdout}{result.stderr}`)
 	end)
 end
 while left > 0 do
