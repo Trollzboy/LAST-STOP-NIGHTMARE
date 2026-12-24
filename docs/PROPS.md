@@ -18,8 +18,11 @@ Only you can do this step: meshes and pictures have to be uploaded from your own
    | Upload to Roblox | On |
    | Creator | You, or the group that owns the game |
    | Insert Using Scene Position | On |
+   | Anchored | On, so nothing falls before the game has collected it |
    | World Forward / World Up | Front / Top |
    | Scale Unit | Stud |
+
+   White or grey around the pine branches and in the fence is normal in the preview. The game makes it see-through.
 
 4. Press **Import** and wait. A model with everything laid out in rows appears in Workspace. Leave it there and do not rename the pieces.
 5. Press **Play**. The Output window should say `[Props] 48 of 48 props in use`, and the rows of props are gone from the world: each one now stands where it belongs.
