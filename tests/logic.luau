@@ -595,7 +595,7 @@ case("ledger: verdict outcomes count once, and good calls make the grade", funct
 	end
 	equal(ledger.served, 4, "anomalies are not customers served")
 	equal(ledger.walkedOut, 0)
-	assert(ledger:grade(true) == "S" or ledger:grade(true) == "A", ledger:grade(true))
+	equal(ledger:grade(true), "S")
 	local careless = Ledger.new(StationConfig)
 	for i = 1, 8 do
 		careless:close(i, if i % 2 == 0 then "Served" else "ServedAnomaly", 100)
@@ -603,6 +603,63 @@ case("ledger: verdict outcomes count once, and good calls make the grade", funct
 	equal(careless.earnings, 800, "they still pay")
 	assert(careless:grade(true) >= "C", `serving anomalies gets {careless:grade(true)}`)
 	equal(pcall(careless.close, careless, "x", "Vanished", 0), false, "unknown outcomes are errors")
+end)
+
+case("ledger: letting in what is not a person holds the grade down, however good the rest was", function()
+	-- A perfect night otherwise: how good can it still be?
+	local function best(met: number, letIn: number): (string, boolean)
+		local books = Ledger.new(StationConfig)
+		for i = 1, 200 do
+			books:close(i, "Served", 0)
+		end
+		for i = 1, met do
+			books:close(`x{i}`, if i <= letIn then "ServedAnomaly" else "Reported", 0)
+			books:meet(i <= letIn)
+		end
+		local failed, isHeld = books:grade(false)
+		equal(failed, "F")
+		equal(isHeld, false, "a night that failed is an F, whoever got in")
+		return books:grade(true)
+	end
+	for _, try in
+		{
+			{ 0, 0, "S" },
+			{ 5, 0, "S" },
+			{ 5, 1, "S" }, -- what someone alone can hardly help
+			{ 3, 1, "S" },
+			{ 6, 2, "S" },
+			{ 5, 2, "A" },
+			{ 4, 2, "B" }, -- half: from here the town is lost too
+			{ 6, 4, "B" },
+			{ 4, 3, "C" },
+			{ 5, 5, "C" },
+			{ 2, 1, "A" }, -- one slip never costs more than the S
+			{ 1, 1, "A" },
+			{ 2, 2, "C" },
+		}
+	do
+		local grade, isHeld = best(try[1], try[2])
+		equal(grade, try[3], `{try[2]} of {try[1]} let in`)
+		equal(isHeld, grade ~= "S", "says so")
+	end
+	-- More never helps, and a bad night is not blamed on them.
+	for met = 1, 12 do
+		local last = "S"
+		for letIn = 0, met do
+			local grade = best(met, letIn)
+			local order = { S = 1, A = 2, B = 3, C = 4, D = 5 }
+			assert(order[grade] >= order[last], `{letIn} of {met}: {last}, then {grade}`)
+			last = grade
+		end
+	end
+	local rude = Ledger.new(StationConfig)
+	for i = 1, 10 do
+		rude:close(i, if i < 5 then "Served" else "RefusedWrongly", 0)
+	end
+	rude:close("x", "ServedAnomaly", 0)
+	rude:meet(true)
+	local grade, isHeld = rude:grade(true)
+	assert(grade == "D" and not isHeld, `{grade} {isHeld}`)
 end)
 
 case("casting: gentle start, every tell turns up, never too many or too few anomalies", function()

@@ -8,7 +8,7 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 70 parts | 457 passed, 0 failed |
+| Whole suite | All systems, in 70 parts | 459 passed, 0 failed |
 | Screens | 29 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | The same 29 on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
 | Touch | What lies under the jump button, and what catches the thumb that walks | 0 faults after two fixes |
@@ -17,7 +17,7 @@ What was tested, what was found and fixed, and what is still open.
 | Leftovers | 7 nights in a row | Same number of connections (3,925) and of running threads (27) after each |
 | Collisions | 203 solid parts, walking and jumping from every spawn, 125,000 spots | Nobody gets off the map, onto the roof, out of the lobby or stuck |
 | First person | Camera, walls, arms, doors, box, pages, flashlight, moving, breath, mouse, keys: 29 tests | 0 failed |
-| Deliberate breaks | 46 faults put in on purpose, to test the tests. 16 of them in the first-person work | All 46 noticed |
+| Deliberate breaks | 50 faults put in on purpose, to test the tests. 16 of them in the first-person work, 4 in the grade | All 50 noticed |
 
 ## Found and fixed
 

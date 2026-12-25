@@ -877,8 +877,8 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 				{ text = "three", state = "Failed" },
 			},
 		},
-		station = { grade = "F", served = 10, walkedOut = 9, reputation = 0, earnings = 1000 },
-		anomalies = { met = 9, stopped = 2, mistakes = { "one", "two" } },
+		station = { grade = "C", isHeld = true, served = 10, walkedOut = 9, reputation = 0, earnings = 1000 },
+		anomalies = { met = 9, stopped = 2, served = 7, mistakes = { "one", "two" } },
 	})
 	engine:run(0.3)
 	check("Results")
@@ -888,9 +888,10 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 		results
 	)
 	assert(results:find("Saving is not working", 1, true), results)
+	assert(results:find("Letting 7 of them in held your grade down", 1, true), results)
 end)
 
--- True for these two nights, not for all: of 16 nights, a tireless crew that lets everyone in got an A in three.
+-- Letting everyone in holds the grade at a C, however good the rest was (Ledger). It could be an A once.
 case("a crew that reports nothing and ignores every event does not do well", function()
 	for night = 1, 2 do
 		local engine, players = boot({ "Casey" }, nil, night)
@@ -899,10 +900,22 @@ case("a crew that reports nothing and ignores every event does not do well", fun
 		end)
 		engine:run(0.5)
 		local grade = table.concat(Bot.results(players[1]), "\n"):match("Grade (%S+)")
-		assert(grade and grade ~= "S" and grade ~= "A", `grade {grade}`)
+		assert(grade == "C" or grade == "D" or grade == "F", `grade {grade}`)
 		print(`        (grade {grade})`)
 		assertClean(engine)
 	end
+end)
+
+case("a tireless crew that lets everyone in is told why its grade is no better", function()
+	local engine, players = boot({ "Casey" }, 620, 6) -- this was an A
+	Bot.run(engine, { Bot.new(engine, players[1], { judges = false }) }, 700, function()
+		return state(engine, "State") == "Results"
+	end)
+	engine:run(0.5)
+	local results = table.concat(Bot.results(players[1]), "\n")
+	equal(results:match("Grade (%S+)"), "C")
+	assert(results:find("Letting %d of them in held your grade down"), results)
+	assertClean(engine)
 end)
 
 case("reports cannot be faked", function()

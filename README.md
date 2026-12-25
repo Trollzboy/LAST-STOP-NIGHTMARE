@@ -23,6 +23,7 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | Setting | Where |
 |---|---|
 | Length of a full night, countdown, respawn time | `src/shared/Config/ShiftConfig.luau` |
+| What letting impostors in does to the grade | `GradeCeilings` in `src/shared/Config/StationConfig.luau` |
 | Products and prices | `src/shared/Config/Products.luau` |
 | Customers: patience, dialogue, looks, how common | `src/shared/Config/Customers.luau` |
 | How everybody walks, waits and uses their hands | `src/shared/Config/MotionConfig.luau` |

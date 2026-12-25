@@ -27,6 +27,19 @@ return table.freeze({
 		ReportedWrongly = -6,
 	}),
 
+	--[[
+		The best grade a night can still get, by the share of impostors that were let in. The first line whose
+		Below is not reached counts. Someone alone lets about 3 in 10 through (StoryConfig.BadFrom), so that much
+		is still an S, and from half on the town is lost.
+	]]
+	GradeCeilings = table.freeze({
+		{ Below = 0.34, Grade = "S" },
+		{ Below = 1 / 2, Grade = "A" },
+		{ Below = 3 / 4, Grade = "B" },
+		{ Below = math.huge, Grade = "C" },
+	}),
+	OneSlip = "A", -- one alone never costs more than this, however few there were
+
 	Arrivals = table.freeze({
 		FirstAfter = 6,
 		IntervalAtStart = 26, -- average gap for one player at midnight...

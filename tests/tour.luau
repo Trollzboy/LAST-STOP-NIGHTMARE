@@ -114,10 +114,18 @@ local function longResults(player)
 				{ text = "Lose no more than 2 customers", state = "Failed" },
 			},
 		},
-		station = { grade = "A", served = 24, walkedOut = 3, reputation = 92, earnings = 41875 },
+		station = {
+			grade = "A",
+			isHeld = true,
+			served = 24,
+			walkedOut = 3,
+			reputation = 92,
+			earnings = 41875,
+		},
 		anomalies = {
 			met = 9,
 			stopped = 7,
+			served = 2,
 			mistakes = { "One made no footsteps (rule 1)", "One stood with its back to you (rule 2)" },
 		},
 	}

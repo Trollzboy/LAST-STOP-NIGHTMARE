@@ -26,12 +26,17 @@ local OUTCOMES = table.freeze({
 	ReportedWrongly = { good = false, walkedOut = true },
 })
 
+-- From the best to the worst. A shift that failed is an F.
+local GRADES = table.freeze({ "S", "A", "B", "C", "D" })
+
 export type Outcome = string
 
 type Config = {
 	ReputationStart: number,
 	ReputationMax: number,
 	Reputation: { [string]: number },
+	GradeCeilings: { { Below: number, Grade: string } },
+	OneSlip: string,
 }
 
 function Ledger.new(config: Config)
@@ -42,6 +47,8 @@ function Ledger.new(config: Config)
 		walkedOut = 0,
 		_good = 0,
 		_visits = 0,
+		_anomalies = 0,
+		_letIn = 0,
 		_config = config,
 		_closed = {} :: { [any]: boolean },
 	}, Ledger)
@@ -70,29 +77,53 @@ function Ledger:close(customer: any, outcome: Outcome, cents: number): boolean
 	return true
 end
 
+-- One visit was that of an anomaly, however it ended. Counted here for the grade, and by the story in the same way.
+function Ledger:meet(wasLetIn: boolean)
+	self._anomalies += 1
+	self._letIn += if wasLetIn then 1 else 0
+end
+
 function Ledger:isRuined(): boolean
 	return self.reputation <= 0
 end
 
--- Grades share of right calls (60%) and final reputation (40%).
-function Ledger:grade(survived: boolean): string
+-- The best grade that is still possible after what was let in, as a place in GRADES.
+function Ledger:_ceiling(): number
+	if self._letIn == 0 then
+		return 1
+	end
+	local share = self._letIn / self._anomalies
+	for _, line in self._config.GradeCeilings do
+		if share < line.Below then
+			local place = table.find(GRADES, line.Grade) :: number
+			local slip = table.find(GRADES, self._config.OneSlip) :: number
+			return if self._letIn == 1 then math.min(place, slip) else place
+		end
+	end
+	error("The last of GradeCeilings must fit any share")
+end
+
+--[[
+	Grades share of right calls (60%) and final reputation (40%). Letting in what is not a person also puts a
+	ceiling on it: there are so few of them that a busy crew would hardly notice otherwise.
+	The second value is true if the ceiling made it worse.
+]]
+function Ledger:grade(survived: boolean): (string, boolean)
 	if not survived then
-		return "F"
+		return "F", false
 	end
 	if self._visits == 0 then
-		return "-"
+		return "-", false
 	end
 	local score = 60 * self._good / self._visits + 40 * self.reputation / self._config.ReputationMax
-	if score >= 92 then
-		return "S"
-	elseif score >= 80 then
-		return "A"
-	elseif score >= 65 then
-		return "B"
-	elseif score >= 50 then
-		return "C"
-	end
-	return "D"
+	local place = if score >= 92
+		then 1
+		elseif score >= 80 then 2
+		elseif score >= 65 then 3
+		elseif score >= 50 then 4
+		else 5
+	local ceiling = self:_ceiling()
+	return GRADES[math.max(place, ceiling)], ceiling > place
 end
 
 return Ledger

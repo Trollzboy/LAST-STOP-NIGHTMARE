@@ -79,6 +79,7 @@ function AnomalyService.decide(
 	end
 	if record and case.category == "Anomalous" then
 		record.met += 1
+		EconomyService.meetAnomaly(outcome == "ServedAnomaly")
 		if outcome == "Reported" or outcome == "Refused" then
 			record.stopped += 1
 			return outcome

@@ -72,14 +72,20 @@ Measured in six parts of a night that the real game code played to a simulated p
 
 The files are in `assets/audio`. Roblox plays only sounds that were uploaded to it, by the owner of the game. **99 files is nearly all that an account without an ID check may upload in 30 days (100). With an ID check it is 2,000** ([Roblox](https://create.roblox.com/docs/sound/assets)). Uploading is free, and Roblox checks each file before it can be heard.
 
+Roblox's [page about uploading with a key](https://create.roblox.com/docs/cloud/guides/usage-assets) still names 10 without an ID check and 100 with one. That looks like the old rule. If it is not, the tool stops at the limit, and goes on where it stopped when you run it again after 30 days or after the ID check.
+
 Choose one of the two ways.
 
 ### Way 1: with the upload tool (recommended)
 
 It uploads all files and writes their ids into the game. Nothing has to be inserted by hand.
 
-1. On the Creator Dashboard, open **All tools > API Keys** (or **Open Cloud > API Keys**) and create a key. Add the **Assets** API with **read** and **write**. Give it a short life, such as one day.
-2. Look up the number of your account: it is in the address of your profile page.
+1. On the Creator Dashboard, open [**API Keys**](https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab) and press **Create API Key**.
+   - Name: for example `LastStopSounds`.
+   - **Access Permissions**: choose **assets**, then the operations **Read** and **Write**. Nothing else.
+   - **Security**: leave *Restrict IP addresses* off, and set an expiration date a day or two ahead.
+   - Press **Save & Generate key** and copy the key. It works like a password.
+2. Look up the number of the owner of the game: in the address of your profile page (`roblox.com/users/NUMBER/profile`), or of the group's page (`roblox.com/groups/NUMBER/…`). **It must be the owner**, or the game may not play the sounds.
 3. In this folder, on Windows (PowerShell):
 
    ```

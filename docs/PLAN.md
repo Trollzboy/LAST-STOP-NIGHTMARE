@@ -339,6 +339,7 @@ All four recommendations were approved.
 | Serving an anomaly is not announced. It pays, and the hidden Threat rises | Finding out in the results, with the rule it broke, is scarier and still explains itself. |
 | Refusing an anomaly gives +1, reporting it with the right rule +4 | Refusing is the safe choice when you are unsure. Turning away a real person costs 4 to 6. |
 | Decisions about anomalies count double in the grade | They are the heart of the game. |
+| Later: how many of them were let in puts a ceiling on the grade. Up to a third still an S, less than half an A, less than three quarters a B, more a C. One slip never costs more than the S | There are so few of them that a busy crew hardly felt it: letting everyone in got an A on 6 of 16 nights. Now it is a C. Someone alone lets about 3 in 10 through, and keeps an S or an A. |
 | An anomaly you never decide about leaves like any impatient customer | Anything else would reveal what it was. |
 | Resetting your character while hunted or down does not help | It would be an escape button. |
 | Nothing new flashes | The flashing limit below also covers blackouts and scares. |

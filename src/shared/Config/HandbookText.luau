@@ -11,7 +11,7 @@ return table.freeze({
 				"Breaks a rule? Report it and pick the rule. Use the register, or walk up and press Report.",
 				"Not sure which rule? Refuse service. Safe if you are right, rude if you are wrong.",
 				"Odd is not wrong. People get tired, nervous and rude. Report only a broken rule.",
-				"Serve one by mistake and the night gets worse.",
+				"Serve one by mistake and the night gets worse. Serve many and so does your grade.",
 			},
 		},
 		{

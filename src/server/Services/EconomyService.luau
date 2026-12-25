@@ -75,18 +75,27 @@ function EconomyService.closeVisit(
 	return true
 end
 
+-- An anomaly's visit is over. Players are told nothing; the grade at the end takes it into account.
+function EconomyService.meetAnomaly(wasLetIn: boolean)
+	if ledger then
+		ledger:meet(wasLetIn)
+	end
+end
+
 function EconomyService.isRuined(): boolean
 	return ledger ~= nil and ledger:isRuined()
 end
 
 function EconomyService.summary(survived: boolean)
 	assert(ledger, "No shift is running")
+	local grade, isHeld = ledger:grade(survived)
 	return {
 		earnings = ledger.earnings,
 		reputation = ledger.reputation,
 		served = ledger.served,
 		walkedOut = ledger.walkedOut,
-		grade = ledger:grade(survived),
+		grade = grade,
+		isHeld = isHeld, -- by those that were let in
 	}
 end
 

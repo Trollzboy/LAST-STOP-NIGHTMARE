@@ -272,6 +272,9 @@ function ResultsController.start()
 				nil,
 				if isAll then Theme.Good else nil
 			)
+			if result.isHeld then
+				line(station, `Letting {anomalies.served} of them in held your grade down`, Theme.Bad)
+			end
 			for _, mistake in anomalies.mistakes do
 				line(station, mistake, Theme.Bad)
 			end
