@@ -4,13 +4,15 @@ What the game sounds like, why, how to bring the sounds in, and how to change th
 
 **You have listened to the sounds in Studio and found them good overall.** The [voices](#voices) of customers came after that and have not been heard by anybody yet. I cannot hear: I made the sounds by calculation, looked at pictures of them, and measured loudness, seams, clicks and how clearly each warning stands out. The [checklist](#studio-checklist) says what to listen for.
 
-**All 99 sounds are uploaded, and the game knows their numbers** (`src/shared/Config/SoundIds.luau`). They play in games that belong to the account that uploaded them. If a sound does not play in Studio, and the Output window says that you have no permission, publish the place once from that account (it can stay private).
+**The first 99 sounds are uploaded, and the game knows their numbers** (`src/shared/Config/SoundIds.luau`). They play in games that belong to the account that uploaded them. If a sound does not play in Studio, and the Output window says that you have no permission, publish the place once from that account (it can stay private).
+
+**One file is new and not uploaded yet: `NightSounds.ogg`.** It holds 17 sounds: rain, thunder, wind in the trees, the far highway, the building and the quiet scares. Until it is there you hear everything else as before. How to bring it in: [the one upload](ATMOSPHERE.md#the-one-upload).
 
 ## What was wrong
 
 | Found | Now |
 |---|---|
-| Every sound was an empty slot | 99 files, all made for this game |
+| Every sound was an empty slot | 116 sounds in 100 files, all made for this game |
 | Everything would have been heard "in the head", from nowhere | Whatever happens somewhere is heard from there: steps, doors, pumps, cars, machines, him |
 | A single warning tone for six different events | Each event sounds like what its message says: a lock turns, something falls over, the cameras crackle, the birds go quiet |
 | No steps except Roblox's one plastic sound | Tile, stone, wood and ground, for players, customers and the Attendant, each exactly when a foot comes down |
@@ -24,13 +26,15 @@ What the game sounds like, why, how to bring the sounds in, and how to change th
 
 | Place | What it sounds like |
 |---|---|
-| Outside | Wind, far trees, crickets, the hum of the lamps, now and then an owl or the creaking sign |
+| Outside | Wind, far trees, crickets, the hum of the lamps, now and then an owl or the creaking sign. Rain, thunder and wind as the [weather](ATMOSPHERE.md#weather) has it |
 | Store | Ventilation and lamps, the coolers near them, dull night behind the doors |
 | Backroom, storage | A lower room, the generator, pipes |
 | Security | Fans and screens; a hiss while you look through a camera |
 | Lobby | A small warm room without the night |
 
-No car ever passes on the highway. It was moved in 1989.
+The old road stays empty. Cars pass only far behind the trees, on the new highway, where it was moved in 1989.
+
+Now and then the background sinks away for a few seconds, and comes back. **Crickets and birds never take part in that**: when they fall silent, it means only one thing.
 
 **Events**
 
@@ -74,9 +78,11 @@ Measured in six parts of a night that the real game code played to a simulated p
 
 **This is done.** You need it again only for a new or changed sound, or if the game moves to another account or a group. For a changed sound, take its line out of `SoundIds.luau` first.
 
-The files are in `assets/audio`. Roblox plays only sounds that were uploaded to it, by the owner of the game. **99 files is nearly all that an account without an ID check may upload in 30 days (100). With an ID check it is 2,000** ([Roblox](https://create.roblox.com/docs/sound/assets)). Uploading is free, and Roblox checks each file before it can be heard.
+The files are in `assets/audio`. Roblox plays only sounds that were uploaded to it, by the owner of the game. **An account without an ID check may upload 100 in 30 days, and 99 are used. With an ID check it is 2,000** ([Roblox](https://create.roblox.com/docs/sound/assets)). Uploading is free, and Roblox checks each file before it can be heard.
 
 Roblox's [page about uploading with a key](https://create.roblox.com/docs/cloud/guides/usage-assets) still names 10 without an ID check and 100 with one. That looks like the old rule. If it is not, the tool stops at the limit, and goes on where it stopped when you run it again after 30 days or after the ID check.
+
+**That is why all newer sounds are in one long file.** `SoundRegions.luau` says which seconds each of them is, and the game plays only those. `make.py` writes both. The next new sounds can go into the same file: change it, take its line out of `SoundIds.luau`, and upload it again when the 30 days are over.
 
 Choose one of the two ways.
 
@@ -173,7 +179,7 @@ The volume of everything together is in Roblox's own menu.
 - `Audio/Ear` is where the player hears from: the character's head, turned like the camera. It knows the rooms and the doors between them. A shut door takes 11 dB and makes the sound dull, a wall 19 dB.
 - `Audio/Sounds` plays everything in `SoundConfig`. It keeps copies of each sound for later instead of making new ones, never plays what nobody could hear, and lets the background step back for warnings.
 - `Audio/Voices` makes customers speak, and `CustomerController` tells it when. Who has which voice is in `Logic/VoiceCast`, and `Logic/Allowance` counts what was asked for in the last minute. Voices go through Roblox's newer audio objects, with the same walls, doors and echo as everything else. Each player's device asks for its own.
-- `AmbienceController` is the background, `StepsController` all feet, `WorldSoundController` doors, work, cars and power, `SoundController` events, clock, heart and captions.
+- `AmbienceController` is the background, with the weather, `StepsController` all feet, `WorldSoundController` doors, work, cars and power, `SoundController` events, clock, heart and captions.
 - The server sends nothing extra. Everything is worked out from what the clients know already, so sound costs no traffic and no exploiter can make others hear things.
 - At most 32 sounds run at the same time.
 
@@ -182,7 +188,7 @@ The volume of everything together is in Roblox's own menu.
 Put on headphones first, then try your phone's speaker. Start with a low volume.
 
 **Do they work?**
-- [ ] The Output window says `[Sounds] 99 of 99 in use`, with no red lines about sounds.
+- [ ] The Output window says `[Sounds] 100 of 100 in use`, with no red lines about sounds. (99 until `NightSounds` is uploaded.)
 - [ ] Your own steps: only my sound, not Roblox's plastic one as well.
 
 **Places**

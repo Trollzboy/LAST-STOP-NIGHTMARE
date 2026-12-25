@@ -561,6 +561,7 @@ case("look: each place, a blackout, being hunted, being down, hiding and the cam
 			Security = { 26, -17 },
 			Canopy = { 12, 52 },
 			Yard = { 10, -50 },
+			Outside = { -60, 60 },
 		}
 	do
 		Play.place(p, at[1], at[2])

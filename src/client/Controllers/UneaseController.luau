@@ -18,6 +18,7 @@ local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
 local Sounds = require(Client.Audio.Sounds)
 local Focus = require(Client.UI.Focus)
+local Modal = require(Client.UI.Modal)
 local Kinds = require(Client.Unease.Kinds)
 local Sight = require(Client.Unease.Sight)
 local PropController = require(script.Parent.PropController)
@@ -43,7 +44,8 @@ local function isBusy(): boolean
 		or player:GetAttribute("Downed") ~= nil
 		or player:GetAttribute("Hiding") ~= nil
 		or os.clock() - hushedAt < HUSH_SECONDS
-		or Focus.has()
+		or Focus.has() -- serving somebody, looking through a camera
+		or Modal.isAnyOpen() -- reading
 end
 
 local function isStill(): boolean

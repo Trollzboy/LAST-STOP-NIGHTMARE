@@ -21,7 +21,7 @@ local Theme = require(UI.Theme)
 
 local BUTTON_HEIGHT = 40
 local BUTTON_WIDTH = 170
-local COLUMNS = 3
+local COLUMNS = 4
 
 local DebugController = {}
 

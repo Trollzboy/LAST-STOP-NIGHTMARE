@@ -3,6 +3,7 @@
 	that it leaves everything else alone.
 	Run: rojo build -o build/LastStop.rbxl && lune run tests/weather
 ]]
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Check = require("./check")
 local Engine = require("./engine")
@@ -20,6 +21,7 @@ local case, equal, near = Check.case, Check.equal, Check.near
 local boot, tagged, press, item, assertClean = Play.boot, Play.tagged, Play.press, Play.item, Play.assertClean
 local v = roblox.Vector3.new
 local NAMES = { "Rain", "Fog", "Wind", "Wet" }
+local MOST_SQUARES = 8 -- that the rain falls from at once
 
 ---------------------------------------------------------------- the plans
 
@@ -175,6 +177,29 @@ local function look(engine, player, x: number, z: number, atX: number, atZ: numb
 	engine:run(0.5)
 	return camera
 end
+
+case("rain: a few squares are enough from anywhere, on a computer and on a phone", function()
+	local map = roblox.deserializeModel(fs.readFile("assets/Map.rbxm"))[1]
+	local roofs = {}
+	for _, part in map:GetDescendants() do
+		if part:IsA("BasePart") and part:HasTag("Roof") then
+			table.insert(roofs, OpenSky.under(part.CFrame, part.Size))
+		end
+	end
+	local config, life = WeatherConfig.Rain, EffectConfig.Emitters.Rain.Lifetime
+	local rate = config.Drops / ((life.Min + life.Max) / 2)
+	for _, kind in { { config.Window, config.MostPerEmitter }, { config.Phone, config.MostPerEmitterPhone } } do
+		local half, most = kind[1].Size / 2, 0
+		for x = -112, 112, 4 do
+			for z = -100, 140, 4 do
+				local square = { x0 = x - half, x1 = x + half, z0 = z - half, z1 = z + half }
+				most = math.max(most, #OpenSky.split(OpenSky.cut(square, roofs), kind[2] / rate))
+			end
+		end
+		print(`        (at most {most})`)
+		assert(most <= MOST_SQUARES, `{most} squares, each with two emitters`)
+	end
+end)
 
 case(
 	"rain: falls around the camera, never into the shop or under the canopy, within what one emitter can do",
@@ -361,6 +386,8 @@ case(
 		assert(#images() <= WeatherConfig.Ground.Mirrors)
 		look(engine, players[1], 0, 8, 0, 60)
 		equal(#images(), 0, "from inside the shop")
+		look(engine, players[1], 20, 18.5, 64, 62)
+		equal(#images(), 0, "through the window")
 		assertClean(engine)
 	end
 )
@@ -398,6 +425,40 @@ case("trees: bend with the wind and stand still without it; their feet never mov
 	engine.game:GetService("GuiService").ReducedMotionEnabled = true
 	engine:run(0.5)
 	assert((pine.CFrame.Position - rest.Position).Magnitude < 0.001, "still with Reduced Motion")
+	assertClean(engine)
+end)
+
+case("weeds: only those nearby move, since there are so many", function()
+	local engine, players = boot({ "Casey" }, nil, nil, function(engine)
+		Importer.import(engine)
+	end)
+	Play.place(players[1], -40, 50)
+	setWeather(engine, "Storm")
+	engine:run(3)
+	local plants = {}
+	for _, part in tagged(engine, "Prop") do
+		local spec = WeatherConfig.Wind.Sway[part:GetAttribute("Prop")]
+		local mesh = part:FindFirstChildOfClass("MeshPart")
+		if spec and spec.Near and mesh then
+			table.insert(plants, { part = part, mesh = mesh, near = spec.Near, was = mesh.CFrame })
+		end
+	end
+	assert(#plants >= 40, `{#plants} weeds`)
+	engine:run(1.5)
+	local eye = engine:as(players[1], function()
+		return engine.workspace.CurrentCamera.CFrame.Position
+	end)
+	local moving = 0
+	for _, plant in plants do
+		local distance = (plant.part.Position - eye).Magnitude
+		local moved = (plant.mesh.CFrame.Position - plant.was.Position).Magnitude
+		if distance > plant.near + 5 then
+			equal(moved, 0, `{plant.part.Name}, {distance} studs away`)
+		elseif distance < plant.near - 5 and moved > 0 then
+			moving += 1
+		end
+	end
+	assert(moving >= 5 and moving < #plants * 0.6, `{moving} of {#plants} move`)
 	assertClean(engine)
 end)
 

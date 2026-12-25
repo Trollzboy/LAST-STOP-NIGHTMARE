@@ -545,3 +545,22 @@ How they work, their limit and how to change them is in [SOUND.md](SOUND.md#voic
 | Few voices for each kind of customer | More lines can be used again, so fewer customers stay silent. |
 | The lines of the story are made first | A silent last guest would spoil the end. |
 | Not translated | The bubbles are English, and a voice should say what is written. |
+
+### Atmosphere (after the voices)
+
+How it works, what it costs and what to test is in [ATMOSPHERE.md](ATMOSPHERE.md).
+
+| Choice | Reason |
+|---|---|
+| Weather is worked out on each device from the hour and the night's number | Everybody has the same weather, and the server sends nothing for it. |
+| Weather changes nothing about the work | Rain that slows people down would be a new rule. |
+| Rain is made only over open ground, square by square | Roblox's particles fall through roofs. Hiding them indoors would still cost the same. |
+| Lamps are mirrored as smears of light on the ground | Roblox has no mirrors for floors, and real ones would be too much for a phone. |
+| Panes of the shop are clear plastic, not the material Glass | Behind Glass, Roblox does not draw rain, fog or anything that fades. |
+| No lightning | Nothing in this game flashes. |
+| Quiet scares are chosen on each player's device | A crew that sees different things talks about it. And there is nothing in it to cheat with. |
+| They never happen while someone works, or near anything that is a rule | A scare that costs a player money feels unfair, not frightening. |
+| Crickets and birds never fall silent by chance | It is the Attendant's warning, and must stay true. |
+| Everything neglected is only to look at | Nothing new to bump into, and nothing that looks useful and is not. |
+| The open night became a little brighter | The pictures showed that nearly half of the road was pure black. Fear needs something to look at. |
+| All new sounds are in one file | One free upload is left this month. |

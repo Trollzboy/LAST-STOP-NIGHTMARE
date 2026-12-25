@@ -5,6 +5,7 @@
 	                          isStill() says no (something real is happening), it has to be gone at once
 ]]
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -135,6 +136,9 @@ end
 Kinds.Passer = {
 	find = function(isUsed)
 		local config, good = UneaseConfig.Passer, {}
+		if GuiService.ReducedMotionEnabled then
+			return nil -- something that rushes past is just what they asked not to have
+		end
 		for _, spot in Sight.spots("Passer") do
 			local chest = spot.Position + CHEST
 			local angle = Sight.angle(chest)

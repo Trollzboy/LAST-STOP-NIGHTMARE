@@ -58,11 +58,12 @@ local function item(player, screen: string, name: string)
 	error(`{screen} has no {name}`, 2)
 end
 -- How many objects there are. An icon counts as one: how many parts it has depends on what it shows. The car on
--- the far highway does not count: it comes and goes on its own.
+-- the far highway does not count: it comes and goes on its own. Nor do the squares the rain falls from, which are
+-- kept for later; tests/weather.luau knows how many there can be.
 local function countObjects(engine): number
 	local count = 0
 	local function walk(object)
-		if object.Name == "HighwayCar" then
+		if object.Name == "HighwayCar" or object.Name == "RainTile" or object.Name == "SplashTile" then
 			return
 		end
 		count += 1

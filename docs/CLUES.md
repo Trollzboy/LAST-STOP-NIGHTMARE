@@ -2,7 +2,7 @@
 
 **This page gives the story away.** The story itself is in [STORY.md](STORY.md).
 
-Every object in this pass had to answer one question: *which fact of the story does it carry?* What had no answer was left out. That is why there are 17 scenes in the whole map and not a hundred.
+Every object in this pass had to answer one question: *which fact of the story does it carry?* What had no answer was left out. That is why there are 22 scenes in the whole map and not a hundred. The last five came with the [atmosphere](ATMOSPHERE.md).
 
 Most of them mean one thing on Night 1 and another once you know who the man in the red uniform is. That second meaning is the point.
 
@@ -12,6 +12,11 @@ Most of them mean one thing on Night 1 and another once you know who the man in 
 |---|---|---|
 | **The road**, west | Two barriers: *ROAD CLOSED, FROM 1 NOVEMBER 1989*. One still stands with its lamp lit. The other has been pushed aside | Nobody should be driving here. They come anyway |
 | **The road**, east | The town sign. *POP. 2,140* is crossed out in red pen: *2,136* | He counts the town too. The four are the family he once served by mistake. **Each customer you let through takes one more off**, over all your nights |
+| **Across the road** | A bus stop called *LAST STOP*, with a notice: *THIS STOP IS CLOSED, FROM 1 NOVEMBER 1989*. The power line ends at the fourth pole, torn. Its lamp burns all the same | The station has its name from here, and the road was closed on the same day. Whoever stands there at night waits where nothing stops any more |
+| **Across the road**, in the grass | The last bus, *9 HOLLOW CREEK* | It never got to town. People were lost on this road before the four came |
+| **The road at night**, from Night 2 | Somebody stands far away with their back to you, and is gone at the second look. More of them every few nights, never more than four | A man, a woman, a boy and a girl: the family. They still wait the way they waited then |
+| **Front window**, low, from Night 3 | Two small hand prints, on the outside | The two children looked in before they came in |
+| **Rear exit**, inside | A broken chair | Somebody of an earlier crew pushed it under the handle. He came in anyway, and he was not the one to keep out |
 | **Forecourt**, behind the pumps | One lost shoe | Somebody was caught here |
 | **Backroom**, on the floor | A blanket thrown back, a jacket folded as a pillow, the other shoe beside it, placed neatly | They were carried in and put to bed. The incident report on Night 5 says so. The shoe can be found on Night 1 |
 | **Backroom**, table | A mug for each of you. From Night 2, one more: red | Someone sits down with you |
@@ -72,8 +77,8 @@ All of it is for looks and lives on each player's own device. The server does no
 
 | | |
 |---|---|
-| Models | 14, sharing 4 sets of textures |
-| Lamps | 3 more, two of which are never on together. At most 29 are lit at once, and the limit stays 30 |
+| Models | 14, sharing 4 sets of textures. The bus stop, bus, hand prints and chair come from `LastStopNeglect.fbx` |
+| Lamps | 4 more, two of which are never on together. At most 30 are lit at once, which is the limit |
 | Writing and marks | drawn only from less than 50 to 90 studs away |
 
 ## Studio checklist

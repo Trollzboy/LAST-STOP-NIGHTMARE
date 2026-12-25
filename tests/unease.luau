@@ -11,12 +11,13 @@ local Hear = require("./hear")
 local Importer = require("./importer")
 local Play = require("./play")
 local load = require("./load")
+local EventConfig = load("src/shared/Config/EventConfig")
 local NightConfig = require("../src/shared/Config/NightConfig")
 local SoundConfig = load("src/shared/Config/SoundConfig")
 local Unease = load("src/shared/Logic/Unease")
 local UneaseConfig = load("src/shared/Config/UneaseConfig")
 local case, equal, near = Check.case, Check.equal, Check.near
-local boot, tagged, assertClean = Play.boot, Play.tagged, Play.assertClean
+local boot, tagged, press, assertClean = Play.boot, Play.tagged, Play.press, Play.assertClean
 local v = roblox.Vector3.new
 
 ---------------------------------------------------------------- when
@@ -255,6 +256,10 @@ case("passer: past the window at the edge of the view, only when nobody is out t
 	local p = players[1]
 	-- In the shop, looking along the front: the east window is to the right.
 	look(engine, p, 2, 6, 14, 6)
+	local service = engine.game:GetService("GuiService")
+	service.ReducedMotionEnabled = true
+	equal(force(engine, p, "Passer"), false, "nothing rushes past with Reduced Motion")
+	service.ReducedMotionEnabled = false
 	assert(force(engine, p, "Passer"), "it does not fit")
 	local least, most, clearest = math.huge, -math.huge, 1
 	for _ = 1, 40 do
@@ -450,6 +455,36 @@ case("danger: everything is gone at once, and nothing starts", function()
 	for kind in UneaseConfig.Kinds do
 		equal(force(engine, p, kind), false, `{kind} in a blackout`)
 	end
+	engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("Power", true)
+	engine:run(0.3)
+
+	-- While the player does something else, or has just been warned that he is coming.
+	local function nothing(when: string)
+		look(engine, p, 5, 82, 5, 0)
+		equal(force(engine, p, "Figure"), false, when)
+	end
+	local ui = clientOf(engine).UI
+	local function focus(name: string, isOn: boolean)
+		engine:asClient(p, function()
+			engine:require(ui.Focus).set(name, isOn)
+		end)
+	end
+	for _, name in { "Register", "Cameras" } do
+		focus(name, true)
+		nothing(name)
+		focus(name, false)
+	end
+	local handbook = Play.gui(p, "Handbook")
+	press(engine, Play.item(p, "Dock", "Handbook"))
+	assert(handbook.Enabled, "the Handbook is open")
+	nothing("while reading")
+	press(engine, Play.item(p, "Handbook", "Close"))
+	engine:run(0.5)
+	Play.remote(engine, "Cue"):FireClient(p, "Hush")
+	nothing("he is coming")
+	engine:run(EventConfig.Events.Attendant.Warning.Seconds + 9)
+	look(engine, p, 5, 82, 5, 0)
+	assert(force(engine, p, "Figure"), "and later there is time for it again")
 	assertClean(engine)
 end)
 

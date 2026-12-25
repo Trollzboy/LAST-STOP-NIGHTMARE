@@ -2,11 +2,11 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, sound, customers who speak, a station that tells its own story, clearer answers to everything a player does, and a first-person view with arms, a flashlight, sprinting and crouching. All of it waits for testing in Studio and on real devices: see the [QA report](docs/QA.md).** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/FIRST_PERSON.md](docs/FIRST_PERSON.md) for the first-person view and the controls, [docs/SOUND.md](docs/SOUND.md) for the sound, [docs/STORY.md](docs/STORY.md) for the story and [docs/CLUES.md](docs/CLUES.md) for the clues in the world (both give everything away).
+**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, sound, customers who speak, a station that tells its own story, clearer answers to everything a player does, and a first-person view with arms, a flashlight, sprinting and crouching, and weather, neglect and quiet scares around it. All of it waits for testing in Studio and on real devices: see the [QA report](docs/QA.md).** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/FIRST_PERSON.md](docs/FIRST_PERSON.md) for the first-person view and the controls, [docs/SOUND.md](docs/SOUND.md) for the sound, [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md) for weather, neglect and quiet scares, [docs/STORY.md](docs/STORY.md) for the story and [docs/CLUES.md](docs/CLUES.md) for the clues in the world (both give everything away).
 
-**All 99 sounds are uploaded.** They play in games that belong to the account that uploaded them. For another owner: see [docs/SOUND.md](docs/SOUND.md#bringing-the-sounds-in).
+**99 of the 100 sound files are uploaded.** The last one, `NightSounds.ogg` with the weather in it, is waiting for you: see [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#the-one-upload). They play in games that belong to the account that uploaded them. For another owner: see [docs/SOUND.md](docs/SOUND.md#bringing-the-sounds-in).
 
-**The detailed props are imported in Studio, not in this folder.** A place built from here shows the simple blocks until the three imports are saved here too: see [docs/PROPS.md](docs/PROPS.md).
+**The detailed props are imported in Studio, not in this folder.** A place built from here shows the simple blocks until the four imports are saved here too: see [docs/PROPS.md](docs/PROPS.md).
 
 ## Open the game
 
@@ -34,6 +34,8 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | Night look: darkness, fog, colour by hour | `src/shared/Config/MoodConfig.luau` |
 | How places and events change that look | `src/shared/Config/LookConfig.luau` |
 | Mist, dust, light in the fog, the most particles | `src/shared/Config/EffectConfig.luau` |
+| Weather: which night has which, rain, wind, wet ground | `src/shared/Config/WeatherConfig.luau` |
+| Quiet scares: how many, how often, how near | `src/shared/Config/UneaseConfig.luau` |
 | What players can choose in Options | `src/shared/Config/SettingConfig.luau` |
 | Arrival rate, stock, fuel, reputation | `src/shared/Config/StationConfig.luau` |
 | Handbook rules, odd habits, how often anomalies come | `src/shared/Config/AnomalyConfig.luau` |
@@ -78,6 +80,8 @@ lune run tests/motion    # only how bodies move, what they wear and hold, and th
 lune run tests/sound     # only the sounds: that they fit place and moment, repeat nothing and give nothing away
 lune run tests/voice     # only the voices of customers: who has which, Roblox's limit, and what happens without them
 lune run tests/light     # only the light: can everything be seen, does nothing flash, what does it cost
+lune run tests/weather   # only rain, fog, wind and wet ground: the same for all, never under a roof
+lune run tests/unease    # only the quiet scares: rare, never unfair, and nothing left behind
 stylua --check src tests tools
 selene src
 ```
@@ -85,6 +89,6 @@ selene src
 ## The map
 
 `assets/Map.rbxm` was generated by `tools/generate-map.luau`. **Once you edit the map in Studio, do not run the generator again; it overwrites the file.**
-When a phase needs something new in the map, it comes as a patch that only adds things, such as `lune run tools/patch-map-phase2`, `lune run tools/patch-map-look` for the lighting and materials, `lune run tools/patch-map-phase3`, `lune run tools/patch-map-props`, `lune run tools/patch-map-campaign` for the places where pages can lie, `lune run tools/patch-map-details` for the second art pass, `lune run tools/patch-map-title` for the camera shots of the title screen, `lune run tools/patch-map-light` for the second lighting pass, and `lune run tools/patch-map-story` for the clues. All are safe to run on an edited map: parts you have recoloured keep your colours. To save your edits, right-click `Workspace.Map`, choose *Save to File*, and replace `assets/Map.rbxm`. Then run `lune run tests/map`.
+When a phase needs something new in the map, it comes as a patch that only adds things, such as `lune run tools/patch-map-phase2`, `lune run tools/patch-map-look` for the lighting and materials, `lune run tools/patch-map-phase3`, `lune run tools/patch-map-props`, `lune run tools/patch-map-campaign` for the places where pages can lie, `lune run tools/patch-map-details` for the second art pass, `lune run tools/patch-map-title` for the camera shots of the title screen, `lune run tools/patch-map-light` for the second lighting pass, `lune run tools/patch-map-story` for the clues, and `lune run tools/patch-map-neglect` for the weather, the neglect and the quiet scares. All are safe to run on an edited map: parts you have recoloured keep your colours. To save your edits, right-click `Workspace.Map`, choose *Save to File*, and replace `assets/Map.rbxm`. Then run `lune run tests/map`.
 
 Code finds objects by tag (`src/shared/Config/MapTags.luau`), so you can move and rename things freely as long as the tags stay.

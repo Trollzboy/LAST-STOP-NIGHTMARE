@@ -537,7 +537,9 @@ case("the test menu: unlocks nights and pages, fits a phone, and does nothing in
 	for _, button in grid:GetChildren() do
 		count += if button:IsA("TextButton") then 1 else 0
 	end
-	assert(math.ceil(count / 3) * 40 + 12 <= 375 / 0.75 - 58 / 0.75, `{count} buttons do not fit`)
+	local columns = grid.Size.X.Offset // (170 + 6)
+	assert(math.ceil(count / columns) * 40 + 12 <= 375 / 0.75 - 58 / 0.75, `{count} buttons do not fit`)
+	assert(150 + grid.Size.X.Offset <= 667 / 0.75, `{columns} columns do not fit`)
 	Play.command(engine, p, "Nights")
 	engine:run(0.5)
 	equal(state(engine, "Unlocked"), 8)

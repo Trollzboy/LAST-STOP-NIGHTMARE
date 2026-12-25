@@ -1,6 +1,6 @@
 # Light, fog and effects
 
-What the picture looks like, why, and how to change it. Nothing here changes the rules of the game, and all of it runs on each player's own device.
+What the picture looks like, why, and how to change it. **Weather, eyes that adapt, worn lamps and the neglected look came later: see [ATMOSPHERE.md](ATMOSPHERE.md).** Nothing here changes the rules of the game, and all of it runs on each player's own device.
 
 **Not seen in Roblox Studio yet.** The numbers below come from a rough copy of Roblox's light that I wrote, and so do my pictures. They are good for comparing old with new, not for judging the final look. The [checklist](#studio-checklist) at the end is what only you can do.
 
@@ -34,11 +34,12 @@ The corners of the yard get no lamp light on purpose. There the fog behind thing
 
 ## How it works
 
-Three layers are added up, many times a second when something changes and twice a second when nothing does:
+Four layers are added up, many times a second when something changes and twice a second when nothing does:
 
 1. **The hour** (`MoodConfig`): five moments from midnight to dawn. The fog is thickest at 3 AM, and dawn is warm.
-2. **The place** (`LookConfig.Places`): Store, Back, Security, Canopy, Yard, Lobby. They are invisible boxes in the map under `LightZones`.
-3. **What is going on** (`LookConfig.Moments`): title, blackout, hunted, down, hiding, security camera.
+2. **The place** (`LookConfig.Places`): Store, Back, Security, Canopy, Yard, Lobby. They are invisible boxes in the map under `LightZones`. Outside is everywhere else.
+3. **The weather** (`LookConfig.Weather`): fog and rain. See [ATMOSPHERE.md](ATMOSPHERE.md#weather).
+4. **What is going on** (`LookConfig.Moments`): title, blackout, hunted, down, hiding, security camera.
 
 The player's own **Brightness** comes on top.
 
@@ -63,11 +64,11 @@ Lamps sink slowly to about half when he is near, and a dark haze hangs around hi
 
 | | Limit | Now |
 |---|---|---|
-| Lamps lit at once | 30 | 29. There are 33 in the map: 3 are emergency lamps, off while there is power, and one lantern is always elsewhere |
+| Lamps lit at once | 30 | 30. There are 34 in the map: 3 are emergency lamps, off while there is power, and one lantern is always elsewhere |
 | Lamps with shadows at once | 4 | 4, as before. The own flashlight takes the place of one |
 | Flashlights | 2 lights for the own, 1 for each other player | 5 with a full crew that all have one on |
-| Particles at once, computer | 420 | about 350 on a busy night, 417 if everything comes together |
-| Particles at once, phone or tablet | 210 | half of the above |
+| Particles at once, computer | 560 | about 350 on a busy night. More only in heavy rain, whose drops are thin and cheap |
+| Particles at once, phone or tablet | 280 | half of the above |
 
 The real frame rate can only be measured on real devices.
 

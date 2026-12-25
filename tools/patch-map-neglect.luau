@@ -220,7 +220,7 @@ if lamp then
 	light.Parent = lamp
 end
 
--- The power line follows the road from the east and ends at the third pole.
+-- The power line follows the road from the east and ends at the fourth pole.
 for i, pole in { { 126, 1 }, { 88, 0 }, { 50, -1.5 }, { 12, 3 }, { -26, -5 }, { -64, 9 }, { -102, -3 } } do
 	local where = at(pole[1], 0, 131, 90) * CFrame.Angles(0, 0, math.rad(pole[2]))
 	hang(`PowerPole{i}`, "PowerPole", where)
