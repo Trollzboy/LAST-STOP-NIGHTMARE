@@ -13,7 +13,8 @@ local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
 local UPDATE_SECONDS = 0.2
-local EDGE = 0.22 -- how far the dark edges reach into the screen
+local EDGE = 0.14 -- how far the dark edges reach into the screen: never over what is ahead
+local EDGE_TRANSPARENCY = 0.55 -- at the very edge
 
 local DangerController = {}
 
@@ -41,7 +42,7 @@ local function buildEdges(parent: Instance): { Frame }
 		}, {
 			Create.instance("UIGradient", {
 				Rotation = side[3],
-				Transparency = NumberSequence.new(0.35, 1),
+				Transparency = NumberSequence.new(EDGE_TRANSPARENCY, 1),
 			}),
 		})
 	end
@@ -80,39 +81,40 @@ function DangerController.start()
 		Active = false, -- nothing to press, so taps go through
 		-- Under the clock, not in the middle: what they are running from is there.
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 80),
-		Size = UDim2.fromOffset(340, 92),
+		Position = UDim2.new(0.5, 0, 0, Theme.HudHeight + 12),
+		Size = UDim2.fromOffset(340, 68),
 		Parent = gui,
 	})
 	local line = panel:FindFirstChildOfClass("UIStroke") :: UIStroke
 	line.Color, line.Transparency, line.Thickness = Theme.Bad, 0.2, 2
-	local icon = Icons.new("Warning", 38, Theme.Bad, {
+	local icon = Icons.new("Warning", 30, Theme.Bad, {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 15, 0.5, 0),
+		Position = UDim2.new(0, 14, 0.5, 0),
 		Parent = panel,
 	})
 	local title = Create.label({
 		Name = "Title",
-		Style = "Title",
+		Style = "Heading",
 		TextColor3 = Theme.Bad,
-		Position = UDim2.fromOffset(66, 10),
-		Size = UDim2.new(1, -66 - 72, 0, 38),
+		Position = UDim2.fromOffset(58, 6),
+		Size = UDim2.new(1, -58 - 72, 0, 32),
 		Parent = panel,
 	})
 	local detail = Create.label({
 		Name = "Detail",
-		Position = UDim2.fromOffset(66, 50),
-		Size = UDim2.new(1, -66 - 6, 0, 26),
+		TextSize = 17,
+		Position = UDim2.fromOffset(58, 38),
+		Size = UDim2.new(1, -58 - 6, 0, 22),
 		Parent = panel,
 	})
 	local clock = Create.label({
 		Name = "Seconds",
 		Style = "Number",
-		TextSize = 34,
+		TextSize = 28,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 10),
-		Size = UDim2.fromOffset(66, 38),
+		Position = UDim2.new(1, -14, 0, 6),
+		Size = UDim2.fromOffset(66, 32),
 		Parent = panel,
 	})
 

@@ -21,7 +21,7 @@ Engine.__index = Engine
 local EVENTS = {
 	Instance = { "ChildAdded", "ChildRemoved", "DescendantAdded", "Destroying" },
 	RunService = { "RenderStepped", "PreSimulation" },
-	UserInputService = { "JumpRequest", "InputBegan", "TouchTap" },
+	UserInputService = { "JumpRequest", "InputBegan", "InputEnded", "TouchTap", "WindowFocusReleased" },
 	ProximityPrompt = { "Triggered", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded" },
 	ProximityPromptService = {
 		"PromptShown",
@@ -54,13 +54,12 @@ local DEFAULTS = {
 	["UserInputService.KeyboardEnabled"] = true,
 	["Camera.FieldOfView"] = 70,
 	["Humanoid.AutoRotate"] = true,
+	["Humanoid.MoveDirection"] = roblox.Vector3.zero,
 	["Humanoid.FloorMaterial"] = roblox.Enum.Material.Plastic,
 	["Motor6D.Transform"] = roblox.CFrame.identity,
 	["AnimationConstraint.Transform"] = roblox.CFrame.identity,
 	["Part.AssemblyLinearVelocity"] = roblox.Vector3.zero,
 	["MeshPart.AssemblyLinearVelocity"] = roblox.Vector3.zero,
-	["Part.LocalTransparencyModifier"] = 0,
-	["MeshPart.LocalTransparencyModifier"] = 0,
 	["ProximityPromptService.Enabled"] = true,
 	["Camera.CameraType"] = roblox.Enum.CameraType.Custom,
 	["Camera.ViewportSize"] = roblox.Vector2.new(1280, 720),
@@ -73,6 +72,33 @@ local DEFAULTS = {
 	["Sound.TimeLength"] = 0,
 	["Sound.TimePosition"] = 0,
 }
+
+--[[
+	What every client has for itself: its own camera, how it poses bodies, what it hides, where it draws a door or a
+	carried box. A test that asks without being a client gets what the first player has; only a door is where the
+	server has put it. What the server or a test sets counts for everybody, until a client changes it again.
+]]
+local OWN = {
+	LocalTransparencyModifier = function()
+		return true
+	end,
+	Transform = function()
+		return true
+	end,
+	CFrame = function(data)
+		return data.class == "Camera" or data.tags.Door ~= nil
+	end,
+	CameraType = function()
+		return true
+	end,
+	FieldOfView = function()
+		return true
+	end,
+	C0 = function(data)
+		return data.class == "Weld"
+	end,
+}
+local CAMERA_PRIORITY = roblox.Enum.RenderPriority.Camera.Value
 
 local guids = 0
 
@@ -140,11 +166,14 @@ function Engine.new(placePath: string)
 		slid = {}, -- how far each body has moved without its walk animation
 		_tagged = {}, -- [tag] = set of instances in the game
 		_serial = 0,
+		_bound = {}, -- what clients run in every frame at a certain moment. See BindToRenderStep
+		freeLook = false, -- set to true to let players look where they last looked, and not where their body faces
 		walls = nil, -- set to a list of parts to record customers walking through them
 		collisions = {},
 		heard = {}, -- every sound that was started. See Methods.Sound
 		soundSeconds = {}, -- [SoundId] = how long it is
 		frame = 0.1, -- seconds between two frames
+		animate = nil, -- a function that plays the avatars' own animations, called when Roblox would: after drawing
 		draws = false, -- set to true to move the limbs of bodies as well, which takes time
 	}, Engine)
 	self:_buildInstanceApi()
@@ -184,17 +213,45 @@ end
 local STOPS_SHORT = 1.1 -- characters may stop this far from where they were sent
 local MOVE_TIMEOUT = 8 -- Humanoid:MoveTo gives up after this long
 
--- The normal camera looks through the eyes of the first player who has a body.
+--[[
+	Roblox's own camera, in first person: at the head of the player's body. Like the real one it keeps no memory.
+	With freeLook it reads where the camera looks from the camera itself, so whatever a script added to that and did
+	not take away again adds up. Without, the player looks where the body faces, so that tests can turn it.
+]]
 function Engine:_follow()
 	local camera = self.workspace and self.workspace.CurrentCamera
-	if not camera or camera.CameraType ~= roblox.Enum.CameraType.Custom then
+	local root = self.owner.Character and self.owner.Character:FindFirstChild("HumanoidRootPart")
+	if not camera or not root or camera.CameraType ~= roblox.Enum.CameraType.Custom then
 		return
 	end
+	local look = camera.CFrame.LookVector
+	if not self.freeLook and math.abs(root.CFrame.UpVector.Y) > 0.9 then
+		look = root.CFrame.LookVector
+	end
+	if math.abs(look.Y) > 0.999 then
+		look = roblox.Vector3.new(0, 0, -1)
+	end
+	camera.CFrame = roblox.CFrame.lookAlong(root.CFrame.Position + roblox.Vector3.new(0, 1.5, 0), look)
+end
+
+-- What each client does while it draws a frame, in the order of their priority.
+function Engine:_render()
 	for _, player in self.players:GetPlayers() do
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if root then
-			camera.CFrame = root.CFrame + roblox.Vector3.new(0, 2, 0)
-			return
+		local bound = {}
+		for _, item in self._bound[player] or {} do
+			table.insert(bound, item)
+		end
+		table.insert(bound, {
+			priority = CAMERA_PRIORITY,
+			fn = function()
+				self:_follow()
+			end,
+		})
+		table.sort(bound, function(a, b)
+			return a.priority < b.priority
+		end)
+		for _, item in bound do
+			self:_resume(self:_thread(item.fn, player), self.frame)
 		end
 	end
 end
@@ -237,8 +294,13 @@ function Engine:_frame()
 			end
 		end
 	end
-	self:_follow()
+	if self.game then
+		self:_render()
+	end
 	for _, name in { "RenderStepped", "PreSimulation" } do
+		if name == "PreSimulation" and self.animate then
+			self.animate()
+		end
 		local event = self.game and self.signal(self.game:GetService("RunService"), name)
 		if event and next(event.connections) and (name == "RenderStepped" or self.draws) then
 			event:fire(nil, self.frame)
@@ -438,7 +500,7 @@ function Engine:_buildInstanceApi()
 		if data.class == "WeldConstraint" then
 			return from * data.offset
 		end
-		local turn = data.values.Transform
+		local turn = if data.class == "Weld" then nil else joint.Transform
 		local at = from * joint.C0
 		return (if turn then at * turn else at) * joint.C1:Inverse()
 	end
@@ -516,7 +578,9 @@ function Engine:_buildInstanceApi()
 					found = {
 						kind = "Property",
 						isRef = property.Datatype == "Ref",
-						default = DEFAULTS[className .. "." .. key],
+						default = if key == "LocalTransparencyModifier"
+							then 0
+							else DEFAULTS[className .. "." .. key],
 					}
 				end
 			end
@@ -550,6 +614,14 @@ function Engine:_buildInstanceApi()
 				else roblox.Vector2.new(rect.x, rect.y - engine.insets.top)
 		end
 		local value = data.values[key]
+		if data.own and OWN[key] then
+			local own = data.own[engine.owner or (if key == "CFrame" and data.tags.Door
+				then "Server"
+				else engine:_viewer())]
+			if own and own[key] ~= nil then
+				return own[key]
+			end
+		end
 		if value ~= nil then
 			return value
 		end
@@ -592,6 +664,25 @@ function Engine:_buildInstanceApi()
 			assert(value == nil or dataOf[value], `{key} must be an Instance`)
 		else
 			data.real[key] = value -- checks the type
+		end
+		if OWN[key] and OWN[key](data) then
+			local owner = engine.owner
+			if not owner then
+				for _, own in data.own or {} do
+					own[key] = nil
+				end
+			else
+				data.own = data.own or setmetatable({}, { __mode = "k" })
+				local own = data.own[owner] or {}
+				data.own[owner] = own
+				if own[key] ~= value and data.signals["Property:" .. key] then
+					data.signals["Property:" .. key]:fire(function(other)
+						return other == owner
+					end)
+				end
+				own[key] = value
+				return
+			end
 		end
 		local before = data.values[key]
 		data.values[key] = value
@@ -810,6 +901,9 @@ function Engine:_buildInstanceApi()
 		end,
 	}
 	Methods.UserInputService = {
+		GetFocusedTextBox = function()
+			return nil
+		end,
 		GetStringForKeyCode = function(_, key)
 			return tostring(key):match("%.(%w+)$")
 		end,
@@ -1047,12 +1141,12 @@ function Engine:_buildInstanceApi()
 			return engine.time + 1.7e9
 		end,
 		-- Finds the first of the listed parts on the line. Every part counts as a block. With Exclude, only the
-		-- solid parts of the map count, which never move, and only for looking straight down.
+		-- solid parts of the map count.
 		Raycast = function(_, origin, direction, params)
 			local list = params.FilterDescendantsInstances
 			if params.FilterType == roblox.Enum.RaycastFilterType.Exclude then
-				assert(params.RespectCanCollide and direction.X == 0 and direction.Z == 0, "Not supported")
-				list = engine:_floorsUnder(origin)
+				assert(params.RespectCanCollide, "Not supported")
+				list = engine:_solidsOn(origin, direction)
 			end
 			local best, bestPart = 1, nil
 			for _, part in list do
@@ -1070,6 +1164,16 @@ function Engine:_buildInstanceApi()
 		end,
 	}
 	Methods.RunService = {
+		BindToRenderStep = function(_, name, priority, fn)
+			local player = assert(engine.owner, "BindToRenderStep can only be called from a client")
+			assert(type(priority) == "number")
+			engine._bound[player] = engine._bound[player] or {}
+			assert(not engine._bound[player][name], `{name} is bound twice`)
+			engine._bound[player][name] = { priority = priority, fn = fn }
+		end,
+		UnbindFromRenderStep = function(_, name)
+			engine._bound[engine.owner][name] = nil
+		end,
 		IsServer = function()
 			return engine.owner == nil
 		end,
@@ -1294,27 +1398,72 @@ function Engine:_addBody(model, look)
 	animator.Parent = humanoid
 end
 
--- Where along the ray (0 to 1) it enters a part, or nil. Rays that start inside a part miss it, as in Roblox.
--- The solid parts of the map above or below a position.
-function Engine:_floorsUnder(at)
-	if not self._floors then
-		self._floors = {}
+--[[
+	The solid parts of the map near a line. Most never move, so they are sorted once into squares on the ground;
+	doors do, so they are looked at every time.
+]]
+local SQUARE = 16
+function Engine:_solidsOn(from, direction)
+	if not self._squares then
+		self._squares, self._movers = {}, {}
 		for _, part in self.workspace.Map:GetDescendants() do
-			if part:IsA("BasePart") and part.CanCollide then
-				table.insert(self._floors, part)
+			if not part:IsA("BasePart") then
+				continue
+			elseif part:HasTag("Door") or part:HasTag("AutoDoor") then
+				table.insert(self._movers, part)
+				continue
+			end
+			local at = part.CFrame.Position
+			local c = { part.CFrame:GetComponents() }
+			local s = part.Size
+			local halfX = (math.abs(c[4]) * s.X + math.abs(c[5]) * s.Y + math.abs(c[6]) * s.Z) / 2
+			local halfZ = (math.abs(c[10]) * s.X + math.abs(c[11]) * s.Y + math.abs(c[12]) * s.Z) / 2
+			for x = (at.X - halfX) // SQUARE, (at.X + halfX) // SQUARE do
+				for z = (at.Z - halfZ) // SQUARE, (at.Z + halfZ) // SQUARE do
+					local key = x * 4096 + z
+					self._squares[key] = self._squares[key] or {}
+					table.insert(self._squares[key], part)
+				end
 			end
 		end
 	end
-	local found = {}
-	for _, part in self._floors do
-		local place, half = part.CFrame.Position, part.Size.Magnitude / 2
-		if math.abs(place.X - at.X) < half and math.abs(place.Z - at.Z) < half then
+	local found, seen = {}, {}
+	local function add(part)
+		if not seen[part] and part.CanCollide then
+			seen[part] = true
 			table.insert(found, part)
 		end
+	end
+	local to = from + direction
+	for x = math.min(from.X, to.X) // SQUARE, math.max(from.X, to.X) // SQUARE do
+		for z = math.min(from.Z, to.Z) // SQUARE, math.max(from.Z, to.Z) // SQUARE do
+			for _, part in self._squares[x * 4096 + z] or {} do
+				add(part)
+			end
+		end
+	end
+	for _, part in self._movers do
+		add(part)
 	end
 	return found
 end
 
+-- Looks at the world for a moment as that player's client does, and returns what `fn` returns.
+function Engine:as(player, fn)
+	local before = self.owner
+	self.owner = player
+	local result = table.pack(pcall(fn))
+	self.owner = before
+	assert(result[1], result[2])
+	return table.unpack(result, 2, result.n)
+end
+
+-- Whose screen a test looks at.
+function Engine:_viewer()
+	return self.players and self.players:GetPlayers()[1]
+end
+
+-- Where along the ray (0 to 1) it enters a part, or nil. Rays that start inside a part miss it, as in Roblox.
 function Engine:_rayHit(part, origin, direction): number?
 	local cframe = part.CFrame
 	self._boxes = self._boxes or {}
@@ -1620,6 +1769,7 @@ function Engine:leave(player)
 		player.Character:Destroy()
 	end
 	-- Its client stops running.
+	self._bound[player] = nil
 	for i = #self._queue, 1, -1 do
 		if self._owners[self._queue[i].thread] == player then
 			table.remove(self._queue, i)

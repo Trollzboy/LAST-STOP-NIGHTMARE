@@ -1,16 +1,18 @@
 --[[
 	Swinging doors. A door is one anchored part tagged "Door" and "Interactable" with Kind = "Door".
 	Part attributes: HingeOffset (studs from centre to hinge along the part's X axis), OpenAngle (degrees).
+
+	Here a door is either open or shut, at once. Its IsOpen attribute tells every device to swing it there
+	(DoorController), which is smooth, while moving it from here would be seen in small jerks.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
+local DoorConfig = require(ReplicatedStorage.Shared.Config.DoorConfig)
 local MapTags = require(ReplicatedStorage.Shared.Config.MapTags)
 local InteractionService = require(script.Parent.InteractionService)
 
 local DOUBLE_PRESS_SECONDS = 0.6 -- two players pressing the same door at once must not undo each other
-local SWING = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local DoorService = {}
 
@@ -18,7 +20,7 @@ type Door = {
 	closed: CFrame,
 	opened: CFrame,
 	isOpen: boolean,
-	tween: Tween?,
+	swinging: thread?,
 	changedAt: number,
 	changedBy: Player?,
 }
@@ -33,21 +35,18 @@ local function setOpen(part: BasePart, isOpen: boolean, player: Player?)
 	door.isOpen = isOpen
 	door.changedAt, door.changedBy = os.clock(), player
 	part:SetAttribute("IsOpen", isOpen)
-	if door.tween then
-		door.tween:Cancel()
+	if door.swinging then
+		task.cancel(door.swinging)
 	end
 	InteractionService.update(part, { ActionText = if isOpen then "Close" else "Open" })
 
 	-- Not solid while swinging, so it cannot shove or trap anyone.
 	part.CanCollide = false
-	local tween = TweenService:Create(part, SWING, { CFrame = if isOpen then door.opened else door.closed })
-	door.tween = tween
-	tween.Completed:Once(function(playbackState)
-		if playbackState == Enum.PlaybackState.Completed then
-			part.CanCollide = true
-		end
+	part.CFrame = if isOpen then door.opened else door.closed
+	door.swinging = task.delay(DoorConfig.Seconds, function()
+		door.swinging = nil
+		part.CanCollide = true
 	end)
-	tween:Play()
 end
 
 function DoorService.isOpen(part: BasePart): boolean
@@ -92,7 +91,7 @@ function DoorService.start()
 			closed = part.CFrame,
 			opened = part.CFrame * hinge * swing * hinge:Inverse(),
 			isOpen = false,
-			tween = nil,
+			swinging = nil,
 			changedAt = -math.huge,
 			changedBy = nil,
 		}

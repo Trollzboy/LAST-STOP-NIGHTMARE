@@ -3,12 +3,15 @@
 
 	All customers sound the same, whoever they are. Whoever has no steps to see has none to hear either: that is
 	one of the rules in the Handbook, and the ears must not know more or less than the eyes.
+
+	The player's own steps are also what the camera moves with, so what they hear and see is one step.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
+local EyeConfig = require(Shared.Config.EyeConfig)
 local SoundConfig = require(Shared.Config.SoundConfig)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
 local Gait = require(Shared.Logic.Gait)
@@ -16,6 +19,8 @@ local StepBeat = require(Shared.Logic.StepBeat)
 local Client = script.Parent.Parent
 local Ear = require(Client.Audio.Ear)
 local Sounds = require(Client.Audio.Sounds)
+local OwnView = require(Client.OwnView)
+local EyeController = require(script.Parent.EyeController)
 local MotionController = require(script.Parent.MotionController)
 
 local FULL_SPEED = 13 -- studs a second. Slower steps are softer
@@ -61,6 +66,9 @@ end
 
 local function land(root: BasePart, legs: number, speed: number, isHeavy: boolean, more: number)
 	local floor = floorUnder(root, legs)
+	if isHeavy and floor then
+		EyeController.kick("HeavyStep", root.Position, EyeConfig.StepReach)
+	end
 	if floor then
 		Sounds.play(if isHeavy then "StepHeavy" else floor, {
 			at = root.Position - Vector3.new(0, legs, 0),
@@ -100,10 +108,15 @@ local function step(dt: number)
 		if player:GetAttribute("Downed") or player:GetAttribute("Hiding") then
 			moved = 0
 		end
-		local more = if player == Players.LocalPlayer then SoundConfig.OwnSteps else 0
+		local isOwn = player == Players.LocalPlayer
+		local pace = if isOwn then OwnView.pace else player:GetAttribute("Pace")
+		local more = (if isOwn then SoundConfig.OwnSteps else 0) + (SoundConfig.PaceSteps[pace] or 0)
 		local legs = -body.skeleton.ground
 		if track.beat:update(dt, moved, PLAYER_STRIDE, nil, person.swing) then
 			land(body.root, legs, track.speed, false, more)
+			if isOwn then
+				EyeController.step()
+			end
 		end
 		local up = body.root.AssemblyLinearVelocity.Y
 		if track.fall < FALLS and up > LANDS then
@@ -142,8 +155,9 @@ local function silence(character: Model)
 end
 
 function StepsController.start()
+	RunService.RenderStepped:Connect(step)
 	if not (Sounds.has("StepTile") and Sounds.has("StepStone")) then
-		return
+		return -- Roblox's own are heard
 	end
 	local function join(player: Player)
 		player.CharacterAdded:Connect(silence)
@@ -155,7 +169,6 @@ function StepsController.start()
 	for _, player in Players:GetPlayers() do
 		join(player)
 	end
-	RunService.RenderStepped:Connect(step)
 end
 
 return StepsController

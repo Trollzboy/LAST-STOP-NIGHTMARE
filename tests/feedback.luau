@@ -242,9 +242,11 @@ case("prompts: the register says who is at it, and nothing to whoever works it",
 	equal(words(p), "Register / Work the register")
 	place(p, table.unpack(Play.REGISTER_SPOT))
 	trigger(engine, register, p)
-	equal(gui(p, "Prompts").Prompt.Enabled, false, "already there")
+	equal(gui(p, "Prompts").Prompt.Visible, false, "already there")
+	equal(register.PromptRing.Enabled, false, "and no ring on it")
 	press(engine, item(p, "Register", "Leave"))
-	equal(gui(p, "Prompts").Prompt.Enabled, true)
+	equal(gui(p, "Prompts").Prompt.Visible, true)
+	equal(register.PromptRing.Enabled, true)
 	Play.assertClean(engine)
 end)
 
@@ -459,20 +461,22 @@ case("amounts: what a sale earned, and never that someone earned no reputation",
 	local engine, players = boot({ "Casey" })
 	local p = players[1]
 	local bar = gui(p, "HUD").Clock
-	equal(bar.Money.Caption.Text, "Earned", "the start is not a change")
-	equal(bar.Reputation.Caption.Text, "Reputation")
+	equal(bar.Money.Caption.Visible, false, "the start is not a change")
+	equal(bar.Reputation.Caption.Visible, false)
 	local world = shared(engine)
 	local function captions(): string
-		return `{bar.Money.Caption.Text}, {bar.Reputation.Caption.Text}`
+		local money, reputation = bar.Money.Caption, bar.Reputation.Caption
+		assert((money.Text ~= "") == money.Visible and (reputation.Text ~= "") == reputation.Visible)
+		return `{money.Text}, {reputation.Text}`
 	end
 	-- A real customer, as EconomyService publishes it.
 	world:SetAttribute("Reputation", 62)
 	world:SetAttribute("Earnings", 1240)
 	engine:run(0.2)
 	local real = captions()
-	equal(real, "+$12.40, Reputation")
+	equal(real, "+$12.40, ")
 	engine:run(2.5)
-	equal(captions(), "Earned, Reputation", "only for a moment")
+	equal(captions(), ", ", "only for a moment")
 	-- An impostor who was served pays the same and brings no reputation.
 	world:SetAttribute("Earnings", 2480)
 	engine:run(0.2)
@@ -486,7 +490,7 @@ case("amounts: what a sale earned, and never that someone earned no reputation",
 	engine:run(1.5)
 	equal(bar.Reputation.Caption.Text, "-3")
 	engine:run(1)
-	equal(bar.Reputation.Caption.Text, "Reputation")
+	equal(captions(), ", ")
 	world:SetAttribute("Reputation", 20)
 	engine:run(3)
 	equal(bar.Reputation.Caption.Text, "Too low")

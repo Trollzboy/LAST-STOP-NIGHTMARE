@@ -1,8 +1,8 @@
 --[[
 	The crew list: where everyone is, what needs doing, and tonight's shared goals.
-	The Crew button opens and closes it. It starts open on a wide screen. On a phone it only shows itself
-	for a moment when a shift starts, and makes way for the register and the cameras. While it is closed, the
-	button says how many urgent things there are.
+	All of it shows for a moment when a shift starts, and whenever the player presses the Crew button. Otherwise it
+	keeps out of their sight: on a wide screen only who needs help and what needs doing stay, and on a phone
+	nothing. There the button says how many urgent things there are. It makes way for the register and the cameras.
 	Everything here is worked out from state every client already has, and only when something changes.
 ]]
 local HttpService = game:GetService("HttpService")
@@ -10,6 +10,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local ShiftConfig = require(Shared.Config.ShiftConfig)
+local StoryConfig = require(Shared.Config.StoryConfig)
+local Clock = require(Shared.Logic.Clock)
 local Objectives = require(Shared.Logic.Objectives)
 local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
@@ -24,12 +27,12 @@ local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
-local WIDTH = 290
-local TOP = 126 -- under the clock and its alert
+local WIDTH, BRIEF_WIDTH = 290, 250
+local TOP = 94 -- under the clock and its alert
 local ROW, GOAL_ROW = 23, 29 -- a goal has a bar under it
 local CHANGE_SECONDS = 1.2 -- a goal that moved keeps its colour this long
 local WIDE_SCREEN = 1080 -- in UI units: room for this next to a panel in the middle
-local BESIDE_JUMP = 136 -- on a phone, this far from the right edge is clear of the jump button
+local BESIDE_JUMP = 210 -- on a phone, this far from the right edge is clear of the round buttons
 local INTRO_SECONDS = 15 -- of which the name of the night takes the first 6
 local MOST_TASKS = 4
 local JOBS = { Register = "at the register", Cameras = "on the cameras" }
@@ -188,14 +191,27 @@ function CrewController.start()
 		Name = "Panel",
 		Gap = 2,
 		Active = false, -- nothing to press, so taps go through
+		BackgroundTransparency = Create.hudTransparency(),
 		AnchorPoint = Vector2.new(1, 0),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		Visible = false,
 		Parent = gui,
 	})
 
+	local shiftLabel = Create.label({
+		Name = "Shift",
+		Style = "Small",
+		TextColor3 = Theme.Accent,
+		LayoutOrder = 0,
+		Parent = panel,
+	})
 	local order = 0
-	local function section(name: string, title: string, count: number, isGoal: boolean): ({ Line }) -> ()
+	local function section(
+		name: string,
+		title: string,
+		count: number,
+		isGoal: boolean
+	): ({ Line }, boolean?) -> ()
 		order += 1
 		local heading = Create.label({
 			Name = name,
@@ -209,8 +225,8 @@ function CrewController.start()
 			order += 1
 			rows[i] = createRow(`{name}{i}`, order, panel, isGoal)
 		end
-		return function(lines: { Line })
-			heading.Visible = #lines > 0
+		return function(lines: { Line }, isBrief: boolean?)
+			heading.Visible = #lines > 0 and not isBrief
 			for i, row in rows do
 				row(lines[i])
 			end
@@ -220,18 +236,31 @@ function CrewController.start()
 	local showTasks = section("Task", "To do", MOST_TASKS, false)
 	local showGoals = section("Goal", "Goals tonight", 3, true)
 
+	local function needsHelp(): boolean
+		for _, player in Tasks.players() do
+			if player ~= localPlayer and (player:GetAttribute("Downed") or player:GetAttribute("Hunted")) then
+				return true
+			end
+		end
+		return false
+	end
+
 	local toggle: TextButton
 	local choice: boolean? = nil -- open or closed, once the player has pressed the button
 	local isIntro = false
+	local isBrief = false -- only what needs doing
 	local function place()
 		local isCompact = Responsive.isCompact()
 		local isWide = not isCompact and Responsive.room(gui).X >= WIDE_SCREEN
-		panel.Position = UDim2.new(1, -(if isCompact then BESIDE_JUMP else Dock.Width), 0, TOP)
-		local isWanted = if choice ~= nil then choice else isWide or isIntro
+		panel.Position = UDim2.new(1, -(if isCompact then BESIDE_JUMP else Dock.WorkWidth), 0, TOP)
+		local isWhole = if choice ~= nil then choice else isIntro
+		isBrief = not isWhole
+		panel.Size = UDim2.new(0, if isBrief then BRIEF_WIDTH else WIDTH, 0, panel.Size.Y.Offset) -- as high as it is
+		local isWanted = isWhole or (isWide and (#Tasks.list() > 0 or needsHelp()))
 		-- The buttons for calling out open in the same place. On a small screen everything else is near it too.
 		local makesWay = Focus.has("CallOuts") or (not isWide and Focus.has())
 		panel.Visible = isWanted and not makesWay
-		Create.setKind(toggle, if panel.Visible then "Selected" else "Secondary")
+		Create.setKind(toggle, if panel.Visible and not isBrief then "Selected" else "Secondary")
 		Dock.setBadge(toggle, if panel.Visible then 0 else Objectives.countUrgent(Tasks.list()))
 	end
 
@@ -250,13 +279,21 @@ function CrewController.start()
 		local mates = {}
 		for _, player in Tasks.players() do
 			if player ~= localPlayer then
-				table.insert(mates, describe(player))
+				local mate = describe(player)
+				if not isBrief or mate.color == Theme.Bad then -- only who needs help
+					table.insert(mates, mate)
+				end
 			end
 		end
-		showCrew(mates)
-		showTasks(taskLines())
+		showCrew(mates, isBrief)
+		showTasks(taskLines(), isBrief)
+		shiftLabel.Visible = not isBrief
+		local number, ends = SharedState.get("Night") or 1, `ends {Clock.format(ShiftConfig.EndHour)}`
+		shiftLabel.Text = if number <= StoryConfig.LastNight
+			then `Night {number}, {ends}`
+			else `Night shift {ends}`
 		local lines = {}
-		for i, goal in goals do
+		for i, goal in if isBrief then {} else goals do
 			lines[i] = goalLine(goal)
 		end
 		showGoals(lines)
@@ -285,7 +322,7 @@ function CrewController.start()
 		Order = 2,
 		Key = Enum.KeyCode.C,
 		press = function()
-			choice = not panel.Visible
+			choice = not (panel.Visible and not isBrief)
 			refresh()
 		end,
 	})
@@ -304,7 +341,8 @@ function CrewController.start()
 	for _, player in Players:GetPlayers() do
 		watch(player)
 	end
-	SharedState.changed("State"):Connect(function()
+	-- Also for whoever joins in the middle of a shift.
+	local function begin()
 		isIntro = SharedState.get("State") == "Shift"
 		refresh()
 		if isIntro then
@@ -313,8 +351,9 @@ function CrewController.start()
 				refresh()
 			end)
 		end
-	end)
-	refresh()
+	end
+	SharedState.changed("State"):Connect(begin)
+	begin()
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 end
 

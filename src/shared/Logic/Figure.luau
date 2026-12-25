@@ -32,18 +32,33 @@ export type Input = {
 	isWaiting: boolean?,
 	patience: number?,
 	isBusy: boolean?, -- its hands have something to do, so no resting poses
-	box: { at: Vector3, half: number }?, -- a carried box: its middle in the space of the root, half its width
+	-- A carried box: its middle in the space of the root, half its width, and where on its sides the hands are
+	box: { at: Vector3, half: number, grip: Vector3? }?,
 	-- For players only
 	isOnFloor: boolean?,
 	isHunted: boolean?,
 	isCalm: boolean?, -- asked for less motion: no leaning, no bending when landing
 	isDown: boolean?,
+	crouch: number?, -- 0 to 1
+	-- The player's own body, seen through its own eyes: where the eyes are and look, in the space of the body.
+	eye: CFrame?,
+	chest: number?, -- with `eye`: half as deep as the chest
+	stand: number?, -- and how high the eyes are while standing
 }
 
 local SIDES = { { name = "Left", sign = -1 }, { name = "Right", sign = 1 } }
 local LONGEST_FRAME = 0.1
 local IMPATIENT = 0.35
 local ANGLES = CFrame.fromOrientation
+-- For the own eyes
+local OWN_CHEST = 0.25 -- so much of the leaning is left, or the chest would come into view
+local OWN_BENT = 0.25 -- studs
+local OWN_HIPS = 0.35 -- the same for the animation of the avatar
+local OWN_FRONT = 0.1 -- studs. The chest stays behind this line in front of the eyes, or it would fill the view
+local HAND_UP, HAND_DOWN = -0.4, -0.62 -- a hand at work stays between these, in the lower part of the view
+local HAND_ASIDE = 0.36 -- arms come from the sides and leave the middle free
+local HAND_NEAR, HAND_FAR = 0.8, 0.98 -- arm lengths. The farther, the less a hand hides
+local GRIP = Vector3.new(0, -0.25, 0.1)
 
 local function turnOf(cframe: CFrame): CFrame
 	return cframe - cframe.Position
@@ -94,6 +109,9 @@ function Figure.new(skeleton: Skeleton, style: any, config: any, seed: number)
 		_falling = 0,
 		_lying = 0,
 		_windedUntil = 0,
+		_low = 0,
+		_lowSpeed = 0,
+		effort = { crouch = 0, bend = 0 }, -- what the hands' work does to the body, for the own eyes
 	}, Figure)
 	self.leg = self.upperLeg + self.lowerLeg
 	self.arm = self.upperArm + self.lowerArm
@@ -179,6 +197,22 @@ function Figure:_turnHead(
 	self._look, self._lookSpeed = Spring.step(self._look, self._lookSpeed, goal, speed, dt)
 end
 
+--[[
+	Where the own hand goes to use something at `at`: towards it as the eyes see it, but in the lower part of the
+	view, so that a hand is always seen at work and never covers what it works on. Both are in the space of the body.
+]]
+function Figure:_inSight(eye: CFrame, at: Vector3, sign: number): Vector3
+	local gap = eye:PointToObjectSpace(at)
+	local ahead = math.max(-gap.Z, 0.5)
+	local way = Vector3.new(
+		math.clamp(gap.X / ahead, -0.5, 0.5),
+		math.clamp(gap.Y / ahead, HAND_DOWN, HAND_UP),
+		-1
+	).Unit
+	local reach = math.clamp(gap.Magnitude - 0.3, self.arm * HAND_NEAR, self.arm * HAND_FAR)
+	return eye * (way * reach + Vector3.new(sign * HAND_ASIDE, 0, 0))
+end
+
 -- Bends both arms into what the hands are doing. `upper` and `lower` are how they are turned without that.
 function Figure:_arms(
 	shown: CFrame,
@@ -202,7 +236,10 @@ function Figure:_arms(
 			local to
 			if spec == "At" then
 				if layer.at then
-					to = shown:PointToObjectSpace(layer.at) + Vector3.new(sign * 0.25, 0, 0)
+					local at = shown:PointToObjectSpace(layer.at)
+					to = if input.eye
+						then self:_inSight(input.eye, at, sign)
+						else at + Vector3.new(sign * 0.25, 0, 0)
 					-- Not for something behind it: the arm would go through the body.
 					local gap = to - shoulder
 					local away = math.abs(math.atan2(gap.X, -gap.Z))
@@ -215,7 +252,10 @@ function Figure:_arms(
 				if not box then
 					continue
 				end
-				to = box.at + Vector3.new(sign * box.half, -0.25, 0.1)
+				to = box.at + Vector3.new(sign * box.half, 0, 0) + (box.grip or GRIP)
+			elseif input.eye and layer.pose.Eye and layer.pose.Eye[name] then
+				local place = layer.pose.Eye[name]
+				to = input.eye * (Vector3.new(place.X * sign, place.Y, -place.Z) * self.arm)
 			else
 				to = shoulder + chestTurn * Vector3.new(spec.X * sign, spec.Y, -spec.Z) * self.arm
 			end
@@ -461,6 +501,10 @@ function Figure:wear(base: Pose, root: CFrame, input: Input, dt: number): Pose
 		self._isNew = false
 		before = nil
 	end
+	local isOwn = input.eye ~= nil
+	if isOwn then
+		shown = root -- the eyes do not wait either
+	end
 
 	-- How it moves
 	local forward = root.LookVector
@@ -507,17 +551,37 @@ function Figure:wear(base: Pose, root: CFrame, input: Input, dt: number): Pose
 	self.layers:set("Winded", isWinded)
 	self.layers:update(dt)
 	local crouch, chestMore, headMore, watched = self:_effort(shown)
+	self.effort.crouch, self.effort.bend = crouch * leg, -chestMore.X
+	self._low, self._lowSpeed = Spring.step(self._low, self._lowSpeed, input.crouch or 0, 9, dt)
+	crouch += config.Crouch * self._low
+	chestMore += Vector3.new(-config.CrouchBend * self._low, 0, 0)
+	headMore += Vector3.new(config.CrouchBend * self._low * 0.6, 0, 0)
+	if isOwn then
+		chestMore *= OWN_CHEST
+		self._lean = Vector3.zero
+	end
 
 	-- Hips: they lean about the floor, so the feet stay where they are.
 	local floor = Vector3.new(0, skeleton.ground, 0)
 	local leaning = CFrame.new(floor) * ANGLES(self._lean.X, 0, self._lean.Z) * CFrame.new(-floor)
 	local standing = leaning * CFrame.new(bones.Root) * base.Root
 	local down = math.clamp(self._drop + crouch * leg, 0, 0.7 * leg)
-	local hips = standing - Vector3.new(0, down, 0)
+	if input.eye then -- our own body goes as low as our eyes do, or it would come into view
+		down = math.clamp(math.max((input.stand or 1.5) - input.eye.Y, down), 0, 0.86 * leg)
+	end
+	local upright = if isOwn
+		then CFrame.new(bones.Root) * CFrame.new():Lerp(base.Root, OWN_HIPS)
+		else standing
+	local back = if input.eye then math.max((input.chest or 0.5) - OWN_FRONT + input.eye.Z, 0) else 0
+	local hips = upright + Vector3.new(0, -down, back)
 	for name, turn in base do
 		pose[name] = turn
 	end
-	if down > 0.004 then
+	-- Bent legs are worked out so that the feet stay down. While our own hardly bend, they are the avatar's.
+	local bent = if isOwn
+		then math.clamp((hips.Position - standing.Position).Magnitude / OWN_BENT, 0, 1)
+		else 1
+	if down > 0.004 or isOwn then
 		for _, side in SIDES do
 			local name = side.name
 			local knee, ankle = bones[name .. "Knee"], bones[name .. "Ankle"]
@@ -533,6 +597,9 @@ function Figure:wear(base: Pose, root: CFrame, input: Input, dt: number): Pose
 				thigh.XVector,
 				1
 			)
+			if bent < 1 then
+				newThigh, newShin = thigh:Lerp(newThigh, bent), shin:Lerp(newShin, bent)
+			end
 			pose[name .. "Hip"] = turnOf(hips):Inverse() * newThigh
 			pose[name .. "Knee"] = newThigh:Inverse() * newShin
 			pose[name .. "Ankle"] = newShin:Inverse() * shin * base[name .. "Ankle"]
@@ -544,7 +611,7 @@ function Figure:wear(base: Pose, root: CFrame, input: Input, dt: number): Pose
 	self._glance = Vector3.zero
 	self:_turnHead(shown, neck, watched or input.look, config.MostLook, config.LookSpeed, dt)
 	local more = ANGLES(chestMore.X, chestMore.Y + self._look.Y * 0.15, chestMore.Z)
-	pose.Waist = more * base.Waist
+	pose.Waist = more * (if isOwn then CFrame.new():Lerp(base.Waist, OWN_CHEST) else base.Waist)
 	local chestTurn = turnOf(hips) * pose.Waist
 	local chest = CFrame.new(hips * bones.Waist) * chestTurn
 	pose.Neck = ANGLES(

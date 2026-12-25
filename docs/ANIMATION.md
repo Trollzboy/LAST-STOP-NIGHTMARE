@@ -50,7 +50,9 @@ Roblox will [replace the joints of player bodies on 18 February 2027](https://de
 
 ## Comfort
 
-**Reduced Motion** on the player's device turns off the leaning and the knee bend of players. Nothing here moves the camera.
+**Reduced Motion** on the player's device turns off the leaning and the knee bend of players. What moves the camera is in [FIRST_PERSON.md](FIRST_PERSON.md#the-camera).
+
+**The own body** is worked out a little differently, because its owner looks out of it: the chest stays behind the eyes, and the hands work where the eyes can see them. Others do not see that. A pose can have its own places for this, `Eye` in `MotionConfig.Poses`.
 
 ## What it costs
 

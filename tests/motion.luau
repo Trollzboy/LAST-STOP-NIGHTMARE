@@ -823,7 +823,7 @@ case("holding a button shows it: at once on your own body, and to the others thr
 	local engine, player = play()
 	local pump = tagged(engine, "SupplyCrate")[1]
 	local prompt = pump.ProximityPrompt
-	local at = pump.Position
+	local at = pump.CFrame.Position
 	Play.root(player).CFrame = roblox.CFrame.lookAt(v(at.X + 3, 3.5, at.Z), v(at.X, 3.5, at.Z))
 	engine:run(1)
 	local joints = jointsOf(player.Character)
@@ -838,7 +838,9 @@ case("holding a button shows it: at once on your own body, and to the others thr
 	engine.signal(prompt, "PromptButtonHoldBegan"):fire(nil, player)
 	engine:run(0.1)
 	equal(player:GetAttribute("Doing"), "SupplyCrate")
-	equal(player:GetAttribute("DoingAt"), at)
+	local hand = player:GetAttribute("DoingAt")
+	assert(math.abs(hand.X - at.X - pump.Size.X / 2) < 0.01, "their hand is not on the side they stand at")
+	assert(math.abs(hand.Z - at.Z) < 0.01 and hand.Y > at.Y, "nor at a height for hands")
 	-- Lets go too early
 	engine.signal(prompt, "PromptButtonHoldEnded"):fire(nil, player)
 	engine:asClient(player, function()
@@ -864,8 +866,9 @@ case("holding a button shows it: at once on your own body, and to the others thr
 end)
 
 case("with Reduced Motion on their device, nobody leans", function()
-	local engine, player = play()
-	local root, joint = Play.root(player), jointsOf(player.Character).Root
+	local engine, _, players = play(nil, nil, { "Casey", "Robin" }) -- nobody sees themselves lean
+	local root, joint = Play.root(players[2]), jointsOf(players[2].Character).Root
+	Play.place(players[1], root.CFrame.Position.X, root.CFrame.Position.Z + 14)
 	local function run()
 		local most, dt = 0, engine.frame
 		for i = 1, 1.2 / dt do
@@ -926,7 +929,6 @@ case("joints that no animation resets do not wind up", function()
 	engine:run(1)
 	local joints = jointsOf(player.Character)
 	player:SetAttribute("BoxCount", 3)
-	local camera = engine.workspace.CurrentCamera
 	engine:run(2)
 	local settled = {}
 	for name, joint in joints do
@@ -936,14 +938,30 @@ case("joints that no animation resets do not wind up", function()
 	for name, joint in joints do
 		assert(angle(settled[name], joint.Transform) < 0.03, `{name} kept turning`)
 	end
-	-- And a real animation underneath is still seen.
+	-- And a real animation underneath is still seen, by a player who looks down at their feet. While they look
+	-- ahead, their hips make room for their eyes, and nobody sees that.
 	player:SetAttribute("BoxCount", nil)
+	engine.freeLook = true
+	local camera = engine.workspace.CurrentCamera
+	camera.CFrame *= roblox.CFrame.Angles(math.rad(-50), 0, 0)
 	engine:run(1)
 	local swing = roblox.CFrame.Angles(0.7, 0, 0)
+	local function foot(turnOf) -- from the middle of the body
+		local at = roblox.CFrame.new()
+		for _, name in { "Root", "LeftHip", "LeftKnee", "LeftAnkle" } do
+			at = at * joints[name].C0 * turnOf(name) * joints[name].C1:Inverse()
+		end
+		return at.Position
+	end
+	local wanted = foot(function(name)
+		return if name == "LeftHip" then swing else roblox.CFrame.new()
+	end)
 	joints.LeftHip.Transform = swing
 	engine:run(engine.frame)
-	assert(angle(joints.LeftHip.Transform, swing) < 0.02, "the avatar's own walk is gone")
-	assert(camera)
+	local off = (foot(function(name)
+		return joints[name].Transform
+	end) - wanted).Magnitude
+	assert(off < 0.05, `the avatar's own walk is gone: {off} studs`)
 	assertClean(engine)
 end)
 

@@ -54,6 +54,20 @@ Every press gets an answer at once, and every number says what it is for. The ru
 
 The marks can be turned off: *Options*, *Guide marks*. No text, mark or number ever tells who is an impostor.
 
+## During a shift
+
+The player looks through their own eyes, so everything that is always there got smaller. The reasons are in [FIRST_PERSON.md](FIRST_PERSON.md#on-the-screen).
+
+| Place | What |
+|---|---|
+| Top, middle | A bar with reputation, clock and money. The words come only when something changes. Alerts under it |
+| Top right | Four small buttons, with their keys on a computer. Beside them what is urgent |
+| Left | Messages |
+| Middle | A small dot. Nothing else |
+| Under the middle | The prompt for what is in reach: key, what it does, what it is. A second one below. A ring is at the thing itself |
+| Bottom, middle | The box in the arms, or how much breath is left |
+| Bottom right | On a computer what the mouse does, and at first the keys. On a phone the jump button with run, crouch and light around it |
+
 ## From joining to the first shift
 
 | Moment | What a player sees | Where |
@@ -96,6 +110,7 @@ The colours, letters and scale that the loading screen needs too are in `src/fir
 | Letters | Oswald for titles and buttons, Roboto for reading, Roboto Mono for money and the clock, and three for story pages |
 | Styles | `Display` 58, `Title` 32, `Heading` 25, `Number` 26, `Label` 20, `Strong` and `Body` 18, `Small` 16 |
 | Space | `Gap` 8, `Pad` 14, `Margin` 10, corners 10 and 6, buttons 60 high |
+| Always on the screen | `HudHeight` 40, and `HudTransparency` 0.24: `Create.hudTransparency()` follows what the player asked Roblox for |
 | Time | `Quick` 0.1 s, `Smooth` 0.22 s |
 | `Layer` | Which screen is in front of which |
 
@@ -111,7 +126,8 @@ Sizes are in units. `UI/Responsive.luau` makes them 0.75 pixels each on a phone 
 | `Modal` | Windows. One at a time, the rest dimmed. Closes with the button, a tap beside it, B on a gamepad, or danger. With `IsClear` the rest is not dimmed and the window sits low, so a change of the picture can be seen: Options uses it |
 | `ListScreen` | A window with a list: upgrades, achievements, pages |
 | `Pointer` | The arrow in a message that turns to a place in the world |
-| `Dock` | The buttons at the top right, with the keys H, C, Q and O |
+| `Dock` | The buttons at the top right, with the keys H, C, Q and O. Small during a shift |
+| `Cursor` | Whether the mouse turns the view or points at things. Tab changes it |
 | `Focus` | Which screen wants the middle now. Others make way |
 | `Motion` | Sliding and fading. Off for players who ask Roblox for less motion |
 | `Curtain` | The change between two parts of the game: `close`, `open`, `cut` (closed at once) and `through` |

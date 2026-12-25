@@ -20,7 +20,7 @@ To skip the title while you work on something else, tick the attribute `SkipTitl
 2. [ ] **Take a screenshot of this lobby for me.** With it I can compare the real letter sizes with my measurements.
 3. [ ] Open Upgrades, Achievements and Pages. Close one with the X, one with a click beside it. Upgrades you cannot afford are grey and cannot be pressed.
 4. [ ] Start a shift. The keys **H**, **C**, **Q** and **O** open the Handbook, the crew list, the call-outs and the Options. While you type in the chat they do nothing.
-5. [ ] Walk up to a box in the storage room. The new button shows a key, what it does and what it is. Hold it: the bar fills.
+5. [ ] Walk up to a box in the storage room. Under the middle you see a key, what it does and what it is. Hold it: the bar fills.
 6. [ ] Work at the register: scan, take the money, refuse, report. In the question about the rule, the X means *never mind*.
 7. [ ] Open the Test menu, now at the bottom right, and press `Event:Attendant`. An open window closes by itself when you are seen.
 8. [ ] The chat window is at the bottom left. Does it cover anything?
@@ -33,7 +33,7 @@ In Studio: **Test** tab, then **Device**, and choose a small phone.
 2. [ ] Can you read everything? Can you press every button with a thumb?
 3. [ ] The buttons at things in the world can be tapped, and held where needed.
 4. [ ] Messages do not cover Roblox's own buttons at the top left.
-5. [ ] The crew list shows itself for a few seconds after the name of the night, and closes again.
+5. [ ] The crew list shows itself for a few seconds after the name of the night, and closes again. On a computer only what is urgent stays.
 6. [ ] In the lobby, put your thumb on the crew list at the left and drag. You walk.
 7. [ ] Choose a tablet too. In the lobby, press the two arrows beside the name of the night, once a second night is open.
 
@@ -67,5 +67,8 @@ Publish the game as private, and join with the Roblox app on a phone and, if you
 | Roblox's player list at the top right | Hidden. Our crew list is there |
 | *Never mind* and *Put it away* buttons | The X, or a tap beside the window |
 | You could press upgrades you could not pay for | They are grey |
-| Roblox's own buttons at things in the world | Our own. If they ever fail to load, Roblox's come back |
+| Roblox's own buttons at things in the world | Our own, always at one place under the middle. If they ever fail to load, Roblox's come back |
+| **F** reported a customer | **R** does. F is your flashlight |
+| You could zoom out | First person only: see [its checklist](FIRST_PERSON.md#studio-checklist) |
+| The mouse was always free | It turns the view while you work. Tab lets it go |
 | Up to 3 messages everywhere | 2 on a phone. A warning is the last to go, and a repeat takes the place of the first |

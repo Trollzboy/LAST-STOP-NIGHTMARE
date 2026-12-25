@@ -3,22 +3,29 @@
 	their hands do. Their legs, their speed and the controls stay exactly as they are.
 
 	Attributes of the player: BoxCount, Job, Doing and DoingAt (what a button is held for), Act with ActAt and
-	ActSerial (something done once), Downed, Hunted.
+	ActSerial (something done once), Downed, Hunted, Pace, Flashlight.
+
+	The player's own body is seen from inside: its chest stays out of the view, and its hands work where the eyes
+	see them. OwnView says where the eyes are.
 ]]
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local EyeConfig = require(Shared.Config.EyeConfig)
 local MotionConfig = require(Shared.Config.MotionConfig)
 local Figure = require(Shared.Logic.Figure)
+local OwnView = require(script.Parent.Parent.OwnView)
 local Body = require(script.Parent.Body)
 
 local CONFIG = MotionConfig.Player
 local CHECK_BODY = 1
 local LOOK_AGAIN = 0.3
 local LONGEST_HOLD = 6 -- seconds. In case the end of it never arrives
-local BOX = { at = Vector3.new(0, -0.1, -1.7), half = 1 }
+local BOX = { at = MotionConfig.BoxPlace.Position, half = 1 }
+-- What our own hands did when the button was pressed, before the server said so.
+local AT_ONCE = { Use = true, Door = true }
 
 local Person = {}
 Person.__index = Person
@@ -37,24 +44,40 @@ function Person.new(player: Player): any
 		_doing = nil :: string?,
 		_doingSince = 0,
 		_early = nil :: { name: string, at: Vector3 }?,
+		_held = nil :: { name: string, thing: BasePart, at: Vector3 }?,
 		_connections = {} :: { RBXScriptConnection },
 	}, Person)
 	table.insert(
 		self._connections,
 		player:GetAttributeChangedSignal("ActSerial"):Connect(function()
-			-- For our own hands, the button already did it. See begin() and use().
-			if player ~= Players.LocalPlayer or player:GetAttribute("Act") ~= "Use" then
-				self:play(player:GetAttribute("Act"), player:GetAttribute("ActAt"))
+			local act = player:GetAttribute("Act")
+			if player ~= Players.LocalPlayer or not AT_ONCE[act] then
+				self:play(act, player:GetAttribute("ActAt"))
 			end
 		end)
 	)
 	return self
 end
 
-function Person:play(name: string, at: Vector3?)
+-- `thing` is what the hand stays on while it moves, such as a door.
+function Person:play(name: string, at: Vector3?, thing: BasePart?)
 	if self.figure then
 		self.figure.layers:play(name, at)
+		self._held = if thing and at
+			then { name = name, thing = thing, at = thing.CFrame:PointToObjectSpace(at) }
+			else nil
 	end
+end
+
+-- Whether the left hand has something more important to do than to hold a flashlight.
+function Person:isLeftBusy(): boolean
+	local layers = self.figure and self.figure.layers.list or {}
+	for _, layer in layers do
+		if layer.pose.Left and layer.pose.Order > MotionConfig.Poses.Torch.Order and layer.weight > 0.35 then
+			return true
+		end
+	end
+	return false
 end
 
 -- Our own hands do not wait for the server to say what we are doing.
@@ -126,7 +149,17 @@ function Person:_hands(now: number)
 	if doing then
 		layers:set(doing, now - self._doingSince < LONGEST_HOLD, at)
 	end
-	layers:set("Box", player:GetAttribute("BoxCount") ~= nil and not player:GetAttribute("Downed"))
+	local isUp = not player:GetAttribute("Downed")
+	layers:set("Box", player:GetAttribute("BoxCount") ~= nil and isUp)
+	local isLit = if player == Players.LocalPlayer
+		then OwnView.isLit
+		else player:GetAttribute("Flashlight") == true
+	layers:set("Torch", isLit and isUp)
+	local held = self._held
+	local layer = held and layers:find(held.name)
+	if held and layer then
+		layer.at = held.thing.CFrame * held.at
+	end
 	local velocity = self.body.root.AssemblyLinearVelocity
 	local isStill = velocity.X * velocity.X + velocity.Z * velocity.Z < 1
 	layers:set("Register", player:GetAttribute("Job") == "Register" and isStill)
@@ -147,13 +180,20 @@ function Person:update(dt: number, weight: number, others: { BasePart })
 	end
 	self:_hands(now)
 	local calm = GuiService.ReducedMotionEnabled
+	local isLocal = self.player == Players.LocalPlayer
+	local eye = if isLocal then OwnView.eye else nil
+	local pace = if isLocal then OwnView.pace else self.player:GetAttribute("Pace")
 	local played = body:read()
 	-- A leg that points forward looks up or down by the same angle. Which of the two does not matter.
 	self.swing = played.LeftHip.LookVector.Y - played.RightHip.LookVector.Y
 	body:write(
 		figure:wear(played, body.root.CFrame, {
 			look = self:_look(now, others),
-			box = BOX,
+			box = if eye then OwnView.box else BOX,
+			crouch = if pace == "Crouch" then 1 else 0,
+			eye = eye,
+			chest = body.root.Size.Z / 2,
+			stand = EyeConfig.Eyes + (body.root.Size.Y - 2) / 2,
 			isOnFloor = body.humanoid.FloorMaterial ~= Enum.Material.Air,
 			isHunted = self.player:GetAttribute("Hunted") == true,
 			isDown = self.player:GetAttribute("Downed") ~= nil,
@@ -161,6 +201,9 @@ function Person:update(dt: number, weight: number, others: { BasePart })
 		}, dt),
 		weight
 	)
+	if isLocal then
+		OwnView.effort = figure.effort
+	end
 end
 
 function Person:destroy()

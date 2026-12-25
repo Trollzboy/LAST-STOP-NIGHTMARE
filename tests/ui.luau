@@ -15,7 +15,7 @@ local Tour = require("./tour")
 local case, equal, near = Check.case, Check.equal, Check.near
 local gui, item, press, isShowing = Play.gui, Play.item, Play.press, Play.isShowing
 
-local SCREENS = 28 -- that the tour visits
+local SCREENS = 29 -- that the tour visits
 local ROUNDING = 0.5 -- pixels of extra text size that must still fit, because Roblox may draw a little wider
 
 local function client(engine): any
@@ -81,7 +81,8 @@ for name, device in Layout.Devices do
 end
 
 case("everything uses the design system: its fonts, its text sizes and its buttons", function()
-	local own = { Shade = true, Press = true } -- nothing to see: a dimmer, and the touch area of a prompt
+	-- Nothing to see: a dimmer, the touch area of a prompt, and what lets the mouse go.
+	local own = { Shade = true, Press = true, Release = true }
 	local fonts: { [string]: boolean } = {}
 	Tour.run(function(screen, engine, player)
 		if next(fonts) == nil then
@@ -356,9 +357,9 @@ case("prompts: holding works with a finger, two do not overlap, and they go when
 	equal(item(p, "Prompts", "Action").Text, "Put it back")
 	engine.signal(crate, "PromptHidden"):fire()
 	engine:run(0.1)
-	equal(#gui(p, "Prompts"):GetChildren(), 0)
+	equal(gui(p, "Prompts"):FindFirstChild("Prompt"), nil)
 
-	-- Two at the same thing: the second is above the first, by more than its height.
+	-- Two at the same thing: the second is below the first, by more than its height.
 	Play.waitUntil(engine, 90, "a customer", function()
 		return Play.walkers(engine)[1]
 	end)
@@ -373,11 +374,22 @@ case("prompts: holding works with a finger, two do not overlap, and they go when
 	engine.signal(service, "PromptShown"):fire(nil, prompt, inputs.Keyboard)
 	engine:run(0.1)
 	board = gui(p, "Prompts").Prompt
-	assert(board.SizeOffset.Y >= 1, `moved by {board.SizeOffset.Y} of its height`)
 	assert(board:FindFirstChild("Press"), "a mouse can also press it")
+	-- Another one goes above it, because this is the second of its thing.
+	engine.signal(service, "PromptShown"):fire(nil, crate, inputs.Keyboard)
+	engine:run(0.1)
+	local other
+	for _, object in gui(p, "Prompts"):GetChildren() do
+		other = if object.Name == "Prompt" and object ~= board then object else other
+	end
+	local gap = board.Position.Y.Offset - other.Position.Y.Offset
+	assert(gap >= other.Size.Y.Offset, `{gap} units apart, {other.Size.Y.Offset} high`)
+	engine.signal(crate, "PromptHidden"):fire()
+	engine:run(0.1)
+	equal(board.Position.Y.Offset, other.Position.Y.Offset, "takes the free place")
 	prompt:Destroy()
 	engine:run(0.1)
-	equal(#gui(p, "Prompts"):GetChildren(), 0)
+	equal(gui(p, "Prompts"):FindFirstChild("Prompt"), nil)
 	Play.assertClean(engine)
 end)
 

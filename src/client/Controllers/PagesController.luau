@@ -10,6 +10,7 @@ local StoryConfig = require(Shared.Config.StoryConfig)
 local Story = require(Shared.Logic.Story)
 local Net = require(Shared.Net)
 local ProgressView = require(script.Parent.Parent.ProgressView)
+local PaperController = require(script.Parent.PaperController)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Icons = require(UI.Icons)
@@ -81,7 +82,11 @@ local function startReader()
 		scroll.CanvasPosition = Vector2.zero
 		modal:open()
 	end
-	Net.remote(Net.Names.PageOpen).OnClientEvent:Connect(read)
+	Net.remote(Net.Names.PageOpen).OnClientEvent:Connect(function(id: string)
+		PaperController.take(function()
+			read(id)
+		end)
+	end)
 end
 
 local function startList()

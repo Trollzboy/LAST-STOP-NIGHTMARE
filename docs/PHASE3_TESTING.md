@@ -25,7 +25,7 @@ Use `Tell:` for each one. The question is always: *could you notice it, without 
 ## Handbook and decisions
 
 - [ ] Open the Handbook from its button and from the counter. Is it clear without me explaining it?
-- [ ] Report from the register, and by walking up to a customer (F, or Y on a gamepad). Check both prompts are easy to tell apart.
+- [ ] Report from the register, and by walking up to a customer (R, or Y on a gamepad). Check both prompts are easy to tell apart.
 - [ ] Try the right rule, a wrong rule, refusing, and reporting a real person. The messages make sense.
 - [ ] Serve an anomaly on purpose. Nothing is said, and the results screen explains it.
 

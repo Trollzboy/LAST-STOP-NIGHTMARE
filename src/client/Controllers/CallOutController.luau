@@ -5,6 +5,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
 local RuntimeTags = require(Shared.Config.RuntimeTags)
@@ -23,6 +24,12 @@ local shortName = require(UI.shortName)
 local SHOW_SECONDS = 6
 local PART_TIMEOUT = 10
 local WIDTH = 230
+local KEYS = {
+	[Enum.KeyCode.One] = 1,
+	[Enum.KeyCode.Two] = 2,
+	[Enum.KeyCode.Three] = 3,
+	[Enum.KeyCode.Four] = 4,
+}
 local ICONS = { "Aid", "Eye", "Right", "Warning" } -- for TeamConfig.CallOuts
 
 local CallOutController = {}
@@ -78,7 +85,7 @@ function CallOutController.start()
 	local panel = Create.panel({
 		Name = "Panel",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -Dock.Width, 0, 80),
+		Position = UDim2.new(1, -Dock.WorkWidth, 0, 80),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		Parent = gui,
 	})
@@ -98,19 +105,43 @@ function CallOutController.start()
 			setOpen(not gui.Enabled)
 		end,
 	})
+	local function call(number: number)
+		setOpen(false)
+		remote:FireServer(number)
+	end
+	local keys = {}
 	for i, callOut in TeamConfig.CallOuts do
-		Create.button({
+		local button = Create.button({
 			Name = `Call{i}`,
 			LayoutOrder = i,
 			Icon = ICONS[i],
 			Text = callOut.Button,
 			Parent = panel,
-		}).Activated
-			:Connect(function()
-				setOpen(false)
-				remote:FireServer(i)
-			end)
+		})
+		button.Activated:Connect(function()
+			call(i)
+		end)
+		keys[i] = Create.keycap({
+			Text = tostring(i),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Parent = button,
+		})
 	end
+	local function refreshKeys()
+		for _, key in keys do
+			key.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		end
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshKeys)
+	refreshKeys()
+	-- With the number keys nobody has to take their eyes off anything.
+	UserInputService.InputBegan:Connect(function(input: InputObject, isUsed: boolean)
+		local number = KEYS[input.KeyCode]
+		if number and gui.Enabled and not isUsed and TeamConfig.CallOuts[number] then
+			call(number)
+		end
+	end)
 	Net.remote(Net.Names.CalledOut).OnClientEvent:Connect(onCalledOut)
 
 	CollectionService:GetInstanceAddedSignal(RuntimeTags.Customer):Connect(watchMark)

@@ -98,8 +98,10 @@ case("crew list: says who is where and what needs doing, the same for a late joi
 	local spot = tagged(engine, "HidingSpot")[1]
 	place(s, spot.Position.X + 2, spot.Position.Z + 2)
 	trigger(engine, spot, s)
-	engine:run(0.6)
+	engine:run(15) -- by now only what is urgent is left
 	shows(p, "Robin  is down")
+	assert(not board(p):find("Sam", 1, true), "Sam needs no help")
+	press(engine, item(p, "Dock", "Crew"))
 	shows(p, "Sam  hiding")
 
 	-- Someone who joins now sees the same as everyone else.
@@ -120,14 +122,27 @@ case("crew list: says who is where and what needs doing, the same for a late joi
 	assertClean(engine)
 end)
 
-case("crew list: open on a wide screen, one tap away on a phone", function()
+case("crew list: all of it at the start, then only what needs doing, and nothing on a phone", function()
 	local engine, players = boot({ "Casey" })
 	local p = players[1]
 	local crew = gui(p, "Crew")
 	engine:run(12)
 	equal(crew.Panel.Visible, true, "wide")
+	assert(board(p):find("Goals tonight", 1, true), board(p))
+	engine:run(6)
+	equal(crew.Panel.Visible, false, "nothing needs doing")
+	engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("CamerasDown", true)
+	engine:run(0.5)
+	local brief = board(p)
+	assert(crew.Panel.Visible and not brief:find("Goals tonight", 1, true), brief)
+	assert(brief:find("camera", 1, true), brief)
 	press(engine, item(p, "Dock", "Crew"))
-	equal(crew.Panel.Visible, false, "closed by choice")
+	assert(board(p):find("Goals tonight", 1, true), "all of it by choice")
+	engine:run(20)
+	assert(board(p):find("Goals tonight", 1, true), "for as long as the player likes")
+	press(engine, item(p, "Dock", "Crew"))
+	assert(not board(p):find("Goals tonight", 1, true), "and back")
+	assert(crew.Panel.Size.X.Offset < 290, "narrower")
 	assertClean(engine)
 
 	engine = Engine.new("build/LastStop.rbxl")
@@ -218,9 +233,11 @@ case("call-outs: nonsense and spam get nowhere, and cannot hide a warning", func
 	assertClean(engine)
 end)
 
--- Where a customer appears on this player's screen.
-local function screenPosition(engine, model)
-	return engine.workspace.CurrentCamera:WorldToScreenPoint(model.HumanoidRootPart.Position)
+-- Where a customer appears on this player's screen; without a player, on the first one's.
+local function screenPosition(engine, model, player)
+	return engine:as(player, function()
+		return engine.workspace.CurrentCamera:WorldToScreenPoint(model.HumanoidRootPart.Position)
+	end)
 end
 local function click(engine, x: number, y: number, isUsed: boolean?)
 	local input = {
@@ -258,7 +275,7 @@ case("marks: tap a customer on the cameras, and everyone sees who marked them", 
 	-- A finger works too, and a second player adds their name.
 	place(q, 26, -18)
 	trigger(engine, console, q)
-	at = screenPosition(engine, model)
+	at = screenPosition(engine, model, q)
 	press(engine, item(p, "Cameras", "Close"))
 	engine
 		.signal(engine.game:GetService("UserInputService"), "TouchTap")
@@ -266,7 +283,7 @@ case("marks: tap a customer on the cameras, and everyone sees who marked them", 
 	engine:run(0.3)
 	equal(model:GetAttribute("MarkedBy"), "Casey and Robin")
 	-- Tapping again takes it back. Leaving the game does too.
-	at = screenPosition(engine, model)
+	at = screenPosition(engine, model, q)
 	click(engine, at.X, at.Y)
 	equal(model:GetAttribute("MarkedBy"), "Casey")
 	engine:leave(p)
@@ -438,6 +455,7 @@ case("away: an idle player holds up neither the start, the difficulty nor the pa
 	equal(idle:GetAttribute("Away"), true, "being moved by the game is not moving")
 	fidget(p)
 	engine:run(2)
+	press(engine, item(p, "Dock", "Crew"))
 	shows(p, "Robin  away")
 	-- Early in the shift: near its end one more player hardly changes the smallest goal, "Refuel 5 cars".
 	local alone = goalsOf(engine)[1].need

@@ -14,7 +14,8 @@
 local Layout = require("./layout")
 
 local MIN_TEXT = 12
-local MIN_TAP = 44
+local MIN_TAP = 44 -- pixels, for a finger
+local MIN_CLICK = 32 -- and for a mouse
 local BRIGHT = 0.42 -- how bright (0 to 1) the brightest place behind a see-through panel is, for contrast
 local SLACK = 0.6 -- of a pixel
 local MOST_CAUGHT = 0.45 -- of the area where Roblox lets a thumb start to walk. The register needs the most
@@ -74,7 +75,11 @@ end
 
 -- Also one that is off now: it will be on at another moment, in the same place.
 local function isButton(object): boolean
-	return (object.ClassName == "TextButton" or object.ClassName == "ImageButton") and object.Active
+	-- What only frees the mouse is nothing to press: see UI/Cursor.
+	local isRelease = object.ClassName == "TextButton" and object.Modal and object.BackgroundTransparency == 1
+	return (object.ClassName == "TextButton" or object.ClassName == "ImageButton")
+		and object.Active
+		and not isRelease
 end
 
 local function channel(v: number): number
@@ -268,7 +273,8 @@ function Checks.run(
 
 		if canPress then
 			stats.buttons += 1
-			if rect.w < MIN_TAP - 0.5 or rect.h < MIN_TAP - 0.5 then
+			local least = if device.jump then MIN_TAP else MIN_CLICK
+			if rect.w < least - 0.5 or rect.h < least - 0.5 then
 				fault("Tap", item, string.format("%.0fx%.0f px", rect.w, rect.h))
 			end
 			local isBackdrop = rect.w >= safe.w - 2 and rect.h >= safe.h * 0.8

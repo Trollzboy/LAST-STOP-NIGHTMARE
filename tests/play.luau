@@ -185,8 +185,10 @@ end
 local function assertFitsPhone(engine, player, name: string)
 	assert(gui(player, name).Enabled, `{name} is not showing`)
 	local camera, device = engine.workspace.CurrentCamera, Layout.Devices.SmallPhone
-	local size = camera.ViewportSize
+	local input = engine.game:GetService("UserInputService")
+	local size, used = camera.ViewportSize, input.PreferredInput
 	camera.ViewportSize = roblox.Vector2.new(device.width, device.height)
+	input.PreferredInput = Layout.input(device) -- fingers
 	engine:run(0.1)
 	local debugMenu = gui(player, "Debug")
 	if debugMenu then
@@ -196,7 +198,7 @@ local function assertFitsPhone(engine, player, name: string)
 	if debugMenu then
 		debugMenu.Enabled = true
 	end
-	camera.ViewportSize = size
+	camera.ViewportSize, input.PreferredInput = size, used
 	engine:run(0.1)
 	for i, fault in faults do
 		faults[i] = `{fault.kind}  {fault.where}: {fault.detail}`

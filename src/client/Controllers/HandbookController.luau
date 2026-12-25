@@ -3,6 +3,7 @@
 	It has only the rules and advice for the chosen night.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
 local AnomalyConfig = require(Shared.Config.AnomalyConfig)
@@ -22,6 +23,15 @@ local open: () -> ()
 
 function HandbookController.open()
 	open()
+end
+
+-- What to press, on what the player holds now.
+local function keysFor(keys: { [string]: string }): string
+	local input = UserInputService.PreferredInput
+	if input == Enum.PreferredInput.Touch then
+		return keys.Touch
+	end
+	return if input == Enum.PreferredInput.Gamepad then keys.Gamepad else keys.Keyboard
 end
 
 local function writePages(parent: Instance)
@@ -57,7 +67,11 @@ local function writePages(parent: Instance)
 	for _, section in HandbookText.Sections do
 		if number >= (section.FromNight or 1) then
 			write(section.Title, heading)
-			for _, line in section.Lines do
+			local lines = table.clone(section.Lines)
+			if section.Keys then
+				table.insert(lines, 1, keysFor(section.Keys))
+			end
+			for _, line in lines do
 				local label = write(line)
 				Create.instance("UIPadding", { PaddingLeft = UDim.new(0, 18), Parent = label })
 				Create.instance("Frame", { -- the bullet
@@ -87,15 +101,24 @@ function HandbookController.start()
 		Size = UDim2.fromScale(1, 1),
 		Parent = modal.body,
 	})
-	SharedState.changed("Night"):Connect(function()
+	local function refreshPages()
 		writePages(pages)
-	end)
-	writePages(pages)
+	end
+	SharedState.changed("Night"):Connect(refreshPages)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshPages)
+	refreshPages()
 
 	local tile: TextButton
+	-- It stands out until it was read once, but not in bright yellow in front of someone who works at night.
+	local isRead = false
+	local function refreshTile()
+		local loud = if SharedState.get("State") == "Shift" then "Selected" else "Primary"
+		Create.setKind(tile, if isRead then "Secondary" else loud)
+	end
 	function open()
 		modal:open()
-		Create.setKind(tile, "Secondary") -- read once, so it no longer needs to stand out
+		isRead = true
+		refreshTile()
 	end
 	tile = Dock.add({
 		Name = "Handbook",
@@ -111,7 +134,8 @@ function HandbookController.start()
 			end
 		end,
 	})
-	Create.setKind(tile, "Primary")
+	SharedState.changed("State"):Connect(refreshTile)
+	refreshTile()
 	Net.remote(Net.Names.HandbookOpen).OnClientEvent:Connect(open)
 end
 

@@ -125,6 +125,13 @@ SoundConfig.Sounds = {
 	Failed = { Files = files("Failed", 1), Group = "Alerts", Level = -5, Ducks = -12 },
 	Heartbeat = { Files = files("Heartbeat", 1), Group = "Self", Level = -2 },
 
+	---------------------------------------------------------------- the player's own body. Nobody else hears it
+	Winded = { Files = files("Winded", 1), Group = "Self", Level = -9, Loop = true, Fade = 1.1 },
+	Gasp = { Files = files("Gasp", 1), Group = "Self", Level = -12, Pitch = 0.05, Gap = 9 },
+	Cloth = { Files = files("Cloth", 1), Group = "Self", Level = -21, Pitch = 0.12, Gap = 0.25 },
+	TorchOn = { Files = files("Torch", 1), Group = "Self", Level = -15, Pitch = 0.02 },
+	TorchOff = { Files = files("Torch", 1), Group = "Self", Level = -16, Speed = 0.84, Pitch = 0.02 },
+
 	---------------------------------------------------------------- the background. Not somewhere: all around
 	Title = { Files = files("Title", 1), Group = "Music", Level = -1, Loop = true, Fade = 2.5 },
 	BedNight = { Files = files("BedNight", 1), Group = "Ambience", Level = -6, Loop = true, Fade = 1.2 },
@@ -373,6 +380,24 @@ SoundConfig.Walls = table.freeze({
 	ShutDoor = { Loss = 11, Dull = 0.7 },
 	Wall = { Loss = 19, Dull = 1 },
 })
+
+-- dB that a step gains or loses, by the pace of whoever takes it. See MoveConfig
+SoundConfig.PaceSteps = table.freeze({ Sprint = 2.5, Crouch = -9 })
+
+--[[
+	How the room answers what happens in it: the steps, the doors, the things in it. Level is in dB below the
+	sound itself, Decay in seconds. The sounds have a little of it already, so this is only what tells a tiled shop
+	from the open night. "Hidden" is inside a locker or a dumpster.
+]]
+SoundConfig.Rooms = table.freeze({
+	Outside = { Level = -40, Decay = 0.4, Density = 0.3 },
+	Store = { Level = -15, Decay = 0.9, Density = 0.9 },
+	Back = { Level = -12, Decay = 1.1, Density = 1 },
+	Security = { Level = -18, Decay = 0.45, Density = 1 },
+	Lobby = { Level = -14, Decay = 0.8, Density = 0.8 },
+	Hidden = { Level = -9, Decay = 0.22, Density = 1 },
+})
+SoundConfig.RoomGroups = table.freeze({ "World", "Steps", "Machines" })
 
 SoundConfig.OwnSteps = -5 -- dB. A player hears their own steps all night, so they are softer than others'
 SoundConfig.SofterSudden = -9 -- dB, with the option for softer sudden sounds

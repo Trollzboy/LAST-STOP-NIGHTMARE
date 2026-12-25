@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
 local Products = require(Shared.Config.Products)
+local MotionConfig = require(Shared.Config.MotionConfig)
 local StationConfig = require(Shared.Config.StationConfig)
 local Inventory = require(Shared.Logic.Inventory)
 local Notify = require(script.Parent.Parent.Notify)
@@ -61,10 +62,12 @@ local function giveBox(player: Player)
 	part.CanQuery = false
 	part.CanTouch = false
 	part.Massless = true
-	part.CFrame = root.CFrame * CFrame.new(0, -0.1, -1.7)
+	part.CFrame = root.CFrame * MotionConfig.BoxPlace
 	part:SetAttribute("Prop", "StockBox")
 	CollectionService:AddTag(part, MapTags.Prop)
-	local weld = Instance.new("WeldConstraint")
+	-- A weld whose place can be changed: devices lift it from the floor. See CarryController.
+	local weld = Instance.new("Weld")
+	weld.C0 = MotionConfig.BoxPlace
 	weld.Part0 = root
 	weld.Part1 = part
 	weld.Parent = part

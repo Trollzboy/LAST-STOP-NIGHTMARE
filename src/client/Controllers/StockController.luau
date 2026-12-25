@@ -1,10 +1,13 @@
 --[[
 	Draws the items on each shelf from its Stock attribute. Local only: the server keeps the count.
-	Someone with a box sees a small sign with the count at every shelf that has room.
+	Someone with a box sees a small sign with the count at every shelf that has room. Items that are put there slide
+	in from the front, one after the other.
 ]]
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
@@ -20,10 +23,14 @@ local SIGN_WIDTH, SIGN_HEIGHT = 58, 30
 local SIGN_RANGE = 45 -- studs
 local SIGN_ABOVE = 0.8 -- studs over a low shelf. On a cooler it is at its middle
 local LOW_SHELF = 3 -- studs high
+local SLIDE_SECONDS, SLIDE_AFTER = 0.24, 0.06 -- each item, and the next one
+local SLIDE_FROM = Vector3.new(0.75, 0.16, 0) -- studs, out of the shelf
+local SLIDE_RANGE = 40 -- studs. Further away nobody sees it
 
 local StockController = {}
 
 local displays: { [BasePart]: { BasePart } } = {}
+local sliding: { [BasePart]: { home: CFrame, from: Vector3, age: number } } = {}
 
 -- One plain block per item, for products without a mesh.
 local function blocks(display: BasePart, color: Color3): { BasePart }
@@ -58,8 +65,32 @@ local function meshes(display: BasePart, name: string): { BasePart }
 	return items
 end
 
+local function slide(dt: number)
+	for item, way in sliding do
+		way.age += dt
+		local t = math.clamp(way.age / SLIDE_SECONDS, 0, 1)
+		item.CFrame = way.home + way.from * ((1 - t) * (1 - t))
+		if way.age >= 0 then
+			item.Transparency = 0
+		end
+		if t >= 1 then
+			sliding[item] = nil
+		end
+	end
+end
+
+-- Puts these items there now, instead of where they still slide to.
+local function settle(item: BasePart)
+	local way = sliding[item]
+	if way then
+		sliding[item] = nil
+		item.CFrame = way.home
+	end
+end
+
 local function clear(display: BasePart)
 	for _, item in displays[display] or {} do
+		sliding[item] = nil
 		item:Destroy()
 	end
 	displays[display] = nil
@@ -108,10 +139,13 @@ local function decorate(display: BasePart)
 	end
 	local refreshSign = createSign(display)
 	local shown: string?
+	local drawn = 0
 	local function refresh()
 		local product = Products.ById[display:GetAttribute("ProductId")]
 		local stock = display:GetAttribute("Stock") or 0
+		local before = drawn
 		if product and product.Id ~= shown then
+			before = stock -- it was so before we came
 			shown = product.Id
 			clear(display)
 			displays[display] = if Props.has(product.Id)
@@ -123,8 +157,27 @@ local function decorate(display: BasePart)
 				item.Parent = display
 			end
 		end
+		drawn = stock
+		local camera = workspace.CurrentCamera
+		if
+			GuiService.ReducedMotionEnabled
+			or not camera
+			or (camera.CFrame.Position - display.Position).Magnitude > SLIDE_RANGE
+		then
+			before = stock
+		end
+		local out = display.CFrame.Rotation
+			* (SLIDE_FROM * Vector3.new(if display:GetAttribute("Facing") == "West" then -1 else 1, 1, 1))
 		for i, item in displays[display] do
-			item.Transparency = if product and i <= stock then 0 else 1
+			local isThere = product ~= nil and i <= stock
+			if isThere and i > before then
+				settle(item)
+				item.Transparency = 1
+				sliding[item] = { home = item.CFrame, from = out, age = -SLIDE_AFTER * (i - before - 1) }
+			elseif not isThere or not sliding[item] then
+				settle(item)
+				item.Transparency = if isThere then 0 else 1
+			end
 		end
 		refreshSign()
 	end
@@ -140,6 +193,7 @@ function StockController.start()
 		decorate(display)
 	end
 	CollectionService:GetInstanceAddedSignal(MapTags.Shelf):Connect(decorate)
+	RunService.RenderStepped:Connect(slide)
 end
 
 return StockController

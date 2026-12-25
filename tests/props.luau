@@ -693,7 +693,9 @@ case("box: looks like a box in someone's hands", function()
 	local mesh = meshesIn(box)[1]
 	assert(mesh and box.LocalTransparencyModifier == 1)
 	assert((mesh.Position - box.Position).Magnitude < 0.05)
-	box.CFrame *= CFrame.new(10, 0, 4) * CFrame.Angles(0, 2, 0) -- as its weld to a walking player would
+	local before = box.CFrame.Position
+	Play.root(player).CFrame *= CFrame.new(10, 0, 4) * CFrame.Angles(0, 2, 0)
+	assert((box.CFrame.Position - before).Magnitude > 5, "it is not in their hands")
 	engine:run(0.1)
 	assert((mesh.Position - box.Position).Magnitude < 0.05, "stays in their hands")
 end)
@@ -714,7 +716,7 @@ case("stock: each display shows its own product, as many as are left", function(
 		equal(#items(), 6, product.Id)
 		for _, left in { 4, 0, 6 } do
 			display:SetAttribute("Stock", left)
-			engine:run(0.05)
+			engine:run(0.7) -- new ones slide in, one after the other
 			local visible = 0
 			for _, item in items() do
 				equal(item.ClassName, "MeshPart")

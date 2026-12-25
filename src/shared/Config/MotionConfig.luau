@@ -14,6 +14,8 @@
 	  Sway     moves a hand or the head back and forth: { What, By = { outward, up, forward }, Every = seconds }
 	  Faces    the chest turns to the thing being used
 	  Low      stays in place when there is less to do with the hands: legs may walk on
+	  Eye      for the player's own hands, as they see them: { aside, up, ahead } from the eyes in arm lengths.
+	           Without it they are where everybody else sees them, which is often below the own view
 ]]
 local function radians(list: { [string]: any }, keys: { string })
 	for _, key in keys do
@@ -437,6 +439,24 @@ local Poses = {
 		LeftOut = 35,
 		Chest = { 5, 0, 0 },
 	},
+	Torch = { -- the flashlight, in the hand that is not needed for doors and buttons
+		Order = 3,
+		In = 0.24,
+		Out = 0.3,
+		Low = true,
+		Left = { -0.08, -0.44, 0.52 },
+		LeftOut = 14,
+		Eye = { Left = { 0.4, -0.5, 0.78 } },
+	},
+	Paper = { -- a page, held up to read
+		Order = 8,
+		In = 0.3,
+		Out = 0.25,
+		Right = { -0.32, -0.2, 0.62 },
+		RightOut = 20,
+		Head = { -14, 0, 0 },
+		Eye = { Right = { 0.36, -0.6, 0.86 } }, -- by its lower corner. See PaperController
+	},
 	Register = { -- one hand on the counter
 		Order = 2,
 		In = 0.3,
@@ -461,6 +481,16 @@ local Poses = {
 		Out = 0.25,
 		Right = "At",
 		RightOut = 12,
+		Faces = true,
+	},
+	Door = { -- the lever, and a push
+		Order = 7,
+		Seconds = 0.85,
+		In = 0.14,
+		Out = 0.36,
+		Right = "At",
+		RightOut = 14,
+		Chest = { -5, 0, 0 },
 		Faces = true,
 	},
 	Generator = {
@@ -538,6 +568,7 @@ local Poses = {
 		Right = { 0.3, 0.86, 0.16 },
 		RightOut = 20,
 		Head = { 6, 0, 0 },
+		Eye = { Right = { 0.42, 0.06, 0.66 } },
 		Sway = { What = "Right", By = { 0.24, 0, 0 }, Every = 0.6 },
 	},
 	CallWatch = {
@@ -556,6 +587,7 @@ local Poses = {
 		Out = 0.3,
 		Right = { 0.18, 0.3, 0.42 },
 		RightOut = 15,
+		Eye = { Right = { 0.34, -0.14, 0.66 } },
 		Sway = { What = "Head", By = { 8, 0, 0 }, Every = 0.6 },
 	},
 	CallHide = {
@@ -567,6 +599,7 @@ local Poses = {
 		Left = { 0.2, -0.4, 0.6 },
 		RightOut = 10,
 		LeftOut = 10,
+		Eye = { Right = { 0.32, -0.3, 0.66 }, Left = { 0.32, -0.3, 0.66 } },
 		Crouch = 0.14,
 		Chest = { -8, 0, 0 },
 		Sway = { What = "Both", By = { 0, 0.14, 0 }, Every = 0.5 },
@@ -598,6 +631,12 @@ for _, pose in Poses do
 		if type(pose[key]) == "table" then
 			pose[key] = Vector3.new(pose[key][1], pose[key][2], pose[key][3])
 		end
+		if pose.Eye and pose.Eye[key] then
+			pose.Eye[key] = Vector3.new(pose.Eye[key][1], pose.Eye[key][2], pose.Eye[key][3])
+		end
+	end
+	if pose.Eye then
+		table.freeze(pose.Eye)
 	end
 	if pose.Sway then
 		local by = pose.Sway.By
@@ -651,7 +690,12 @@ return table.freeze({
 		LookRange = 18,
 		MostLook = math.rad(65),
 		LookSpeed = 9,
+		Crouch = 0.62, -- leg lengths
+		CrouchBend = math.rad(20),
 	}),
+
+	-- Where a box is carried, from the root part of whoever carries it. Its owner sees it lower: see OwnView.
+	BoxPlace = CFrame.new(0, -0.1, -1.7),
 
 	-- Beyond `Near` studs from the camera the simple animation takes over, completely from `Far` on.
 	Near = 75,

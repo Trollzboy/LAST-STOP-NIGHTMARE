@@ -123,6 +123,48 @@ local function longResults(player)
 	}
 end
 
+-- Roblox shows these prompts to a player, for the device they use, until the function it returns is called.
+local function showPrompts(engine, player, prompts: { any }): () -> ()
+	local input = engine.game:GetService("UserInputService")
+	local service = engine.game:GetService("ProximityPromptService")
+	local types = roblox.Enum.ProximityPromptInputType
+	local function hide()
+		for _, prompt in prompts do
+			engine.signal(prompt, "PromptHidden"):fire()
+		end
+	end
+	local function again()
+		hide()
+		local name = tostring(input.PreferredInput):match("%w+$")
+		local inputType = if name == "Touch"
+			then types.Touch
+			elseif name == "Gamepad" then types.Gamepad
+			else types.Keyboard
+		for _, prompt in prompts do
+			engine.signal(service, "PromptShown"):fire(function(owner)
+				return owner == player
+			end, prompt, inputType)
+		end
+	end
+	local connection = input:GetPropertyChangedSignal("PreferredInput"):Connect(again)
+	again()
+	return function()
+		connection:Disconnect()
+		hide()
+	end
+end
+
+-- The two a customer has: to serve and to report.
+local function customerPrompts(engine): { any }
+	local found = {}
+	for _, object in engine.workspace:GetDescendants() do
+		if object:IsA("ProximityPrompt") and object:GetAttribute("Kind") == "Customer" then
+			return { tagged(engine, "Register")[1].ProximityPrompt, object }
+		end
+	end
+	return found
+end
+
 function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?)
 	local function wants(name: string): boolean
 		return only == nil or table.find(only, name) ~= nil
@@ -240,7 +282,7 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 				"Payment",
 				"Cameras",
 				"CamerasDown",
-				"Prompt",
+				"TwoPrompts",
 			})
 		then
 			return
@@ -261,7 +303,9 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 	place(p, 4, 6)
 	Play.send(engine, players[3], "CallOut", 1)
 	engine:run(0.4)
+	local hidePrompts = showPrompts(engine, p, { tagged(engine, "Shelf")[1].ProximityPrompt })
 	show("Hud", engine, p)
+	hidePrompts()
 	p:SetAttribute("BoxCount", nil)
 	if wants("Handbook") then
 		press(engine, find(gui(p, "Dock"), "Handbook"))
@@ -284,7 +328,7 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 		press(engine, find(gui(p, "Dock"), "CallOuts"))
 		engine:run(0.5)
 	end
-	if wantsAny({ "Register", "Decide", "Report" }) then
+	if wantsAny({ "Register", "Decide", "Report", "TwoPrompts" }) then
 		place(p, table.unpack(Play.REGISTER_SPOT))
 		trigger(engine, tagged(engine, "Register")[1], p)
 		engine:run(0.5)
@@ -297,6 +341,7 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 		p:SetAttribute("BoxCount", 12)
 		Play.command(engine, p, "Event:Blackout")
 		engine:run(0.6)
+		hidePrompts = showPrompts(engine, p, customerPrompts(engine))
 		show("Decide", engine, p)
 		show("Register", engine, p)
 		press(engine, find(gui(p, "Register"), "Report"))
@@ -304,6 +349,9 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 		show("Report", engine, p)
 		press(engine, find(gui(p, "Report"), "Close"))
 		press(engine, find(gui(p, "Register"), "Leave"))
+		engine:run(0.3)
+		show("TwoPrompts", engine, p)
+		hidePrompts()
 		p:SetAttribute("BoxCount", nil)
 		engine:run(5)
 		place(p, 8, -20)
@@ -490,7 +538,8 @@ function Tour.world(visit: (string, any) -> ())
 	p:SetAttribute("BoxCount", nil)
 	local prompts = engine.game:GetService("ProximityPromptService")
 	for _, prompt in engine.workspace:GetDescendants() do
-		if prompt.ClassName == "ProximityPrompt" and prompt.Enabled then
+		-- A customer may have left since the list was made.
+		if prompt.ClassName == "ProximityPrompt" and prompt.Enabled and prompt.Parent then
 			for name, inputType in
 				{ Keyboard = inputs.Keyboard, Gamepad = inputs.Gamepad, Touch = inputs.Touch }
 			do

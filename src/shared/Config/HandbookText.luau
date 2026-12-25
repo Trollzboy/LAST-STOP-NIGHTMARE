@@ -1,5 +1,6 @@
 -- The Employee Handbook, after the rules about customers (see AnomalyConfig.Rules).
 -- FromNight: the first night of NightConfig whose handbook has the section.
+-- Keys: its first line, which depends on what the player holds in their hands.
 return table.freeze({
 	Intro = "Welcome to the night shift. Most customers are people. Some are not. Those break one of these rules:",
 	Torn = "The next pages have been torn out.", -- while not all the rules are in force
@@ -20,6 +21,18 @@ return table.freeze({
 				"No power? Reset the generator in the backroom.",
 				"Camera trouble? Reset it at the security desk.",
 				"If the rear exit opens by itself, close it.",
+			},
+		},
+		{
+			Title = "Getting around",
+			Keys = {
+				Keyboard = "Shift runs, Ctrl crouches, F is your flashlight. Tab frees the mouse.",
+				Gamepad = "Press the left stick to run, B to crouch and up on the D-pad for your flashlight.",
+				Touch = "The round buttons run, crouch and switch your flashlight on.",
+			},
+			Lines = {
+				"Running takes breath, and both hands: not with a box.",
+				"Crouch behind a counter or a car and you are harder to see.",
 			},
 		},
 		{

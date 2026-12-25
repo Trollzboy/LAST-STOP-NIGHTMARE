@@ -17,6 +17,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | Second lighting pass, fog and effects | Done | **Waiting for you** ([checklist](LIGHTING.md)) |
 | Characters and movement | Done | **Waiting for you** ([checklist](ANIMATION.md)) |
 | Sound | Done | **Waiting for you**: upload the sounds, then listen ([guide](SOUND.md)) |
+| First person: camera, arms, moving, flashlight, screen, sound | Done | **Waiting for you**: how it feels ([checklist](FIRST_PERSON.md#studio-checklist)) |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
 ## 1. Concept analysis
@@ -104,6 +105,8 @@ docs/
 | InteractionService | Every world interaction, with distance, state and rate checks | Phase 1 |
 | SpawnService *(added)* | Where characters appear, respawning, moving between lobby and station | Phase 1 |
 | DoorService *(added)* | Swinging doors | Phase 1 |
+| MoveService *(added)* | Who may sprint or crouch, their breath and their speed | First person |
+| FlashlightService *(added)* | Who has their flashlight on | First person |
 | CustomerService | Spawning, queues, movement, patience | Phase 2 |
 | StockService *(added)* | Shelf stock, supply boxes, restocking | Phase 2 |
 | RegisterService *(added)* | The queue, scanning and payment | Phase 2 |
@@ -339,7 +342,7 @@ All four recommendations were approved.
 | An anomaly you never decide about leaves like any impatient customer | Anything else would reveal what it was. |
 | Resetting your character while hunted or down does not help | It would be an escape button. |
 | Nothing new flashes | The flashing limit below also covers blackouts and scares. |
-| Sounds were empty slots at first. Since then 95 were made for the game: see [SOUND.md](SOUND.md) | I could not verify any sound from the Creator Store that I am allowed to use, so I did not guess. Everything a sound says is also on screen. |
+| Sounds were empty slots at first. Since then 99 were made for the game: see [SOUND.md](SOUND.md) | I could not verify any sound from the Creator Store that I am allowed to use, so I did not guess. Everything a sound says is also on screen. |
 
 ### Choices made during Phase 4
 
@@ -508,3 +511,22 @@ What was tested and what is open is in the [QA report](QA.md).
 | Nothing says how much reputation an answer brought | It would give the impostors away. |
 | Panels without buttons let touches through | On a phone they lie where the thumb walks. |
 | Random players are part of the tests | They press what no planned test would press. |
+
+### First person (after the QA)
+
+How it works, what it costs and what to test is in [FIRST_PERSON.md](FIRST_PERSON.md).
+
+| Choice | Reason |
+|---|---|
+| One script owns the camera, and takes off what it added before Roblox reads it again | Two scripts that move a camera fight, and small errors add up to a view that drifts. |
+| Nothing turns the view for the player, and no reaction lasts longer than about a second | That is what makes people sick. |
+| The own arms are the avatar's, moved by the same code as everybody's | They always match what others see, and any avatar works. |
+| Reporting moved from F to R | F is the flashlight in nearly every game of this kind. |
+| Sprinting costs breath, and walking is still faster than the Attendant | A reason to think, but never the reason somebody is caught. |
+| Crouching hides players behind counters and cars | It had to be useful, or nobody would do it. The Attendant sees from his eyes to theirs, as before. |
+| No battery | See [the flashlight](FIRST_PERSON.md#the-flashlight). |
+| Only the own flashlight casts shadows, and a lamp gives up its own for it | Never more than four at once, as before. |
+| Doors swing on each device; the server only says open or shut | Smooth on every connection, and still the server's decision. |
+| Prompts have one place on the screen instead of hanging in the world | Close to a thing they were too large, far away too small, and they covered what they were about. |
+| The crew list shrinks to what is urgent | It covered the best part of the view all night. |
+| No key animation | The game has no keys and no locks. New locks would be a new rule. |

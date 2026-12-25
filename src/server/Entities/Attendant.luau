@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local EntityConfig = require(Shared.Config.EntityConfig)
 local MapTags = require(Shared.Config.MapTags)
+local MoveConfig = require(Shared.Config.MoveConfig)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
 local HunterBrain = require(Shared.Logic.HunterBrain)
 local SharedState = require(Shared.SharedState)
@@ -46,6 +47,7 @@ local SPAWN_DISTANCE = 35
 local HEAD_WIDTH = 1.2 -- what the cap was made for
 local EYE_HEIGHT = Vector3.new(0, 2.6, 0)
 local HEAD_HEIGHT = Vector3.new(0, 1.4, 0)
+local CROUCHED_HEIGHT = HEAD_HEIGHT - Vector3.new(0, MoveConfig.CrouchEyes, 0)
 local DANGER = {
 	Watching = "Watching",
 	Hunting = "Hunting",
@@ -186,7 +188,9 @@ function Attendant:_sees(player: Player, isChasing: boolean): boolean
 	if not (isChasing or isInFront or distance <= CONFIG.SenseRange) then
 		return false
 	end
-	return HuntMap.canSee(self._root.Position + EYE_HEIGHT, root.Position + HEAD_HEIGHT)
+	-- Somebody who crouches is as low as they look, so a counter or a car can hide them.
+	local head = if player:GetAttribute("Pace") == "Crouch" then CROUCHED_HEIGHT else HEAD_HEIGHT
+	return HuntMap.canSee(self._root.Position + EYE_HEIGHT, root.Position + head)
 end
 
 function Attendant:_look(): (Player?, boolean)

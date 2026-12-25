@@ -6,6 +6,7 @@ require(Client.UI.Modal).start()
 require(Client.UI.Dock).start()
 require(Client.UI.Curtain).start()
 require(Client.UI.Chat).start()
+require(Client.UI.Cursor).start()
 require(Client.ProgressView).start()
 require(Client.Settings).start()
 require(Client.Tasks).start() -- before what shows them
@@ -14,26 +15,37 @@ require(Client.Place).start() -- before anything that looks or sounds different 
 require(Client.Audio.Sounds).start() -- before anything that is heard
 for _, name in
 	{
+		"EyeController", -- before anything that takes the camera, or shakes it
 		"AtmosphereController",
 		"TransitionController",
 		"MarkController",
 		"PromptController",
+		"ReticleController",
+		"KeyHintsController",
 		"HudController",
 		"NoticeController",
 		"UpgradeController",
 		"RecordController",
+		"PaperController",
 		"PagesController",
 		"LobbyController",
 		"ResultsController",
 		"NightTitleController",
 		"EndingController",
 		"RegisterController",
+		"DoorController", -- before the props, which follow the doors
+		"CarryController",
 		"PropController",
 		"SceneController",
 		"StockController",
 		"PumpController",
+		"MachineController",
 		"CustomerController",
+		"MoveController",
 		"MotionController",
+		"OwnBodyController",
+		"FlashlightController",
+		"TouchController",
 		"VehicleController",
 		"AutoDoorController",
 		"LightsController",
@@ -42,6 +54,7 @@ for _, name in
 		"SoundController",
 		"AmbienceController",
 		"StepsController",
+		"BodySoundController",
 		"WorldSoundController",
 		"DangerController",
 		"HidingController",

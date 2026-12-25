@@ -15,6 +15,7 @@ local SoundBag = require(Shared.Logic.SoundBag)
 local Client = script.Parent.Parent
 local Settings = require(Client.Settings)
 local Ear = require(script.Parent.Ear)
+local Echo = require(script.Parent.Echo)
 
 local MOST_COPIES = 3 -- of one file at the same time
 local LOOK_AGAIN = 0.2 -- seconds between looking what is between a machine and the ear
@@ -467,6 +468,7 @@ function Sounds.start()
 		end
 	end)
 	Ear.start()
+	Echo.start(groups)
 	RunService.RenderStepped:Connect(step)
 
 	-- So that the first time is not late: a sound that has to be fetched starts when it has arrived.

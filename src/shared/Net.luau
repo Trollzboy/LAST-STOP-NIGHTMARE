@@ -25,6 +25,8 @@ Net.Names = table.freeze({
 	ChooseNight = "ChooseNight", -- client -> server: (number in NightConfig)
 	BuyUpgrade = "BuyUpgrade", -- client -> server: (Id in UpgradeConfig, the level to buy)
 	SaveSetting = "SaveSetting", -- client -> server: (Id in SettingConfig, number of the choice)
+	Move = "Move", -- client -> server: (number in MoveConfig.Paces)
+	Flashlight = "Flashlight", -- client -> server: (on: boolean)
 	DebugRun = "DebugRun", -- client -> server: (command). Does nothing outside Studio.
 
 	ShiftResults = "ShiftResults", -- server -> client: (summary)

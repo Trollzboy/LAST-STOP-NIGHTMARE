@@ -1,4 +1,8 @@
--- The view from a hiding place, and the way out: a button, or jump on any device.
+--[[
+	The view from a hiding place, and the way out: a button, or jump on any device. The eyes move in and out, and
+	the edges of the gap close around the view. With Reduced Motion both are simply there.
+]]
+local GuiService = game:GetService("GuiService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +22,8 @@ local Theme = require(UI.Theme)
 
 local EYES = Vector3.new(0, 2.6, 0)
 local DEFAULT_VIEW = Vector3.new(0, 0, -10)
+local IN_SECONDS, OUT_SECONDS = 0.5, 0.35
+local BAR = 0.28 -- of the height of the screen, above and below
 
 local HidingController = {}
 
@@ -38,14 +44,16 @@ function HidingController.start()
 	-- Dark bars above and below, like looking out through a gap.
 	local shade = Create.screen("HidingShade", Theme.Layer.World, Enum.ScreenInsets.None)
 	shade.Enabled = false
-	for _, y in { 0, 0.72 } do
-		Create.instance("Frame", {
+	local bars = {}
+	for _, y in { 0, 1 } do
+		bars[y] = Create.instance("Frame", {
 			Name = "Bar",
+			AnchorPoint = Vector2.new(0, y),
 			BackgroundColor3 = Color3.new(0, 0, 0),
 			BackgroundTransparency = 0.08,
 			BorderSizePixel = 0,
 			Position = UDim2.fromScale(0, y),
-			Size = UDim2.fromScale(1, 0.28),
+			Size = UDim2.fromScale(1, BAR),
 			Parent = shade,
 		})
 	end
@@ -106,16 +114,40 @@ function HidingController.start()
 	SharedState.changed("Danger"):Connect(refreshDetail)
 	refreshDetail()
 
+	local function gap(isHiding: boolean)
+		if isHiding then
+			shade.Enabled = true
+			for y, bar in bars do
+				bar.Position = UDim2.fromScale(0, if y == 0 then -BAR else 1 + BAR)
+				Motion.to(bar, IN_SECONDS, { Position = UDim2.fromScale(0, y) })
+			end
+			return
+		end
+		for y, bar in bars do
+			Motion.to(bar, OUT_SECONDS, { Position = UDim2.fromScale(0, if y == 0 then -BAR else 1 + BAR) })
+		end
+		task.delay(OUT_SECONDS, function()
+			shade.Enabled = localPlayer:GetAttribute("Hiding") ~= nil
+		end)
+	end
+
 	localPlayer:GetAttributeChangedSignal("Hiding"):Connect(function()
 		local label = localPlayer:GetAttribute("Hiding")
 		if label and not gui.Enabled then
 			Motion.enter(panel, 0, 24)
 		end
+		if gui.Enabled ~= (label ~= nil) then
+			gap(label ~= nil)
+		end
 		gui.Enabled = label ~= nil
-		shade.Enabled = label ~= nil
 		Focus.set("Hiding", label ~= nil)
 		title.Text = `Hiding: {label}`
-		ViewPoint.set(label and viewFrom(label))
+		local seconds = if label then IN_SECONDS else OUT_SECONDS
+		ViewPoint.set(
+			label and viewFrom(label),
+			nil,
+			if GuiService.ReducedMotionEnabled then nil else seconds
+		)
 	end)
 
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")

@@ -2,7 +2,7 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, sound, a station that tells its own story, and clearer answers to everything a player does. All of it waits for testing in Studio and on real devices: see the [QA report](docs/QA.md).** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/SOUND.md](docs/SOUND.md) for the sound, [docs/STORY.md](docs/STORY.md) for the story and [docs/CLUES.md](docs/CLUES.md) for the clues in the world (both give everything away).
+**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, sound, a station that tells its own story, clearer answers to everything a player does, and a first-person view with arms, a flashlight, sprinting and crouching. All of it waits for testing in Studio and on real devices: see the [QA report](docs/QA.md).** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/FIRST_PERSON.md](docs/FIRST_PERSON.md) for the first-person view and the controls, [docs/SOUND.md](docs/SOUND.md) for the sound, [docs/STORY.md](docs/STORY.md) for the story and [docs/CLUES.md](docs/CLUES.md) for the clues in the world (both give everything away).
 
 **The game is silent until the sounds are uploaded to your Roblox account.** One command does it: see [docs/SOUND.md](docs/SOUND.md#bringing-the-sounds-in).
 
@@ -27,6 +27,9 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | Customers: patience, dialogue, looks, how common | `src/shared/Config/Customers.luau` |
 | How everybody walks, waits and uses their hands | `src/shared/Config/MotionConfig.luau` |
 | Clothes, hair and faces of customers | `src/shared/Config/OutfitConfig.luau` |
+| How the camera moves, and how much | `src/shared/Config/EyeConfig.luau` |
+| Walking, sprinting, crouching, breath | `src/shared/Config/MoveConfig.luau` |
+| The flashlight | `src/shared/Config/FlashlightConfig.luau` |
 | Night look: darkness, fog, colour by hour | `src/shared/Config/MoodConfig.luau` |
 | How places and events change that look | `src/shared/Config/LookConfig.luau` |
 | Mist, dust, light in the fog, the most particles | `src/shared/Config/EffectConfig.luau` |
@@ -58,6 +61,7 @@ rojo build -o build/LastStop.rbxl
 lune run tests/all       # everything, in parallel (about two minutes)
 lune run tests/logic     # only the rules
 lune run tests/map       # only the map: it has everything the code needs
+lune run tests/firstperson # only the view through the eyes: camera, arms, moving, flashlight, mouse
 lune run tests/game      # only full shifts, played in the built place by simulated players
 lune run tests/horror    # only the horror systems, one at a time
 lune run tests/team      # only playing together: goals, call-outs, leaving and coming back

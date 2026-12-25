@@ -165,6 +165,15 @@ end
 	a few lamps.
 ]]
 local shadowsAt: string? = nil
+local reserved = 0
+
+-- So many of the lamps with shadows make way for other lights with shadows, such as the player's flashlight.
+function LightsController.reserve(count: number)
+	if count ~= reserved then
+		reserved = count
+		shadowsAt = nil
+	end
+end
 
 local function moveShadows()
 	local place = Place.main()
@@ -177,7 +186,7 @@ local function moveShadows()
 			local order = part:GetAttribute(`Shadow{place}`)
 			local light = part:FindFirstChildOfClass("SpotLight") or part:FindFirstChildOfClass("PointLight")
 			if light then
-				light.Shadows = order ~= nil and order <= MOST_SHADOWS
+				light.Shadows = order ~= nil and order <= MOST_SHADOWS - reserved
 			end
 		end
 	end

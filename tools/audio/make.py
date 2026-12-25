@@ -353,6 +353,21 @@ def Breath(rng):
 
 
 @sound(loop=True)
+def Winded(rng):
+    """The player, out of breath. Quick, light and bright, so that nobody takes it for the Attendant: his is slow
+    and dry, and has a voice in it. Three breaths, none quite like the last."""
+    s = 4.2
+    t = clock(s)
+    into = hiss(s, shape([(400, -34), (1100, -8), (2300, 0), (4200, -7), (9000, -26)]), rng)
+    out = hiss(s, shape([(250, -26), (650, -3), (1200, 0), (2600, -9), (7000, -32)]), rng)
+    a, b = np.zeros(len(t)), np.zeros(len(t))
+    for k, (start, size) in enumerate(((0.02, 1.0), (1.45, 0.82), (2.8, 0.93))):
+        a += size * np.interp(t, [start, start + 0.16, start + 0.42, start + 0.55], [0, 0.55, 1, 0]) ** 1.3
+        b += size * np.interp(t, [start + 0.6, start + 0.7, start + 0.9, start + 1.28], [0, 1, 0.6, 0]) ** 1.2
+    return into * a * 0.42 + out * b * 0.8
+
+
+@sound(loop=True)
 def Crank(rng):
     """Winding up the generator: a ratchet, and metal that resists."""
     s = 2
@@ -659,6 +674,29 @@ def Nozzle(rng):
 def Page(rng):
     """A page in the hand. Recordings: bookFlip1, bookFlip2."""
     return mix(0.95, (band(recording("bookFlip2"), 300, 9000), 0, 0), (band(speed(recording("bookFlip1"), 0.85), 300, 8000), 0.3, -5))
+
+
+@sound()
+def Torch(rng):
+    """The switch of a flashlight. Recording: metalClick."""
+    push = ring(0.06, [(1450, 0, 0.03), (2900, -6, 0.018), (520, -5, 0.04)], rng, 0.0006)
+    return mix(0.24, (push, 0, 0), (push, 0.055, -5), (band(speed(recording("metalClick"), 1.7), 900, 7000), 0.0, -12))
+
+
+@sound()
+def Cloth(rng):
+    """A jacket, when somebody gets low or gets up. Recordings: cloth4, handleSmallLeather2."""
+    return mix(0.5, (band(speed(recording("cloth4"), 1.15), 250, 7000), 0, 0), (band(recording("handleSmallLeather2"), 300, 5000), 0.12, -12))
+
+
+@sound()
+def Gasp(rng):
+    """The player catches their breath. Only air, no voice."""
+    s = 0.62
+    air = hiss(s, shape([(400, -30), (1200, -5), (2400, 0), (4500, -6), (9500, -24)]), rng)
+    lips = hiss(s, shape([(300, -8), (700, 0), (1500, -10), (5000, -30)]), rng)
+    x = air * curve(s, [(0, 0), (0.05, 0.55), (0.3, 1), (0.36, 0), (s, 0)]) ** 1.2
+    return x + lips * curve(s, [(0, 0), (0.44, 0), (0.48, 0.5), (s, 0)]) * 0.35
 
 
 @sound()

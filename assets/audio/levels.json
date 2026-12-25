@@ -125,6 +125,13 @@
   "loudness": -17.0,
   "peak": -8.8
  },
+ "Cloth": {
+  "seconds": 0.332,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.4
+ },
  "Compressor": {
   "seconds": 1.747,
   "loop": false,
@@ -222,6 +229,13 @@
   "stereo": false,
   "loudness": -17.0,
   "peak": -2.9
+ },
+ "Gasp": {
+  "seconds": 0.618,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -10.6
  },
  "Generator": {
   "seconds": 8.0,
@@ -650,12 +664,26 @@
   "loudness": -23.0,
   "peak": -9.7
  },
+ "Torch": {
+  "seconds": 0.206,
+  "loop": false,
+  "stereo": false,
+  "loudness": -18.2,
+  "peak": -2.5
+ },
  "Warning": {
   "seconds": 2.491,
   "loop": false,
   "stereo": false,
   "loudness": -17.0,
   "peak": -11.7
+ },
+ "Winded": {
+  "seconds": 4.2,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -8.7
  },
  "Wrong": {
   "seconds": 1.53,

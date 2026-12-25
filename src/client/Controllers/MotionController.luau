@@ -13,9 +13,11 @@ local Shared = ReplicatedStorage.Shared
 local MotionConfig = require(Shared.Config.MotionConfig)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
 local TeamConfig = require(Shared.Config.TeamConfig)
+local Handles = require(Shared.Logic.Handles)
 local Motion = script.Parent.Parent.Motion
 local Person = require(Motion.Person)
 local Walker = require(Motion.Walker)
+local EyeController = require(script.Parent.EyeController)
 
 local BESIDE_VIEW = 0.35 -- as a share of the distance. Further to the side than this nothing can be seen
 local ALWAYS = 14 -- studs. This close, a body is moved even when it is behind the camera, for its shadow
@@ -94,6 +96,16 @@ function MotionController.callOut(player: Player, number: number)
 	person:play(callOut.Pose, at)
 end
 
+-- The player's own hands stay in a pose until this is called with nil.
+function MotionController.hold(name: string?)
+	local person = persons[Players.LocalPlayer]
+	if person and name then
+		person:begin(name, Vector3.zero)
+	elseif person then
+		person:finish()
+	end
+end
+
 -- Everybody who moves: customers and the Attendant by model, and players. For their footsteps.
 function MotionController.movers(): ({ [Model]: any }, { [Player]: any })
 	return walkers, persons
@@ -136,23 +148,29 @@ function MotionController.start()
 
 	-- Our own hands move at once, before the server knows.
 	local localPlayer = Players.LocalPlayer
-	local function thingOf(prompt: ProximityPrompt): BasePart?
+	local function thingOf(prompt: ProximityPrompt): (BasePart?, Vector3)
 		local part = prompt.Parent
-		return if part and part:IsA("BasePart") then part else nil
+		local root = rootOf(persons[localPlayer])
+		if part and part:IsA("BasePart") then
+			return part, if root then Handles.of(part, root.Position) else part.Position
+		end
+		return nil, Vector3.zero
 	end
 	ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt, player)
-		local part = thingOf(prompt)
+		local part, at = thingOf(prompt)
 		if part and (player == nil or player == localPlayer) then
-			persons[localPlayer]:begin(prompt:GetAttribute("Pose") or "FuelPump", part.Position)
+			persons[localPlayer]:begin(prompt:GetAttribute("Pose") or "FuelPump", at)
 		end
 	end)
 	ProximityPromptService.PromptButtonHoldEnded:Connect(function()
 		persons[localPlayer]:finish()
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
-		local part = thingOf(prompt)
+		local part, at = thingOf(prompt)
 		if part and prompt.HoldDuration == 0 then
-			persons[localPlayer]:play("Use", part.Position)
+			local isDoor = prompt:GetAttribute("Kind") == "Door"
+			persons[localPlayer]:play(if isDoor then "Door" else "Use", at, part)
+			EyeController.kick(if isDoor then "Door" else "Press")
 		end
 	end)
 

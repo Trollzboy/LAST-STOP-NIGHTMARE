@@ -393,7 +393,7 @@ case("a new player: Night 1, two rules, no events, and then Night 2", function()
 	equal(gui(p, "NightTitle").Enabled, true)
 	engine:run(8)
 	equal(gui(p, "NightTitle").Enabled, false)
-	assert(gui(p, "HUD").Clock.Shift.Text:find("Night 1, ends 6:00 AM", 1, true))
+	equal(gui(p, "Crew").Panel.Shift.Text, "Night 1, ends 6:00 AM")
 
 	-- Rules that are not in force cannot be reported.
 	Play.customerAtCounter(engine, p, "FacesAway")

@@ -1,20 +1,22 @@
 --[[
-	What a player needs to see all through a shift: the time, the station's reputation and what it earned, in one
-	bar next to Roblox's own buttons. Under it, what is wrong right now and which way to go. At the bottom, the box
-	in your arms: how much is left in it, and whether there is room for it.
+	What a player needs to see all through a shift, and no more than that, because it is in front of their own eyes:
+	one thin bar with the station's reputation, the time and what was earned. A change shows itself beside the bar for
+	a moment. Under it, what is wrong right now and which way to go. At the bottom, in one line, the box in your
+	arms, or how much breath is left while that is not all of it.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage.Shared
 local ShiftConfig = require(Shared.Config.ShiftConfig)
-local StoryConfig = require(Shared.Config.StoryConfig)
 local Clock = require(Shared.Logic.Clock)
 local Money = require(Shared.Logic.Money)
 local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
 local Tasks = require(Client.Tasks)
+local MoveController = require(script.Parent.MoveController)
 local ShiftClock = require(script.Parent.ShiftClock)
 local UI = Client.UI
 local Create = require(UI.Create)
@@ -27,11 +29,14 @@ local Theme = require(UI.Theme)
 
 local UPDATE_SECONDS = 0.25
 local LOW_REPUTATION = 25
-local WIDTH, HEIGHT, SIDE = 430, 68, 122
+local WIDTH, HEIGHT, SIDE = 336, Theme.HudHeight, 116
+local NEWS_WIDTH, NEWS_HEIGHT = 82, 28 -- beside the bar
 local CHANGE_SECONDS = 0.9 -- an amount that changed keeps its colour this long
 local GAIN_SECONDS = 2 -- and says by how much for this long
-local ALERT_WIDTH, ALERT_HEIGHT = 344, 38 -- on a phone it just fits between the messages and the crew list
-local BOX_WIDTH, BOX_HEIGHT = 330, 62
+local ALERT_WIDTH, ALERT_HEIGHT = 344, 36 -- on a phone it just fits between the messages and the crew list
+local ALERT_TOP = HEIGHT + 12
+local BOX_WIDTH, BOX_HEIGHT = 336, 38
+local BREATH_WIDTH = 150
 local DANGERS = {
 	Watching = { text = "Someone is standing outside", icon = "Eye", color = Theme.Accent, canWait = true },
 	Hunting = { text = "It is looking for you. Hide", icon = "Warning", color = Theme.Bad },
@@ -40,41 +45,46 @@ local DANGERS = {
 
 local HudController = {}
 
--- An amount with what it is below it, at the left or right end of the bar.
-local function amount(parent: Frame, name: string, caption: string, iconName: string, isRight: boolean)
+-- An amount at the left or right end of the bar, and what there is to say about it, outside the bar.
+local function amount(bar: Frame, name: string, iconName: string, isRight: boolean)
 	local side = if isRight then 1 else 0
 	local align = if isRight then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 	local cell = Create.box({
 		Name = name,
 		AnchorPoint = Vector2.new(side, 0),
-		Position = UDim2.new(side, if isRight then -Theme.Pad else Theme.Pad, 0, 0),
+		Position = UDim2.new(side, if isRight then -12 else 12, 0, 0),
 		Size = UDim2.fromOffset(SIDE, HEIGHT),
-		Parent = parent,
+		Parent = bar,
 	})
+	Icons.new(iconName, 18, Theme.Muted, {
+		AnchorPoint = Vector2.new(side, 0.5),
+		Position = UDim2.new(side, 0, 0.5, -2),
+	}).Parent =
+		cell
 	local value = Create.label({
 		Name = "Value",
 		Style = "Number",
-		TextSize = 24,
+		TextSize = 19,
 		TextXAlignment = align,
-		Position = UDim2.fromOffset(0, 5),
-		Size = UDim2.new(1, 0, 0, 30),
+		Position = UDim2.fromOffset(if isRight then 0 else 25, 0),
+		Size = UDim2.new(1, -25, 1, -4),
 		Parent = cell,
 	})
-	Icons.new(iconName, 16, Theme.Muted, {
-		AnchorPoint = Vector2.new(side, 0),
-		Position = UDim2.new(side, 0, 0, 37),
-	}).Parent =
-		cell
-	local label = Create.label({
+	local news = Create.instance("TextLabel", {
 		Name = "Caption",
-		Style = "Small",
-		Text = caption,
-		TextXAlignment = align,
-		Position = UDim2.fromOffset(if isRight then 0 else 21, 34),
-		Size = UDim2.new(1, -21, 0, 21),
+		AnchorPoint = Vector2.new(1 - side, 0.5),
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = Create.hudTransparency(),
+		BorderSizePixel = 0,
+		FontFace = Theme.FontBold,
+		Position = UDim2.new(side, if isRight then 12 + 6 else -12 - 6, 0.5, 0),
+		Size = UDim2.fromOffset(NEWS_WIDTH, NEWS_HEIGHT),
+		Text = "",
+		TextSize = 17,
+		Visible = false,
 		Parent = cell,
-	})
-	return value, label
+	}, { Create.corner(Theme.CornerSmall) })
+	return value, news
 end
 
 function HudController.start()
@@ -89,32 +99,25 @@ function HudController.start()
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 5),
 		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+		BackgroundTransparency = Create.hudTransparency(),
 		Parent = gui,
 	})
-	local reputationLabel, reputationCaption = amount(bar, "Reputation", "Reputation", "Medal", false)
-	local moneyLabel, moneyCaption = amount(bar, "Money", "Earned", "Cash", true)
+	local reputationLabel, reputationCaption = amount(bar, "Reputation", "Medal", false)
+	local moneyLabel, moneyCaption = amount(bar, "Money", "Cash", true)
 	local timeLabel = Create.label({
 		Name = "Time",
 		Style = "Number",
-		TextSize = 30,
+		TextSize = 22,
 		TextColor3 = Theme.Accent,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(SIDE, 3),
-		Size = UDim2.new(1, -2 * SIDE, 0, 34),
-		Parent = bar,
-	})
-	local shiftLabel = Create.label({
-		Name = "Shift",
-		Style = "Small",
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(SIDE, 34),
-		Size = UDim2.new(1, -2 * SIDE, 0, 21),
+		Position = UDim2.fromScale(0, 0),
+		Size = UDim2.new(1, 0, 1, -4),
 		Parent = bar,
 	})
 	local progress = Create.meter({
 		Name = "Progress",
-		Position = UDim2.new(0, Theme.Pad, 1, -9),
-		Size = UDim2.new(1, -2 * Theme.Pad, 0, 4),
+		Position = UDim2.new(0, 12, 1, -6),
+		Size = UDim2.new(1, -24, 0, 3),
 		Parent = bar,
 	})
 	-- What the Attendant is doing, and what is wrong at the station, with an arrow to where it is put right.
@@ -134,8 +137,8 @@ function HudController.start()
 		})
 		return banner, pointer
 	end
-	local first, firstPointer = createAlert("Alert", 80)
-	local second, secondPointer = createAlert("Alert2", 80 + ALERT_HEIGHT + 6)
+	local first, firstPointer = createAlert("Alert", ALERT_TOP)
+	local second, secondPointer = createAlert("Alert2", ALERT_TOP + ALERT_HEIGHT + 6)
 
 	local box = Create.panel({
 		Name = "Box",
@@ -144,34 +147,60 @@ function HudController.start()
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -Theme.Margin),
 		Size = UDim2.fromOffset(BOX_WIDTH, BOX_HEIGHT),
+		BackgroundTransparency = Create.hudTransparency(),
 		Visible = false,
 		Parent = gui,
 	})
-	Icons.new("Box", 30, Theme.Accent, {
+	Icons.new("Box", 20, Theme.Accent, {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 14, 0.5, -3),
+		Position = UDim2.new(0, 11, 0.5, -2),
 	}).Parent =
 		box
 	local boxCount = Create.label({
 		Name = "Count",
 		Style = "Strong",
-		Position = UDim2.fromOffset(58, 6),
-		Size = UDim2.new(1, -58 - 12, 0, 24),
+		TextSize = 17,
+		Position = UDim2.fromOffset(39, 0),
+		Size = UDim2.new(0, 144, 1, -4),
 		Parent = box,
 	})
 	local boxAdvice = Create.label({
 		Name = "Advice",
 		Style = "Small",
-		Position = UDim2.fromOffset(58, 28),
-		Size = UDim2.new(1, -58 - 12, 0, 21),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 0),
+		Size = UDim2.new(0, 138, 1, -4),
 		Parent = box,
 	})
 	local boxMeter = Create.meter({
 		Name = "Left",
-		Position = UDim2.new(0, 14, 1, -9),
-		Size = UDim2.new(1, -28, 0, 4),
+		Position = UDim2.new(0, 11, 1, -6),
+		Size = UDim2.new(1, -22, 0, 3),
 		Parent = box,
 	})
+
+	-- Nobody can run with a box, so breath takes its place. Only while it is not full.
+	local breath = Create.meter({
+		Name = "Breath",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -Theme.Margin - 8),
+		Size = UDim2.fromOffset(BREATH_WIDTH, 5),
+		Visible = false,
+		Parent = gui,
+	})
+	local function refreshBreath()
+		local left, isSpent = MoveController.breath()
+		local isTaken = Focus.has("Register") or Focus.has("Cameras") or Focus.has("Hiding")
+		local isShown = left < 0.995 and not isTaken and not box.Visible
+		if breath.Visible ~= isShown then
+			breath.Visible = isShown
+		end
+		if isShown then
+			Create.setMeter(breath, left, if isSpent then Theme.Bad else Theme.Text)
+		end
+	end
+	RunService.RenderStepped:Connect(refreshBreath)
 
 	-- The most important first. A phone has room for one, and there somebody who only stands outside can wait.
 	local function refreshAlerts()
@@ -244,12 +273,12 @@ function HudController.start()
 			Motion.to(label, CHANGE_SECONDS, { TextColor3 = normal })
 		end
 	end
-	-- The caption says for a moment by how much. A newer change takes its place.
+	-- Beside the bar it says for a moment by how much. A newer change takes its place.
 	local gains: { [TextLabel]: number } = {}
 	local function gain(caption: TextLabel, text: string, color: Color3, after: () -> ())
 		local serial = (gains[caption] or 0) + 1
 		gains[caption] = serial
-		caption.Text, caption.TextColor3 = text, color
+		caption.Text, caption.TextColor3, caption.Visible = text, color, true
 		task.delay(GAIN_SECONDS, function()
 			if gains[caption] == serial then
 				gains[caption] = 0
@@ -261,11 +290,12 @@ function HudController.start()
 	local isCounting = false -- the first amounts of a shift are not a change
 	local function captionReputation()
 		local isLow = (SharedState.get("Reputation") or 0) <= LOW_REPUTATION
-		reputationCaption.Text = if isLow then "Too low" else "Reputation"
-		reputationCaption.TextColor3 = if isLow then Theme.Bad else Theme.Muted
+		reputationCaption.Text = if isLow then "Too low" else ""
+		reputationCaption.TextColor3 = Theme.Bad
+		reputationCaption.Visible = isLow and SharedState.get("Earnings") ~= nil
 	end
 	local function captionMoney()
-		moneyCaption.Text, moneyCaption.TextColor3 = "Earned", Theme.Muted
+		moneyCaption.Text, moneyCaption.Visible = "", false
 	end
 	local function refreshStation()
 		local now, earned = SharedState.get("Reputation") or 0, SharedState.get("Earnings") or 0
@@ -315,10 +345,6 @@ function HudController.start()
 			local time = hour and Clock.format(hour)
 			if hour and time ~= timeLabel.Text then
 				timeLabel.Text = time
-				local number, ends = SharedState.get("Night"), `ends {Clock.format(ShiftConfig.EndHour)}`
-				shiftLabel.Text = if number <= StoryConfig.LastNight
-					then `Night {number}, {ends}`
-					else `Night shift {ends}`
 				local length = ShiftConfig.EndHour - ShiftConfig.StartHour
 				Create.setMeter(progress, (hour - ShiftConfig.StartHour) / length)
 			end

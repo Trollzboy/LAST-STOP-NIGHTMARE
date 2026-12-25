@@ -1,5 +1,6 @@
 --[[
-	Moves this player's camera somewhere else, for the title, the security cameras and hiding places.
+	Moves this player's camera somewhere else, for the title, the security cameras and hiding places. All the
+	rest of the time they look through their own eyes: see EyeController.
 	World prompts are switched off meanwhile, while the player is down, because none would work, and while a window
 	is open, so that a key pressed there does not open a door behind it.
 ]]
@@ -16,6 +17,11 @@ local NORMAL_VIEW = 70 -- Roblox's own field of view, in degrees
 local current: CFrame? = nil
 local currentView = NORMAL_VIEW
 local connection: RBXScriptConnection? = nil
+local coming = nil :: { from: CFrame, view: number, age: number, length: number }?
+local ownView: () -> number = function()
+	return NORMAL_VIEW
+end
+local comeBack: ((CFrame, number) -> ())? = nil
 
 local function refreshPrompts()
 	ProximityPromptService.Enabled = current == nil
@@ -23,28 +29,61 @@ local function refreshPrompts()
 		and not Modal.isAnyOpen()
 end
 
-local function hold()
+local function hold(dt: number)
 	local camera = workspace.CurrentCamera
-	if current and camera then
-		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = current
-		camera.FieldOfView = currentView
+	if not current or not camera then
+		return
 	end
+	local place, view = current, currentView
+	if coming then
+		coming.age += dt
+		local t = math.min(coming.age / coming.length, 1)
+		local eased = t * t * (3 - 2 * t)
+		place = coming.from:Lerp(current, eased)
+		view = coming.view + (currentView - coming.view) * eased
+		if t >= 1 then
+			coming = nil
+		end
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = place
+	camera.FieldOfView = view
 end
 
--- nil gives the normal camera back. A small `fieldOfView` is like a long lens.
-function ViewPoint.set(cframe: CFrame?, fieldOfView: number?)
+--[[
+	nil gives the player their own eyes back. A small `fieldOfView` is like a long lens. With `seconds`, the view
+	moves there; without, it cuts.
+]]
+function ViewPoint.set(cframe: CFrame?, fieldOfView: number?, seconds: number?)
+	local camera = workspace.CurrentCamera
+	coming = if cframe
+			and seconds
+			and camera
+		then { from = camera.CFrame, view = camera.FieldOfView, age = 0, length = seconds }
+		else nil
 	current, currentView = cframe, fieldOfView or NORMAL_VIEW
 	if cframe and not connection then
 		connection = RunService.RenderStepped:Connect(hold)
 	elseif not cframe and connection then
 		connection:Disconnect()
 		connection = nil
-		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-		workspace.CurrentCamera.FieldOfView = NORMAL_VIEW
+		if seconds and comeBack then
+			comeBack(camera.CFrame, seconds)
+		end
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = ownView()
 	end
-	hold()
+	hold(0)
 	refreshPrompts()
+end
+
+function ViewPoint.isElsewhere(): boolean
+	return current ~= nil
+end
+
+-- For EyeController: the player's normal view, and what makes the way back smooth.
+function ViewPoint.onReturn(view: () -> number, back: (CFrame, number) -> ())
+	ownView, comeBack = view, back
 end
 
 function ViewPoint.start()

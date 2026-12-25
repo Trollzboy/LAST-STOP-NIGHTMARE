@@ -20,6 +20,9 @@ local STEP = 0.35
 local NAMES = { "Casey", "Robin", "Sam", "Alex" }
 local DEVICES = { "SmallPhone", "Phone", "Tablet", "Laptop", "Desktop", "SmallAndroid", "Window", "Console" }
 local KEYS = { "H", "C", "Q", "O", "E", "Return" }
+for _, key in { "LeftShift", "LeftControl", "F", "Tab", "One", "Three", "ButtonL3", "ButtonB", "DPadUp" } do
+	table.insert(KEYS, key)
+end
 -- What players without Studio do not have.
 local NOT_THEIRS = { Debug = true }
 
@@ -130,9 +133,12 @@ local function evening(seed: number)
 			end
 		elseif roll < 0.85 then
 			local key = roblox.Enum.KeyCode[random.pick(KEYS)]
-			engine.signal(input, "InputBegan"):fire(function(owner)
-				return owner == player
-			end, { KeyCode = key }, random.next() < 0.1)
+			-- Some keys are let go again, others stay down.
+			engine
+				.signal(input, if random.next() < 0.75 then "InputBegan" else "InputEnded")
+				:fire(function(owner)
+					return owner == player
+				end, { KeyCode = key }, random.next() < 0.1)
 			did.keys += 1
 		elseif roll < 0.95 and root and not root.Anchored then
 			root.CFrame =

@@ -10,7 +10,7 @@ What the game sounds like, why, how to bring the sounds in, and how to change th
 
 | Found | Now |
 |---|---|
-| Every sound was an empty slot | 95 files for 77 different sounds, all made for this game |
+| Every sound was an empty slot | 99 files, all made for this game |
 | Everything would have been heard "in the head", from nowhere | Whatever happens somewhere is heard from there: steps, doors, pumps, cars, machines, him |
 | A single warning tone for six different events | Each event sounds like what its message says: a lock turns, something falls over, the cameras crackle, the birds go quiet |
 | No steps except Roblox's one plastic sound | Tile, stone, wood and ground, for players, customers and the Attendant, each exactly when a foot comes down |
@@ -43,6 +43,8 @@ No car ever passes on the highway. It was moved in 1989.
 | Every full hour | The clock strikes: once at one o'clock, five times at five. Not while he is there |
 | The last five seconds of the countdown, the night's title, the results, a new level, an upgrade | A short sound each |
 
+**The player's own body** is heard by that player alone: steps that follow the feet they see, louder in a sprint and nearly silent when crouched, breath when it runs short or after a chase, a gasp when they are seen, and cloth. **Every room answers with its own echo**: `Rooms` in `SoundConfig`. Screens, warnings and breath have none.
+
 **Nothing gives an anomaly away.** All customers sound the same. One of the rules in the Handbook is about somebody who slides instead of walking: that one makes no steps, just as the eyes can see. A test plays a customer of every kind and compares.
 
 **Nothing is told by sound alone.** Whatever matters is also on the screen in words.
@@ -68,7 +70,7 @@ Measured in six parts of a night that the real game code played to a simulated p
 
 ## Bringing the sounds in
 
-The files are in `assets/audio`. Roblox plays only sounds that were uploaded to it, by the owner of the game. **95 files is nearly all that an account without an ID check may upload in 30 days (100). With an ID check it is 2,000** ([Roblox](https://create.roblox.com/docs/sound/assets)). Uploading is free, and Roblox checks each file before it can be heard.
+The files are in `assets/audio`. Roblox plays only sounds that were uploaded to it, by the owner of the game. **99 files is nearly all that an account without an ID check may upload in 30 days (100). With an ID check it is 2,000** ([Roblox](https://create.roblox.com/docs/sound/assets)). Uploading is free, and Roblox checks each file before it can be heard.
 
 Choose one of the two ways.
 
@@ -86,7 +88,7 @@ It uploads all files and writes their ids into the game. Nothing has to be inser
    ```
 
    This uploads one sound, to see that it works. Then leave out `Warning` for all the others. If the game belongs to a group, write `group` and the number of the group.
-4. Build the place again, or let Rojo sync. The Output window says `[Sounds] 95 of 95 in use`.
+4. Build the place again, or let Rojo sync. The Output window says `[Sounds] 99 of 99 in use`.
 5. Delete the key.
 
 If Roblox refuses one, the tool stops and says why. Run it again and it goes on where it stopped; it never uploads one twice. Never put the key in a file or in the chat.
@@ -142,7 +144,7 @@ The volume of everything together is in Roblox's own menu.
 Put on headphones first, then try your phone's speaker. Start with a low volume.
 
 **Do they work?**
-- [ ] The Output window says `[Sounds] 95 of 95 in use`, with no red lines about sounds.
+- [ ] The Output window says `[Sounds] 99 of 99 in use`, with no red lines about sounds.
 - [ ] Your own steps: only my sound, not Roblox's plastic one as well.
 
 **Places**

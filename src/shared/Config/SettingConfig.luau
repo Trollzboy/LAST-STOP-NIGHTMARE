@@ -46,4 +46,26 @@ return table.freeze({
 		Choices = { "On", "Off" },
 		Default = 1,
 	},
+	-- What it does is in EyeConfig: Views and Amounts.
+	{
+		Id = "View",
+		Name = "View width",
+		Detail = "Wider shows more at the sides",
+		Choices = { "Narrow", "Normal", "Wide" },
+		Default = 2,
+	},
+	{
+		Id = "Motion",
+		Name = "Camera motion",
+		Detail = "Steps, breathing and scares",
+		Choices = { "Full", "Less", "Off" },
+		Default = 1,
+	},
+	{
+		Id = "Keys",
+		Name = "Run and crouch keys",
+		Detail = "Hold the key, or press once",
+		Choices = { "Hold", "Press" },
+		Default = 1,
+	},
 })

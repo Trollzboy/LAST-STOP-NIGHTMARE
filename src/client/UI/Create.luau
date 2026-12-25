@@ -81,6 +81,11 @@ function Create.list(gap: number, isAcross: boolean?): UIListLayout
 	})
 end
 
+-- How see-through what is always on the screen is. Players can ask Roblox for less of that.
+function Create.hudTransparency(): number
+	return Theme.HudTransparency * GuiService.PreferredTransparency
+end
+
 -- An invisible box to put things in.
 function Create.box(properties: Properties, children: { Instance }?): Frame
 	return build("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0 }, properties, {}, children)

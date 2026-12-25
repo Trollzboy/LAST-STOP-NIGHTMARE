@@ -27,6 +27,7 @@ Theme.Raised = rgb(37, 41, 51) -- rows and ordinary buttons
 Theme.RaisedHover = rgb(52, 57, 70)
 Theme.Sunk = rgb(9, 10, 13) -- displays and empty bars
 Theme.PanelTransparency = 0.07
+Theme.HudTransparency = 0.24 -- what is always there while playing: the world shows through a little more
 Theme.ShadeTransparency = 0.35
 
 -- Print. All of it has at least 4.5:1 contrast on every dark surface.
@@ -81,6 +82,7 @@ Theme.Margin = 10 -- from the edge of the screen
 Theme.Corner = 10 -- windows
 Theme.CornerSmall = 6 -- buttons, rows and chips
 Theme.ButtonHeight = 60 -- still above the 44 px touch minimum at the smallest scale
+Theme.HudHeight = 40 -- of the clock at the top. News goes below it
 Theme.TopBar = 80 -- the height of Roblox's own buttons at the top left, on a phone
 
 -- Seconds. Everything is instant for players who ask Roblox for less motion.
@@ -90,6 +92,7 @@ Theme.Smooth = 0.22
 -- Which screen is in front of which.
 Theme.Layer = table.freeze({
 	World = 0, -- over the picture only: camera lines, dark edges
+	Prompts = 6, -- what can be used here, and the dot in the middle
 	Hud = 10,
 	Crew = 11,
 	Dock = 12,

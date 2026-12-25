@@ -13,6 +13,8 @@ Net.createRemotes()
 require(script.Parent.Collisions).start()
 require(script.Parent.Presence).start()
 require(Services.SpawnService).start()
+require(Services.MoveService).start()
+require(Services.FlashlightService).start()
 require(Services.DoorService).start()
 require(Services.DataService).start()
 require(Services.NightService).start() -- before the services that ask what tonight is like

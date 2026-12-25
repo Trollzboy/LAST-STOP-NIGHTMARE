@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
+local Handles = require(Shared.Logic.Handles)
 local SharedState = require(Shared.SharedState)
 local Acts = require(script.Parent.Parent.Acts)
 local Requests = require(script.Parent.Parent.Requests)
@@ -38,7 +39,7 @@ type Options = {
 	HoldSeconds: number?,
 	Range: number?,
 	Enabled: boolean?,
-	SecondKey: boolean?, -- F or gamepad Y, so it can show next to another prompt
+	SecondKey: boolean?, -- R or gamepad Y, so it can show next to another prompt
 	NeedsSight: boolean?, -- not offered through a wall
 }
 type Changes = { ActionText: string?, ObjectText: string?, Enabled: boolean? }
@@ -63,6 +64,12 @@ end
 local function refresh(part: BasePart)
 	local entry = entries[part]
 	entry.prompt.Enabled = entry.enabled and entry.handler.states[SharedState.get("State")] == true
+end
+
+-- Where their hand goes. For looks only.
+local function handOf(player: Player, part: BasePart): Vector3
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return if root then Handles.of(part, root.Position) else part.Position
 end
 
 local function letGo(entry: Entry, player: Player)
@@ -91,7 +98,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 	prompt.MaxActivationDistance = range
 	prompt.RequiresLineOfSight = options.NeedsSight == true
 	if options.SecondKey then
-		prompt.KeyboardKeyCode = Enum.KeyCode.F
+		prompt.KeyboardKeyCode = Enum.KeyCode.R -- F is the flashlight
 		prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 		prompt.UIOffset = Vector2.new(0, 80)
 	end
@@ -113,7 +120,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 	prompt.PromptButtonHoldBegan:Connect(function(player)
 		if entry.enabled and Requests.isAble(player) then
 			entry.holders[player] = true
-			Acts.start(player, pose, part.Position)
+			Acts.start(player, pose, handOf(player, part))
 		end
 	end)
 	prompt.PromptButtonHoldEnded:Connect(function(player)
@@ -128,7 +135,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 		then
 			letGo(entry, player)
 			if prompt.HoldDuration == 0 then
-				Acts.play(player, "Use", part.Position)
+				Acts.play(player, if options.Kind == "Door" then "Door" else "Use", handOf(player, part))
 			end
 			handler.action(player, part)
 		end
