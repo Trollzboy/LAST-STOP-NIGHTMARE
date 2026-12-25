@@ -14,14 +14,22 @@ local CLEARLY = 0.6
 
 Look.Outside = "Outside"
 
--- How bright it is where these places meet. See LookConfig.Eyes.
-function Look.bright(weights: { [string]: number }, bright: { [string]: number }): number
-	local sum, rest = 0, 1
-	for place, weight in weights do
-		sum += (bright[place] or bright.Outside) * weight
+-- How much of what is here belongs to none of these places: 1 is the open night.
+function Look.open(weights: { [string]: number }): number
+	local rest = 1
+	for _, weight in weights do
 		rest -= weight
 	end
-	return sum + math.max(rest, 0) * bright.Outside
+	return math.max(rest, 0)
+end
+
+-- How bright it is where these places meet. See LookConfig.Eyes.
+function Look.bright(weights: { [string]: number }, bright: { [string]: number }): number
+	local sum = Look.open(weights) * bright.Outside
+	for place, weight in weights do
+		sum += (bright[place] or bright.Outside) * weight
+	end
+	return sum
 end
 
 -- Lets the eyes follow the light. Returns what they are used to now, and how much that changes the exposure.

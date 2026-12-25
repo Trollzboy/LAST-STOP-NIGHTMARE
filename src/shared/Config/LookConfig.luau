@@ -10,11 +10,15 @@ end
 
 return table.freeze({
 	--[[
-		Places are the boxes in the map with the tag LightZone. Outside all of them the hour is shown as it is.
+		Places are the boxes in the map with the tag LightZone. Outside is where none of them is.
 		Within SOFT_EDGE studs of a box its look fades in, so walking through a door never jumps.
 	]]
 	SoftEdge = 5,
 	Places = {
+		Outside = { -- the open road at night: dark, but the eye finds the ground, the trees and the way
+			Lighting = { ExposureCompensation = 0.22, OutdoorAmbient = multiply(1.3, 1.28, 1.24) },
+			Grade = { Contrast = -0.05 },
+		},
 		Store = { -- fluorescent: a little green, clean and too bright to feel safe
 			Lighting = { ExposureCompensation = -0.05 },
 			Atmosphere = { Density = -0.14 },

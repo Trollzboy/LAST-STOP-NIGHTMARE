@@ -51,10 +51,10 @@ local function sway(clock: number, isStill: boolean)
 	local parts, places = {}, {}
 	local eye = workspace.CurrentCamera.CFrame.Position
 	for part, pieces in PropController.swaying() do
-		if not isStill and (part.Position - eye).Magnitude > CONFIG.SwayNear then
+		local spec = CONFIG.Sway[part:GetAttribute("Prop")]
+		if not isStill and (part.Position - eye).Magnitude > (spec.Near or CONFIG.SwayNear) then
 			continue
 		end
-		local spec = CONFIG.Sway[part:GetAttribute("Prop")]
 		for _, piece in pieces do
 			local rest = part.CFrame * piece.offset
 			local foot = footOf(rest, piece.mesh.Size)

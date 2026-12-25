@@ -41,6 +41,9 @@ FILES = {
     "LastStopStory": {
         "traces": ("Crews", "Belongings", "Roadside", "HaleCar"),
     },
+    "LastStopNeglect": {
+        "neglect": ("Shelter", "Bus", "Growth", "Stains", "Shapes"),
+    },
 }
 SETS = {module: names for sets in FILES.values() for module, names in sets.items()}
 OUT = os.path.join(ROOT, "assets", "props")
@@ -56,7 +59,11 @@ def bake_one(folder, atlas, size):
     module = importlib.import_module(next(m for m, names in SETS.items() if atlas in names))
     spec = module.ATLASES[atlas]
     bake.reset()
-    bake.bake(atlas, spec["make"](), os.path.join(folder, "textures"), size=min(size, spec["size"]), cutout=spec.get("cutout", False))
+    textures, size = os.path.join(folder, "textures"), min(size, spec["size"])
+    if spec.get("paint"):
+        bake.printed(atlas, spec["make"](), textures, size=size)
+    else:
+        bake.bake(atlas, spec["make"](), textures, size=size, cutout=spec.get("cutout", False))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, atlas + ".blend"))
 
 

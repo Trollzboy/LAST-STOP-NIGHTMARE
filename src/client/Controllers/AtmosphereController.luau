@@ -102,11 +102,13 @@ local function draw()
 	drawnAt = os.clock()
 	local hour = hourNow()
 	local look = Look.at(MoodConfig, hour)
-	for place, weight in Place.weights() do
+	local weights = Place.weights()
+	for place, weight in weights do
 		if LookConfig.Places[place] then
 			Look.add(look, LookConfig.Places[place], weight)
 		end
 	end
+	Look.add(look, LookConfig.Places.Outside, Look.open(weights))
 	local weather = Weather.now() :: any
 	for name, change in LookConfig.Weather do
 		Look.add(look, change, weather[name])

@@ -68,7 +68,7 @@ end
 local HOURS = { 0, 0.75, 1.5, 2.25, 3, 3.9, 4.75, 5.4, 6 }
 local EVENTS = { "Blackout", "Hunted", "Down", "Hiding", "Camera" }
 local WEATHERS = { {}, { "Fog" }, { "Rain" }, { "Rain", "Fog" } }
-local PLACES = { "Outside" }
+local PLACES = {}
 for place in LookConfig.Places do
 	table.insert(PLACES, place)
 end

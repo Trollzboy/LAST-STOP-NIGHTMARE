@@ -7,6 +7,7 @@ local Flicker = require("../src/shared/Logic/Flicker")
 local NightConfig = require("../src/shared/Config/NightConfig")
 local Scenes = require("../src/shared/Logic/Scenes")
 local ShelfLayout = require("../src/shared/Logic/ShelfLayout")
+local PropManifest = require("./load")("src/shared/Config/PropManifest")
 local PageConfig = require("../src/shared/Config/PageConfig")
 local Products = require("./load")("src/shared/Config/Products")
 local case, equal = Check.case, Check.equal
@@ -593,6 +594,45 @@ case("a blackout turns off the station's lights and turns on the emergency ones"
 	assert(out >= 20, `only {out} lights go out`)
 	for _, part in tagged[MapTags.EmergencyLight] do
 		equal(part:FindFirstChildOfClass("PointLight").Enabled, false, `{part.Name} starts off`)
+	end
+end)
+
+case("neglect: nothing of it is in anybody's way, and only the bus shelter's lamp burns", function()
+	local folder, props, lights = map.Neglect, {}, {}
+	for _, thing in folder:GetDescendants() do
+		if thing:IsA("Light") then
+			table.insert(lights, thing.Parent.Name)
+		elseif thing:IsA("BasePart") then
+			local name = thing.Name
+			assert(thing.Anchored, `{name} would fall`)
+			assert(not (thing.CanCollide or thing.CanQuery or thing.CanTouch), `{name} is in the way`)
+			local prop = thing:GetAttribute("Prop")
+			if prop then
+				assert(PropManifest[prop], `{name}: there is no model "{prop}"`)
+				props[prop] = (props[prop] or 0) + 1
+			end
+		end
+	end
+	equal(#lights, 1, "lamps")
+	equal(lights[1], "ShelterLamp")
+	assert(
+		not folder.ShelterLamp:HasTag(MapTags.PowerLight),
+		"no wire reaches the shelter: a blackout cannot either"
+	)
+	for _, prop in
+		{ "BusShelter", "LastBus", "PowerPole", "TornWire", "Weeds", "StainRuns", "WindowDirt", "Crack" }
+	do
+		assert(props[prop], `no {prop}`)
+	end
+	-- Somebody leant on the window from outside, but not before the players have settled in.
+	equal(folder.HandPrints:GetAttribute("FromNight"), 3)
+	assert(folder.HandPrints:HasTag(MapTags.Scene), "only what has the tag Scene waits for its night")
+	-- A dirty window may hide nothing: all of it is thinner than a finger and on the glass.
+	for _, thing in folder:GetChildren() do
+		if thing:GetAttribute("Prop") == "WindowDirt" then
+			local z = math.abs(thing.CFrame.Position.Z - 20)
+			assert(z < 0.7, `{thing.Name} hangs {z} studs from the window`)
+		end
 	end
 end)
 

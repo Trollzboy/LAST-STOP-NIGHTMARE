@@ -126,10 +126,10 @@ return table.freeze({
 		Sway = {
 			PineA = { Bend = 1.9, Often = 0.24 },
 			PineB = { Bend = 1.9, Often = 0.21 },
-			Weeds = { Bend = 7, Often = 0.62 },
-			WeedsDry = { Bend = 8, Often = 0.74 },
+			Weeds = { Bend = 4, Often = 0.62, Near = 70 },
+			WeedsDry = { Bend = 5, Often = 0.74, Near = 80 },
 		},
-		SwayNear = 260, -- studs from the camera
+		SwayNear = 260, -- studs from the camera, unless Near says something else
 		StepsPerSecond = 20,
 		StepsPerSecondPhone = 12,
 	},

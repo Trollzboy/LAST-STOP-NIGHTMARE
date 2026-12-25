@@ -10,6 +10,7 @@
       "ImportedProps": { "$path": { "optional": "assets/Props.rbxm" } },
       "ImportedDetails": { "$path": { "optional": "assets/Details.rbxm" } },
       "ImportedStory": { "$path": { "optional": "assets/Story.rbxm" } },
+      "ImportedNeglect": { "$path": { "optional": "assets/Neglect.rbxm" } },
       "ImportedSounds": { "$path": { "optional": "assets/Sounds.rbxm" } }
     },
     "ServerScriptService": {

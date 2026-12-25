@@ -31,12 +31,14 @@ class Piece:
     cut      False keeps faces that nothing can see, and treats undersides like the rest (for single sheets)
     card     True if the mesh is only a see-through card for the detail (leaves, wire); ships with both sides
     bend     function((x, y, z)) -> (x, y, z), applied after baking: bakes flat, ships curved
+    paint    (width, height, lies on the floor, function(pixels down, pixels across) -> colour, alpha, roughness,
+             height), for flat things that fade at the edges. Only for sets that are printed, not baked
     """
 
-    def __init__(self, name, low, detail=None, beside=(), reach=0.03, density=1.0, cut=True, card=False, bend=None):
+    def __init__(self, name, low, detail=None, beside=(), reach=0.03, density=1.0, cut=True, card=False, bend=None, paint=None):
         self.name, self.low, self.detail, self.beside = name, low, detail, list(beside)
         self.reach, self.density, self.cut, self.card = reach, density, cut and not card, card
-        self.bend = bend
+        self.bend, self.paint = bend, paint
 
 
 class Prop:
@@ -315,6 +317,69 @@ def bake(atlas, props, folder, size=1024, samples=2, cutout=False, gap=4):
     for low in lows:
         bpy.data.objects.remove(low)
     print(f"  {atlas}: {size}px, {filled.mean():.0%} of the texture used")
+    return done
+
+
+def printed(atlas, props, folder, size=1024, gap=4):
+    """Like bake, but for sheets whose pictures are made of numbers. Only this gives see-through parts that fade."""
+    pieces = [piece for prop in props for piece, _ in prop.parts]
+    best = None
+    for tenth in range(400, 4, -2):  # pixels for each stud, as many as fit
+        tall = sorted(pieces, key=lambda p: -p.paint[1] * p.density)
+        x = y = row = 0
+        places = {}
+        for piece in tall:
+            w, h = (max(16, int(side * piece.density * tenth / 2)) for side in piece.paint[:2])
+            if x + w + 2 * gap > size:
+                x, y, row = 0, y + row, 0
+            places[piece] = (x + gap, y + gap, w, h)
+            x, row = x + w + 2 * gap, max(row, h + 2 * gap)
+        if y + row <= size and all(a + w + gap <= size for a, _, w, _ in places.values()):
+            best = places
+            break
+    colour, finish_map = np.zeros((size, size, 4)), np.zeros((size, size, 2))
+    normal = np.tile([0.0, 0.0, 1.0], (size, size, 1))
+    finish_map[..., 0] = 1
+    for piece, (x, y, w, h) in best.items():
+        rgb, alpha, rough, height = piece.paint[3](h, w)
+        rough = np.broadcast_to(rough, (h, w))
+        slope = np.zeros((h, w, 3)) + (0, 0, 1)
+        if height is not None:
+            slope[..., 0] = -np.gradient(height, axis=1) * 3
+            slope[..., 1] = np.gradient(height, axis=0) * 3
+            slope /= np.linalg.norm(slope, axis=2, keepdims=True)
+        pad = lambda a: np.pad(a, ((gap, gap), (gap, gap), (0, 0)), mode="edge")
+        box = np.s_[y - gap : y + h + gap, x - gap : x + w + gap]
+        colour[box] = pad(np.concatenate([rgb, alpha[..., None]], axis=2))
+        finish_map[box] = pad(np.stack([rough, np.zeros((h, w))], axis=2))
+        normal[box] = pad(slope)
+    os.makedirs(folder, exist_ok=True)
+    save(f"{folder}/{atlas}_Color.png", np.flipud(colour))
+    save(f"{folder}/{atlas}_Roughness.png", np.flipud(finish_map[..., :1]))
+    save(f"{folder}/{atlas}_Metalness.png", np.flipud(finish_map[..., 1:2]))
+    save(f"{folder}/{atlas}_Normal.png", np.flipud(normal * 0.5 + 0.5))
+
+    target = bpy.data.materials.new(atlas)
+    target.use_nodes = True
+    finish(target, atlas, folder, True)
+    by_piece = {}
+    for piece, (x, y, w, h) in best.items():
+        low = piece.low.build(f"{piece.name}_piece", shade.MATERIALS)
+        low.data.materials.clear()
+        low.data.materials.append(target)
+        low.data.polygons.foreach_set("material_index", [0] * len(low.data.polygons))
+        wide, tall, floor, _ = piece.paint
+        uv = low.data.uv_layers.new(name="UVMap")
+        back = kit.TO_BLENDER.inverted()
+        for loop in low.data.loops:
+            at = back @ low.data.vertices[loop.vertex_index].co
+            u, v = at.x / wide + 0.5, (-at.z if floor else at.y) / tall + 0.5
+            uv.data[loop.index].uv = ((x + u * w) / size, 1 - (y + (1 - v) * h) / size)
+        by_piece[piece] = low
+    done = [assemble(prop, by_piece, target) for prop in props]
+    for low in by_piece.values():
+        bpy.data.objects.remove(low)
+    print(f"  {atlas}: {size}px, {sum(w * h for _, _, w, h in best.values()) / size**2:.0%} of the texture used")
     return done
 
 

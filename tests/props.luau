@@ -252,7 +252,7 @@ case("import: blocks are hidden from players only, and stay solid", function()
 end)
 
 case("import: also found when Rojo brings them in from assets", function()
-	local ROJO = { "ImportedProps", "ImportedDetails", "ImportedStory" }
+	local ROJO = { "ImportedProps", "ImportedDetails", "ImportedStory", "ImportedNeglect" }
 	local project = require("@lune/fs").readFile("default.project.json")
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
 		for i, model in import(engine, { lying = -90 }) do
