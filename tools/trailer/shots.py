@@ -85,7 +85,7 @@ BACK = (0, 4, -14)
 SHOTS = {
     # ------------------------------------------------------------ 1. the place
     "road": {  # the first picture: far off in the fog, a station with its lights on
-        "seconds": 5.2, "middle": (0, 5, 70), "far": 900, "fog": 1.6, "exposure": 3.1, "rain": 0.0, "blur": 0.5,
+        "seconds": 5.2, "middle": (0, 5, 70), "far": 900, "fog": 2.6, "glow_air": 3.2, "exposure": 3.3, "rain": 0.0, "blur": 0.5,
         "camera": dolly((-68, 3.4, 112), (-52, 5.2, 104), (0, 9, 60), (8, 9.5, 50), 38, 32, 5.2, 0.6),
     },
     "sign": {  # LAST STOP
@@ -94,7 +94,7 @@ SHOTS = {
     },
     # ------------------------------------------------------------ 2. the job
     "walk": {
-        "seconds": 3.6, "middle": MOTEL, "far": 70, "fog": 0.9, "take": "TWalk", "takeFrom": 0.45, "camera": "take", "fov": 60, "tilt": -5, "torch": 0.85, "blur": 0.3,
+        "seconds": 3.6, "middle": MOTEL, "far": 70, "glow_air": 2.2, "fog": 0.9, "take": "TWalk", "takeFrom": 0.45, "camera": "take", "fov": 60, "tilt": -5, "torch": 0.85, "blur": 0.3,
     },
     "scan": {
         "seconds": 1.9, "middle": (18, 4, 8), "far": 75, "fog": 0.15, "take": "TScan", "takeFrom": 0.35, "camera": "take", "fov": 54, "tilt": -4, "arms": False,
@@ -120,13 +120,13 @@ SHOTS = {
     },
     # ------------------------------------------------------------ 3. who else is there
     "late": {  # a guest who checks in after midnight, forty years too late
-        "seconds": 2.6, "middle": (-44, 4, 60), "far": 420, "fog": 1.5, "rain": 1.0,
+        "seconds": 2.6, "middle": (-44, 4, 60), "far": 420, "glow_air": 3, "fog": 1.5, "rain": 1.0,
         "camera": dolly((-41, 4.6, 40), (-42, 4.4, 45), (-45.6, 4.3, 60), (-45.8, 4.6, 58), 30, 24, 2.6, 0.35),
         "actors": [{"who": "LateCheckout", "take": "late", "at": going((-45.8, FLOOR, 61.5), (-45.8, FLOOR, 50), 2.4, 0)}],
         "lamps": [{"range": 70, "brightness": 1.1, "color": [0.72, 0.84, 1], "angle": 46, "blend": 1, "at": lambda t: ((-58, 12, 84), (-45, 3, 60))}],
     },
     "vacancy": {  # Room 13
-        "seconds": 2.2, "middle": (-78, 4, 14), "far": 60, "fog": 0.8,
+        "seconds": 2.2, "middle": (-78, 4, 14), "far": 60, "glow_air": 1.8, "fog": 0.8,
         "camera": dolly((-66.5, 4.8, 17.0), (-69.0, 4.7, 16.4), (-78.6, 4.7, 14.0), (-78.8, 4.9, 14), 30, 23, 2.2, 0.35),
         "actors": [{"who": "Vacancy", "take": "vacancy", "at": lambda t: (-78.4, FLOOR, 14.0, -78) if t < CLOSER else (-73.4, FLOOR, 15.2, -80)}],
         "power": lambda t, row: 0.35 * dip(t),
@@ -134,14 +134,14 @@ SHOTS = {
         "lamps": [HEAD_LAMP | {"brightness": 1.1, "shines": dip, "at": lambda t: (plus((-65.4, 4.2, 17.4), hand(t)), plus((-78.0, 3.9, 13.8), hand(t, 5)))}],
     },
     "meter": {  # it only wants to read the meter. It has seen the light
-        "seconds": 2.6, "middle": (9, 4, -20), "far": 45, "fog": 0.35,
+        "seconds": 2.6, "middle": (9, 4, -20), "far": 45, "glow_air": 1.6, "fog": 0.35,
         "camera": dolly((2.6, 5.3, -15.0), (4.2, 5.4, -16.8), (8.6, 6.1, -21.5), (8.6, 6.75, -21.9), 32, 17, 2.6, 0.25),
         "actors": [{"who": "MeterWatcher", "take": "meter", "at": (8.6, FLOOR, -21.5, -30)}],
         "power": dark,
         "lamps": [HEAD_LAMP | {"brightness": 1.1, "angle": 27, "at": lambda t: (plus((1.8, 4.3, -14.4), hand(t)), plus(mix((13.0, 3.0, -21), (8.7, 5.9, -21.5), ease(t, 0.1, 0.9)), hand(t, 2)))}],
     },
     "lock": {  # Room 14. It has a key for everything
-        "seconds": 2.4, "middle": (-84, 4, 15), "far": 60, "fog": 0.8,
+        "seconds": 2.4, "middle": (-84, 4, 15), "far": 60, "glow_air": 2, "fog": 0.8,
         "camera": dolly((-76.8, 4.7, 17.0), (-79.0, 4.6, 16.4), (-85.5, 4.9, 13.0), (-85.8, 6.0, 12.6), 36, 24, 2.4, 0.4),
         "actors": [{"who": "Keykeeper", "take": "lock", "at": (-85.9, FLOOR, 14.35, 0)}],
         "power": lambda t, row: 0.45,
@@ -149,16 +149,16 @@ SHOTS = {
     },
     # ------------------------------------------------------------ 4. run
     "blackout": {  # the lamps go out, one after the other, toward the camera
-        "seconds": 2.6, "middle": LOT, "far": 420, "fog": 1.0, "rain": 0.8,
+        "seconds": 2.6, "middle": LOT, "far": 420, "glow_air": 2.6, "fog": 1.0, "rain": 0.8,
         "camera": dolly((-15, 4.2, 82), (-13, 4.4, 79), (6, 8, 36), (6, 8.4, 36), 46, 43, 2.6, 0.5),
         "power": only((lambda x, z: z < 6, 0.35), (lambda x, z: z < 30, 0.8), (lambda x, z: z < 45, 1.25), (lambda x, z: True, 1.7)),
         "glow": lambda t: 1 - ease(t, 0.8, 1.7) * 0.97, "always": 0.0,
     },
     "run": {
-        "seconds": 1.6, "middle": MOTEL, "far": 90, "fog": 0.9, "rain": 0.5, "take": "TRun", "takeFrom": 1.0, "camera": "take", "fov": 62, "tilt": -2, "power": dark, "torch": 1.2, "blur": 0.6,
+        "seconds": 1.6, "middle": MOTEL, "far": 90, "glow_air": 1.8, "fog": 0.9, "rain": 0.5, "take": "TRun", "takeFrom": 1.0, "camera": "take", "fov": 62, "tilt": -2, "power": dark, "torch": 1.2, "blur": 0.6,
     },
     "behind": {  # what the player would see, if they looked back
-        "seconds": 1.3, "middle": MOTEL, "far": 90, "fog": 1.0, "rain": 0.3, "power": dark, "blur": 0.6,
+        "seconds": 1.3, "middle": MOTEL, "far": 90, "glow_air": 1.8, "fog": 1.0, "rain": 0.3, "power": dark, "blur": 0.6,
         "camera": lambda t: (plus((-68 + 9 * t, 4.0, 16.0), hand(t, 2.2, 3)), plus((-84 + 12 * t, 5.0, 15.6), hand(t, 3, 3)), 42, 4 * math.sin(3 * t)),
         "actors": [{"who": "Keykeeper", "take": "chase", "at": going((-83, FLOOR, 15.7), (-40, FLOOR, 15.7), 14, -90)}],
         "lamps": [HEAD_LAMP | {"brightness": 1.0, "at": lambda t: (plus((-67 + 9 * t, 4.6, 16.9), hand(t, 2, 3)), plus((-80 + 13 * t, 4.4, 15.6), hand(t, 7, 2)))}],
@@ -168,7 +168,7 @@ SHOTS = {
         "doors": {"BackroomDoor": lambda t: 82 * ease(t, 0.0, 0.3)},
     },
     "carrier": {  # a phone rings, and it comes closer
-        "seconds": 1.6, "middle": (-34, 4, 60), "far": 420, "fog": 1.4, "rain": 0.7, "blur": 0.6,
+        "seconds": 1.6, "middle": (-34, 4, 60), "far": 420, "glow_air": 2.2, "fog": 1.4, "rain": 0.7, "blur": 0.6,
         "camera": lambda t: (plus((-25.5 + 2 * t, 1.7, 59.4), hand(t, 2, 3)), plus((-42 + 5 * t, 3.2, 62), hand(t, 2, 3)), 32, -3),
         "actors": [{"who": "PayphoneCarrier", "take": "crawl", "at": going((-45, FLOOR, 63.4), (-20, FLOOR, 58.6), 9, -79)}],
         "power": dark, "always": 0.7,
@@ -188,7 +188,7 @@ SHOTS = {
     },
     "face": {  # and then there is
         "seconds": 0.9, "middle": (0, 4, -15), "far": 45, "fog": 0.2, "power": dark, "blur": 0.6,
-        "camera": lambda t: (plus((3.0, 6.15, -14.1), hand(t, 1.0, 6)), plus((0.6, 6.75, -14.2), hand(t, 0.8, 6)), 44 - 7 * ease(t, 0, 0.2), 3 * math.sin(9 * t)),
+        "camera": lambda t: (plus((3.0, 6.15, -14.1), hand(t, 1.0, 6)), plus((mix(-4.2, 0.65, ease(t, 0, 0.24)) + 0.75 * ease(t, 0.3, 0.9), 6.7, -14.1), hand(t, 0.5, 6)), 44 - 13 * ease(t, 0, 0.22), 3 * math.sin(9 * t)),
         "actors": [{"who": "Keykeeper", "take": "lunge", "at": lambda t: (mix(-6.0, -1.1, ease(t, 0, 0.24)) + 0.75 * ease(t, 0.3, 0.9), FLOOR, -14, -90)}],
         "lamps": [HEAD_LAMP | {"brightness": 2.6, "range": 12.5, "angle": 62, "at": lambda t: (plus((3.8, 4.9, -13.4), hand(t, 1, 6)), plus((-4, 7.6, -14.2), hand(t, 2, 6)))}],
     },

@@ -70,7 +70,7 @@ def noise(p, t, seed=3):
     return 1 + 0.3 * n
 
 
-def mist(meta, depth, thick, w, h):
+def mist(meta, depth, thick, w, h, air=1.0):
     """What comes through the fog and what the fog adds, worked out at a quarter of the size."""
     small = median_filter(depth, 5)[1::3, 1::3]  # what moves is torn there from pixel to pixel
     sh, sw = small.shape
@@ -90,7 +90,7 @@ def mist(meta, depth, thick, w, h):
         p = eye + way * at[..., None]
         low = np.clip(1.25 - (p[..., 1] - 2) / 46, 0.35, 1.25)
         much = FOG * thick * low * noise(p, meta["t"]) * step
-        lit = NIGHT + GLOW * shine(lamps, p) / max(thick, 0.2) ** 0.25
+        lit = NIGHT + GLOW * air * shine(lamps, p) / max(thick, 0.2) ** 0.25
         lost = np.exp(-much)
         added += (through * (1 - lost))[..., None] * lit
         through *= lost
@@ -209,7 +209,7 @@ def frame(job):
     depth = np.where(a[..., 0] < 0.5, 1e10, depth)
     sky = np.array(shot.get("horizon", (0.0035, 0.0048, 0.0068)))
     c = np.nan_to_num(rgba[..., :3]) + (1 - a) * sky
-    through, added = mist(meta, depth, shot.get("fog", 0.5), w, h)
+    through, added = mist(meta, depth, shot.get("fog", 0.5), w, h, shot.get("glow_air", 1.0))
     c = c * through[..., None] + added
     if shot.get("rain"):
         c = c + rain(meta, depth, shot["rain"], w, h)
