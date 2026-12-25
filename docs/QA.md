@@ -83,7 +83,8 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 | The register on a small phone | Its panel covers up to 40% of the area where the thumb starts to walk. The rest is free, and there is a Leave button |
 | Collision test | It does not try running jumps over gaps |
 | Only four players at once were tested | That is the most the game allows |
-| Silent, with simple blocks | Until the sounds are uploaded and the three prop files are saved in this folder |
+| Simple blocks | Until the three prop files are saved in this folder |
+| Sounds never heard in Studio | All 99 are uploaded. The tests check that the game uses their numbers, but nobody has listened to them in Roblox yet |
 
 ## Run it yourself
 

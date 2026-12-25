@@ -172,6 +172,7 @@ function Engine.new(placePath: string)
 		collisions = {},
 		heard = {}, -- every sound that was started. See Methods.Sound
 		soundSeconds = {}, -- [SoundId] = how long it is
+		hasUploads = false, -- set to true to let the game know the ids of the uploaded sounds
 		frame = 0.1, -- seconds between two frames
 		animate = nil, -- a function that plays the avatars' own animations, called when Roblox would: after drawing
 		draws = false, -- set to true to move the limbs of bodies as well, which takes time
@@ -1696,7 +1697,9 @@ function Engine:_load(scriptInstance)
 		end
 		return self:require(target)
 	end
-	return luau.load(self._data[scriptInstance].real.Source, {
+	-- Tests decide themselves which sounds are in the place (tests/hear).
+	local isUploads = scriptInstance.Name == "SoundIds" and not self.hasUploads
+	return luau.load(if isUploads then "return {}" else self._data[scriptInstance].real.Source, {
 		debugName = scriptInstance:GetFullName(),
 		environment = environment,
 	})

@@ -16,7 +16,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | Loading screen, title screen, main menu and transitions | Done | **Waiting for you** ([checklist](UI_TESTING.md)) |
 | Second lighting pass, fog and effects | Done | **Waiting for you** ([checklist](LIGHTING.md)) |
 | Characters and movement | Done | **Waiting for you** ([checklist](ANIMATION.md)) |
-| Sound | Done | **Waiting for you**: upload the sounds, then listen ([guide](SOUND.md)) |
+| Sound | Done | **Waiting for you**: all sounds are uploaded, now listen ([checklist](SOUND.md#studio-checklist)) |
 | First person: camera, arms, moving, flashlight, screen, sound | Done | **Waiting for you**: how it feels ([checklist](FIRST_PERSON.md#studio-checklist)) |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 

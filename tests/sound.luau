@@ -10,6 +10,7 @@ local roblox = require("@lune/roblox")
 local AnomalyConfig = require("../src/shared/Config/AnomalyConfig")
 local EventConfig = require("../src/shared/Config/EventConfig")
 local SoundConfig = require("../src/shared/Config/SoundConfig")
+local SoundIds = require("../src/shared/Config/SoundIds")
 local SettingConfig = require("../src/shared/Config/SettingConfig")
 local Ambience = require("../src/shared/Logic/Ambience")
 local Pulse = require("../src/shared/Logic/Pulse")
@@ -293,6 +294,36 @@ case("without the files the game is silent and everything works", function()
 	engine:run(12)
 	equal(#engine.heard, 0)
 	equal(state(engine, "Power"), false)
+	assertClean(engine)
+end)
+
+case("every sound was uploaded, each has its own number, and the game uses them", function()
+	local files, seen = {}, {}
+	for file in Hear.Levels do
+		local id = SoundIds[file]
+		assert(id, `{file} was not uploaded: see docs/SOUND.md`)
+		assert(id:match("^rbxassetid://%d+$"), `{file}: {id}`)
+		assert(not seen[id], `{file} and {seen[id]} have the same number`)
+		seen[id] = file
+		table.insert(files, file)
+	end
+	for file in SoundIds do
+		assert(Hear.Levels[file], `{file} is not one of the files`)
+	end
+	local engine, players = boot({ "Ana" }, 1080, nil, function(engine)
+		engine.hasUploads = true
+	end)
+	local folder = engine.game:GetService("ReplicatedStorage").Sounds
+	for _, file in files do
+		equal(folder:GetAttribute(file), SoundIds[file], file)
+	end
+	engine:run(20)
+	command(engine, players[1], "Event:Blackout")
+	engine:run(6)
+	assert(#engine.heard > 10, `{#engine.heard} sounds`)
+	for _, start in engine.heard do
+		assert(seen[start.sound.SoundId], `{start.sound.SoundId} is not ours`)
+	end
 	assertClean(engine)
 end)
 

@@ -4,7 +4,7 @@ What the game sounds like, why, how to bring the sounds in, and how to change th
 
 **Nobody has listened to this yet.** I cannot hear. I made the sounds by calculation, looked at pictures of them, and measured loudness, seams, clicks and how clearly each warning stands out. Whether they are *good* is for your ears: the [checklist](#studio-checklist) says what to listen for. Nothing was tested in Roblox Studio.
 
-**The game is silent until the sounds are uploaded to your Roblox account.** That is the first thing to do: see [Bringing the sounds in](#bringing-the-sounds-in).
+**All 99 sounds are uploaded, and the game knows their numbers** (`src/shared/Config/SoundIds.luau`). They play in games that belong to the account that uploaded them. If a sound does not play in Studio, and the Output window says that you have no permission, publish the place once from that account (it can stay private).
 
 ## What was wrong
 
@@ -70,6 +70,8 @@ Measured in six parts of a night that the real game code played to a simulated p
 
 ## Bringing the sounds in
 
+**This is done.** You need it again only for a new or changed sound, or if the game moves to another account or a group. For a changed sound, take its line out of `SoundIds.luau` first.
+
 The files are in `assets/audio`. Roblox plays only sounds that were uploaded to it, by the owner of the game. **99 files is nearly all that an account without an ID check may upload in 30 days (100). With an ID check it is 2,000** ([Roblox](https://create.roblox.com/docs/sound/assets)). Uploading is free, and Roblox checks each file before it can be heard.
 
 Roblox's [page about uploading with a key](https://create.roblox.com/docs/cloud/guides/usage-assets) still names 10 without an ID check and 100 with one. That looks like the old rule. If it is not, the tool stops at the limit, and goes on where it stopped when you run it again after 30 days or after the ID check.
@@ -99,7 +101,7 @@ It uploads all files and writes their ids into the game. Nothing has to be inser
 
 If Roblox refuses one, the tool stops and says why. Run it again and it goes on where it stopped; it never uploads one twice. Never put the key in a file or in the chat.
 
-I tested the tool against a small imitation of Roblox's service on my side, not against Roblox itself.
+The 99 sounds were uploaded with this tool on 25 December 2026.
 
 ### Way 2: by hand in Studio
 
