@@ -19,15 +19,24 @@ function WaypointGraph.new(nodes: { [string]: { position: Vector3, links: string
 	return self
 end
 
-function WaypointGraph:nearest(position: Vector3): string
-	local best, bestDistance = nil, math.huge
-	for id, other in self.positions do
-		local distance = (other - position).Magnitude
-		if distance < bestDistance then
-			best, bestDistance = id, distance
+-- `isOpen` says which ones count. If none does, the nearest of all is the best guess.
+function WaypointGraph:nearest(position: Vector3, isOpen: ((Vector3) -> boolean)?): string
+	local ids = {}
+	for id in self.positions do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		return (self.positions[a] - position).Magnitude < (self.positions[b] - position).Magnitude
+	end)
+	assert(ids[1], "The map has no waypoints")
+	if isOpen then
+		for _, id in ids do
+			if isOpen(self.positions[id]) then
+				return id
+			end
 		end
 	end
-	return assert(best, "The map has no waypoints")
+	return ids[1]
 end
 
 -- The ids from `from` to `to`, including both.

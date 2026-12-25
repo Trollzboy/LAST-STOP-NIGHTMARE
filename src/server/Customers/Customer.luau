@@ -181,6 +181,14 @@ function Customer:halt()
 	self.model:SetAttribute("Moving", nil)
 end
 
+-- Walks somewhere, around what is in the way.
+function Customer:goTo(target: Vector3)
+	for _, position in Routes.way(self._root.Position, target) do
+		self:walkTo(position, true)
+	end
+	self:halt()
+end
+
 -- Follows the waypoints to one of them.
 function Customer:travel(waypointId: string)
 	for _, position in Routes.between(self._root.Position, waypointId) do

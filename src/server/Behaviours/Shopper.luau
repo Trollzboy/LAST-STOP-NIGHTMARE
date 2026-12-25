@@ -50,8 +50,7 @@ local function browse(customer, list): { any }
 	for i, product in list do
 		local display = StockService.display(product.Id)
 		local spot = Routes.browsingSpot(display, Routes.position("Entrance").Y)
-		customer:travel(Routes.nearest(spot))
-		customer:walkTo(spot)
+		customer:goTo(spot)
 		customer:face(display.Position)
 		-- About chest height, right in front.
 		local item = Vector3.new(display.Position.X, spot.Y + ITEM_HEIGHT, spot.Z)
@@ -89,7 +88,7 @@ local function buy(customer, basket): boolean
 	local standingAt = nil
 	local function moveUp(): boolean
 		local place, position = RegisterService.place(customer)
-		customer:walkTo(place)
+		customer:goTo(place)
 		if standingAt ~= place then
 			standingAt = place
 			local register = RegisterService.position()

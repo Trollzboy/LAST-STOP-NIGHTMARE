@@ -725,10 +725,7 @@ case("the walk: nobody goes through a wall or the counter, and sitting down is s
 	engine.walls = nil
 	local met = {}
 	for wall, where in engine.collisions do
-		-- Whoever takes something from a shelf stands right in front of it.
-		if not wall:find("ShelfSpine") and not wall:find("Refrigerator") then
-			table.insert(met, `{wall} at {where}`)
-		end
+		table.insert(met, `{wall} at {where}`)
 	end
 	equal(table.concat(met, ", "), "")
 	assertClean(engine)

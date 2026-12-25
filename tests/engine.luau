@@ -312,7 +312,7 @@ function Engine:_frame()
 		if self.walls then
 			local at = root.CFrame.Position
 			for _, wall in self.walls do
-				local p = wall.CFrame:PointToObjectSpace(roblox.Vector3.new(at.X, 3, at.Z))
+				local p = wall.CFrame:PointToObjectSpace(roblox.Vector3.new(at.X, 1.3, at.Z))
 				local half = wall.Size / 2
 				if
 					math.abs(p.X) < half.X + 0.8

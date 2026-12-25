@@ -748,9 +748,7 @@ case("the ways: a guest walks through nothing, however the visit ends", function
 		table.clear(engine.collisions)
 		visit(engine, player)
 		for wall, where in engine.collisions do
-			-- Others in the store take something from a shelf and stand right in front of it.
-			local isShelf = wall:find("ShelfSpine") or wall:find("Refrigerator")
-			assert(isShelf and where.X > -34.5, `who {how}: through {wall} at {where}`)
+			error(`who {how}: through {wall} at {where}`)
 		end
 		engine.walls = nil
 		assertClean(engine)

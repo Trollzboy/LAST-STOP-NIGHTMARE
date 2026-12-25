@@ -820,9 +820,9 @@ local function visitStore(engine, player, name: string, each: ((any) -> ())?)
 	engine.walls = nil
 	local met = {}
 	for wall, where in engine.collisions do
-		-- Whoever takes something from a shelf, or works at the desk, stands right in front of it.
+		-- Whoever works at the desk stands right in front of it.
 		local isBeside = false
-		for _, part in { "ShelfSpine", "Refrigerator", "MotelDeskBlock" } do
+		for _, part in { "MotelDeskBlock" } do
 			isBeside = isBeside or wall:sub(-#part) == part
 		end
 		if not isBeside then
