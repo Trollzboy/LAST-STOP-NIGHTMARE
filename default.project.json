@@ -13,6 +13,7 @@
       "ImportedNeglect": { "$path": { "optional": "assets/Neglect.rbxm" } },
       "ImportedMotel": { "$path": { "optional": "assets/Motel.rbxm" } },
       "ImportedPeople": { "$path": { "optional": "assets/People.rbxm" } },
+      "ImportedCustomers": { "$path": { "optional": "assets/Customers.rbxm" } },
       "ImportedGhosts": { "$path": { "optional": "assets/Ghosts.rbxm" } },
       "ImportedCreatures": { "$path": { "optional": "assets/Creatures.rbxm" } },
       "ImportedSounds": { "$path": { "optional": "assets/Sounds.rbxm" } }

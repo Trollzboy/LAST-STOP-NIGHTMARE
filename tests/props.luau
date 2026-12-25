@@ -259,13 +259,14 @@ case("import: also found when Rojo brings them in from assets", function()
 		"ImportedNeglect",
 		"ImportedMotel",
 		"ImportedPeople",
+		"ImportedCustomers",
 		"ImportedGhosts",
 		"ImportedCreatures",
 	}
 	local project = require("@lune/fs").readFile("default.project.json")
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
 		for i, model in import(engine, { lying = -90 }) do
-			model.Name = ROJO[i]
+			model.Name = assert(ROJO[i], "a file more than this list")
 			model.Parent = engine.game:GetService("ReplicatedStorage")
 		end
 	end)

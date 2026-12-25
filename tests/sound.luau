@@ -847,10 +847,15 @@ case("a car: a bell rings twice, it is heard at the register, and it honks once"
 		end
 		equal(bells, 2, "the bell")
 		equal(#heardSince(engine, from, p, "Horn"), 0, "too soon")
+		local pump = car.PrimaryPart.Position
 		waitUntil(engine, 150, "it to go", function()
 			return car.Parent == nil
 		end)
-		equal(#heardSince(engine, from, p, "Horn"), if isUploaded then 1 else 0)
+		local honks = 0 -- of this one. Another may wait at the next pump by now
+		for _, horn in heardSince(engine, from, p, "Horn") do
+			honks += if (horn.spot - pump).Magnitude < 3 then 1 else 0
+		end
+		equal(honks, if isUploaded then 1 else 0)
 		assertClean(engine)
 	end
 end)
