@@ -115,4 +115,35 @@ function VoiceCast.story(config: any, customers: any, night: any, finale: any): 
 	return list
 end
 
+--[[
+	What the people of the motel and the counter may be asked tonight. First what they say without being asked, then
+	the first question to each of them, then the second...
+	  people   ResidentConfig.People
+	  names    who is there
+	  topics   Residents.topics
+]]
+function VoiceCast.residents(
+	config: any,
+	people: any,
+	names: { string },
+	night: number,
+	topics: any
+): { Line }
+	local list, add = newList()
+	local most = 0
+	local asks = {}
+	for i, name in names do
+		add(config.Characters[name], { people[name].Greets })
+		asks[i] = topics(people[name], night)
+		most = math.max(most, #asks[i])
+	end
+	for number = 1, most do
+		for i, name in names do
+			local topic = asks[i][number]
+			add(config.Characters[name], topic and topic.Say)
+		end
+	end
+	return list
+end
+
 return VoiceCast

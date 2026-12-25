@@ -7,6 +7,7 @@ local AT_ONCE = 4 -- more than there are processor cores only makes each one slo
 local jobs = { { "tests/logic" }, { "tests/map" } }
 for _, file in
 	{
+		"tests/cast",
 		"tests/firstperson",
 		"tests/game",
 		"tests/horror",

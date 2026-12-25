@@ -11,6 +11,8 @@
       "ImportedDetails": { "$path": { "optional": "assets/Details.rbxm" } },
       "ImportedStory": { "$path": { "optional": "assets/Story.rbxm" } },
       "ImportedNeglect": { "$path": { "optional": "assets/Neglect.rbxm" } },
+      "ImportedMotel": { "$path": { "optional": "assets/Motel.rbxm" } },
+      "ImportedPeople": { "$path": { "optional": "assets/People.rbxm" } },
       "ImportedSounds": { "$path": { "optional": "assets/Sounds.rbxm" } }
     },
     "ServerScriptService": {

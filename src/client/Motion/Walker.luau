@@ -1,5 +1,5 @@
 --[[
-	Moves the body of a customer or of the Attendant. What it does comes from attributes the server sets
+	Moves the body of a customer, of the Attendant or of a resident. What it does comes from attributes the server sets
 	(see RuntimeTags); how it does it is in MotionConfig.
 
 	One rule of the game is about legs: "Customers walk. Nobody slides across the floor." So the legs move only
@@ -10,7 +10,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local MotionConfig = require(Shared.Config.MotionConfig)
+local ResidentConfig = require(Shared.Config.ResidentConfig)
+local RuntimeTags = require(Shared.Config.RuntimeTags)
 local Figure = require(Shared.Logic.Figure)
+local Residents = require(Shared.Logic.Residents)
 local Body = require(script.Parent.Body)
 local Goods = require(script.Parent.Goods)
 local Wardrobe = require(script.Parent.Wardrobe)
@@ -24,6 +27,7 @@ Walker.__index = Walker
 function Walker.new(model: Model): any
 	local self = setmetatable({
 		model = model,
+		isResident = model:HasTag(RuntimeTags.Resident),
 		body = nil :: any,
 		figure = nil :: any,
 		_goods = Goods.new(model),
@@ -59,6 +63,9 @@ function Walker.new(model: Model): any
 		if self.figure then
 			self.figure.layers:play(model:GetAttribute("Act"), model:GetAttribute("ActAt"))
 		end
+	end)
+	on("Stares", function()
+		self._clothes.isStaring = true
 	end)
 	on("Style", function()
 		if self.figure then
@@ -100,6 +107,10 @@ end
 
 -- Whom it looks at: who serves it, or who is close.
 function Walker:_chooseTarget(isWaiting: boolean)
+	if self._clothes.isStaring then
+		self._target = headOf(Players.LocalPlayer)
+		return
+	end
 	local style = self.figure.style
 	local best, target = style.LookRange, nil
 	for _, player in Players:GetPlayers() do
@@ -115,6 +126,30 @@ function Walker:_chooseTarget(isWaiting: boolean)
 		end
 	end
 	self._target = target
+end
+
+-- A resident who walks: the server says from where to where and since when, and here it is drawn smoothly.
+function Walker:_carry()
+	local model = self.model
+	local at = model:GetAttribute("WalkAt")
+	if at then
+		local from, to = model:GetAttribute("WalkFrom"), model:GetAttribute("WalkTo")
+		local t = Residents.along(at, model:GetAttribute("WalkSeconds"), workspace:GetServerTimeNow())
+		local feet = CFrame.lookAt(from, to) - from + from:Lerp(to, t)
+		self.body.root.CFrame = feet * CFrame.new(0, -self.body.skeleton.ground, 0)
+	end
+end
+
+-- Somebody who does not blink stares at this player only, until this player looks away.
+function Walker:_stare()
+	local camera = workspace.CurrentCamera
+	if self._clothes.isStaring and camera then
+		local gap = self.body.head.Position - camera.CFrame.Position
+		if gap.Magnitude > 0.1 then
+			local aside = math.acos(math.clamp(gap.Unit:Dot(camera.CFrame.LookVector), -1, 1))
+			self._clothes.isStaring = aside < ResidentConfig.LookedAway
+		end
+	end
 end
 
 -- Whether its legs may move now. See the rule at the top.
@@ -146,6 +181,10 @@ function Walker:update(dt: number, weight: number)
 	if not body then
 		return
 	end
+	if self.isResident then
+		self:_carry()
+		self:_stare()
+	end
 	local mode = self:_mode(now)
 	self.mode = mode
 	if weight <= 0 then
@@ -172,17 +211,27 @@ function Walker:update(dt: number, weight: number)
 	end
 	local hasGoods = self._goods:isInHand()
 	figure.layers:set("Cradle", hasGoods)
+	local isHushed = model:GetAttribute("Hushed") == true
+	figure.layers:set("Bowed", isHushed)
+	local mustLook = at ~= nil
+		or patience ~= nil
+		or model:GetAttribute("Listens") == true
+		or self._clothes.isStaring
 	if now >= self._lookAt then
 		self._lookAt = now + LOOK_AGAIN
 		self:_chooseTarget(patience ~= nil)
 	end
 	local target = self._target
 	local look = if at then at elseif target and target.Parent then target.Position else nil
+	if isHushed then
+		look = nil
+	end
 	body:write(
 		figure:walk(body.root.CFrame, {
 			mode = mode,
 			look = look,
-			mustLook = at ~= nil or patience ~= nil,
+			mustLook = mustLook,
+			seat = model:GetAttribute("Seat"),
 			patience = patience,
 			isBusy = doing ~= nil or hasGoods,
 		}, dt),

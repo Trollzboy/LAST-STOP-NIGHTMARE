@@ -1,4 +1,5 @@
--- What customers say, aloud and in a bubble, and a patience bar above them and their cars. See RuntimeTags.
+-- What customers and residents say, aloud and in a bubble, and a patience bar above customers and their cars. See
+-- RuntimeTags.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -112,9 +113,11 @@ local function decorate(model: Model)
 end
 
 function CustomerController.start()
-	CollectionService:GetInstanceAddedSignal(RuntimeTags.Customer):Connect(decorate)
-	for _, model in CollectionService:GetTagged(RuntimeTags.Customer) do
-		task.spawn(decorate, model)
+	for _, tag in { RuntimeTags.Customer, RuntimeTags.Resident } do
+		CollectionService:GetInstanceAddedSignal(tag):Connect(decorate)
+		for _, model in CollectionService:GetTagged(tag) do
+			task.spawn(decorate, model)
+		end
 	end
 end
 

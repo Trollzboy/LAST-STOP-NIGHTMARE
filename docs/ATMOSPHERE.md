@@ -140,7 +140,7 @@ Every warning still stands out: in the heaviest rain a blackout's signals are 9 
 
 ### The one upload
 
-All new sounds are in one file, `assets/audio/NightSounds.ogg` (1 MB, a little over two minutes). The game plays only the seconds it needs. I did it this way because your account has one free upload left this month.
+All new sounds are in one file, `assets/audio/NightSounds.ogg` (1 MB, a little over two minutes). The dial tone of the motel's payphone is in it too. The game plays only the seconds it needs. I did it this way because your account has one free upload left this month.
 
 **With the upload tool**, in this folder in PowerShell, with a new key as described in [SOUND.md](SOUND.md#way-1-with-the-upload-tool-recommended):
 

@@ -80,7 +80,7 @@ case("expected number of key objects", function()
 			HuntSpawn = 3,
 			HidingSpot = 3,
 			PageSpot = 14,
-			LightZone = 8,
+			LightZone = 10,
 			AirZone = 8,
 			Highway = 1,
 			LampBeam = 7,
@@ -108,18 +108,22 @@ case("lights suit phones: few lit at once, few with shadows", function()
 		end
 	end
 	assert(shadows <= 4, `{shadows} shadow lights`) -- the game moves them around, but never has more
-	-- A lamp that is off costs nothing: the red ones while there is power, and those of another night
+	-- A lamp that is off costs nothing: the red ones while there is power, those of another night, and those of
+	-- the lobby or of the station while the camera is in the other one (LightsController)
 	for night in NightConfig do
 		for _, off in { MapTags.EmergencyLight, MapTags.PowerLight } do
-			local lit = 0
+			local lit = { Lobby = 0, Station = 0 }
 			for _, part in lamps do
 				local isLit = not part:HasTag(off) and Scenes.isThere(part:GetAttributes(), night, 4)
-				lit += if isLit then 1 else 0
+				local where = if part.CFrame.Position.Z < -300 then "Lobby" else "Station"
+				lit[where] += if isLit then 1 else 0
 			end
-			assert(lit <= 30, `{lit} lights on night {night} while every {off} is off`)
+			for where, count in lit do
+				assert(count <= 30, `{count} lights in the {where} on night {night} while every {off} is off`)
+			end
 		end
 	end
-	assert(#lamps <= 34, `{#lamps} lights in all`)
+	assert(#lamps <= 36, `{#lamps} lights in all`)
 end)
 
 case("faulty lights each have their own id, and a light", function()
@@ -607,7 +611,7 @@ case("neglect: nothing of it is in anybody's way, and only the bus shelter's lam
 			assert(thing.Anchored, `{name} would fall`)
 			assert(not (thing.CanCollide or thing.CanQuery or thing.CanTouch), `{name} is in the way`)
 			local prop = thing:GetAttribute("Prop")
-			if prop then
+			if prop and prop ~= "None" then
 				assert(PropManifest[prop], `{name}: there is no model "{prop}"`)
 				props[prop] = (props[prop] or 0) + 1
 			end

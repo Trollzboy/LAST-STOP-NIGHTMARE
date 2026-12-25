@@ -19,6 +19,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | Sound | Done | **Waiting for you**: all sounds are uploaded, now listen ([checklist](SOUND.md#studio-checklist)) |
 | Customers speak their lines, with Roblox's own voices | Done | **Waiting for you**: do they work in your game, and how do they sound ([checklist](SOUND.md#studio-checklist)) |
 | First person: camera, arms, moving, flashlight, screen, sound | Done | **Waiting for you**: how it feels ([checklist](FIRST_PERSON.md#studio-checklist)) |
+| The motel and its eight people (part 1 of 3 of your entity bible) | Done | **Waiting for you**: import `LastStopMotel.fbx` and `LastStopPeople.fbx`, then meet them ([checklist](CAST.md#studio-checklist)) |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
 ## 1. Concept analysis
@@ -82,6 +83,7 @@ src/
     Presence.luau           who is playing, and who has stopped without leaving
     Services/               one module per service
     Customers/              customer bodies, cars, walking and speech
+    Residents/              bodies of the eight people of the motel
     Behaviours/             what each kind of customer does, step by step (Shopper, Driver)
     Events/                 one module per Night Director event
     Entities/               the Attendant and the markers it walks along
@@ -108,6 +110,7 @@ docs/
 | DoorService *(added)* | Swinging doors | Phase 1 |
 | MoveService *(added)* | Who may sprint or crouch, their breath and their speed | First person |
 | FlashlightService *(added)* | Who has their flashlight on | First person |
+| ResidentService *(added)* | The people of the motel: who is there, what they say, where they walk | Entity bible |
 | CustomerService | Spawning, queues, movement, patience | Phase 2 |
 | StockService *(added)* | Shelf stock, supply boxes, restocking | Phase 2 |
 | RegisterService *(added)* | The queue, scanning and payment | Phase 2 |
@@ -564,3 +567,20 @@ How it works, what it costs and what to test is in [ATMOSPHERE.md](ATMOSPHERE.md
 | Everything neglected is only to look at | Nothing new to bump into, and nothing that looks useful and is not. |
 | The open night became a little brighter | The pictures showed that nearly half of the road was pure black. Fear needs something to look at. |
 | All new sounds are in one file | One free upload is left this month. |
+
+### The motel and its people (after the atmosphere)
+
+Part 1 of your entity bible. Who they are, what is odd about each and what to test is in [CAST.md](CAST.md).
+
+| Choice | Reason |
+|---|---|
+| A small motel beside the store, and a coffee counter in it | Your choice. The bible's people need a desk, a counter and rooms. |
+| The eight are not customers | A person who acts strangely and must be served would make the Handbook wrong. |
+| Three a night at most, and nobody on the last | More would become furniture. The empty place on Night 7 says more than any of them could. |
+| One odd thing each | Two would be a puzzle. One is a feeling. |
+| The prompt shows the question | No window to open or close, and the same on phone, gamepad and keyboard. |
+| They fall silent when the Attendant is about | It shows that they know, and gives nothing away: the birds have said so before them. |
+| A public domain body shape, dressed by code | Realistic people without a licence to ask for, and no real face. |
+| Two more heads instead of a face that moves | Roblox can move faces only of heads made in Studio by hand. Shut eyes and an open mouth are enough at this distance. |
+| Lamps far from the camera go out | With the motel the station has all the lamps it may have. The lobby is far away and nobody sees both. |
+| Regulars leave voices for the guests of the story | Roblox makes few new lines a minute, and the story comes first. |

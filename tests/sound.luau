@@ -615,7 +615,15 @@ case("no sound gives an anomaly away", function()
 		local found = {}
 		for _, start in engine.heard do
 			local spec = SoundConfig.Sounds[(start.file:gsub("%d$", ""))]
-			if start.owner == p and spec and spec.Group ~= "Ambience" and spec.Group ~= "Alerts" then
+			-- Cars come to the pumps on their own, whoever is in the store.
+			local isCar = start.file:find("^Car%u") and not start.file:find("^Card")
+			if
+				start.owner == p
+				and spec
+				and spec.Group ~= "Ambience"
+				and spec.Group ~= "Alerts"
+				and not isCar
+			then
 				found[start.file:gsub("%d$", "")] = true
 			end
 		end

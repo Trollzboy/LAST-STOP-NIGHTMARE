@@ -175,6 +175,9 @@ SoundConfig.Sounds = {
 		Fade = 2,
 	},
 	Static = { Files = files("Static", 1), Group = "World", Level = -13, Loop = true, Fade = 0.15 },
+	-- Dale's radio, which answers steps, and a payphone off the hook. See ResidentController.
+	Radio = { Files = files("Static", 1), Group = "World", Level = -20, Near = 5, Far = 26, Fade = 0.03 },
+	DialTone = { Files = files("DialTone", 1), Group = "World", Level = -19, Near = 4, Far = 24 },
 
 	---------------------------------------------------------------- now and then. See Rare below
 	Owl = {
@@ -485,7 +488,7 @@ SoundConfig.Rare = table.freeze({
 	},
 	{
 		Sound = "Gust",
-		Places = { "Outside", "Back", "Security" },
+		Places = { "Outside", "Back", "Security", "Motel" },
 		Every = { 25, 70 },
 		From = "Around",
 		Wind = { 0.12, 1 },
@@ -499,14 +502,14 @@ SoundConfig.Rare = table.freeze({
 	},
 	{
 		Sound = "Thunder",
-		Places = { "Outside", "Store", "Back", "Security" },
+		Places = { "Outside", "Store", "Back", "Security", "Motel" },
 		Every = { 40, 100 },
 		From = "Sky",
 		Rain = { 0.55, 1 },
 	},
 	{ Sound = "Groan", Places = { "Store", "Back", "Security" }, Every = { 70, 160 }, From = "Above" },
-	{ Sound = "Tick", Places = { "Store", "Back", "Security" }, Every = { 30, 80 }, From = "Above" },
-	{ Sound = "Pipe", Places = { "Back", "Security" }, Every = { 40, 100 }, From = "Around" },
+	{ Sound = "Tick", Places = { "Store", "Back", "Security", "Motel" }, Every = { 30, 80 }, From = "Above" },
+	{ Sound = "Pipe", Places = { "Back", "Security", "Motel" }, Every = { 40, 100 }, From = "Around" },
 	{ Sound = "Compressor", Places = { "Store" }, Every = { 50, 120 }, From = "Cooler", HasPlug = true },
 })
 
@@ -516,6 +519,9 @@ SoundConfig.Walls = table.freeze({
 	ShutDoor = { Loss = 11, Dull = 0.7 },
 	Wall = { Loss = 19, Dull = 1 },
 })
+
+-- Rooms whose door is held open for good
+SoundConfig.Doorways = table.freeze({ { "Motel", "Outside" } })
 
 -- dB that a step gains or loses, by the pace of whoever takes it. See MoveConfig
 SoundConfig.PaceSteps = table.freeze({ Sprint = 2.5, Crouch = -9 })
@@ -530,6 +536,7 @@ SoundConfig.Rooms = table.freeze({
 	Store = { Level = -15, Decay = 0.9, Density = 0.9 },
 	Back = { Level = -12, Decay = 1.1, Density = 1 },
 	Security = { Level = -18, Decay = 0.45, Density = 1 },
+	Motel = { Level = -21, Decay = 0.35, Density = 1 }, -- carpet
 	Lobby = { Level = -14, Decay = 0.8, Density = 0.8 },
 	Hidden = { Level = -9, Decay = 0.22, Density = 1 },
 })

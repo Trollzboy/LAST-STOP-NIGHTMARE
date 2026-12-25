@@ -10,10 +10,12 @@ local AnomalyConfig = require("../src/shared/Config/AnomalyConfig")
 local Customers = require("./load")("src/shared/Config/Customers")
 local NightConfig = require("../src/shared/Config/NightConfig")
 local OutfitConfig = require("./load")("src/shared/Config/OutfitConfig")
+local ResidentConfig = require("./load")("src/shared/Config/ResidentConfig")
 local StoryConfig = require("../src/shared/Config/StoryConfig")
 local VoiceConfig = require("../src/shared/Config/VoiceConfig")
 local Allowance = require("../src/shared/Logic/Allowance")
 local Outfit = require("../src/shared/Logic/Outfit")
+local Residents = require("../src/shared/Logic/Residents")
 local VoiceCast = require("../src/shared/Logic/VoiceCast")
 local Bot = require("./bot")
 local Check = require("./check")
@@ -381,11 +383,20 @@ case("no voice gives an anomaly away", function()
 end)
 
 case("Earl tells his story in his own voice, one line after the other", function()
-	local engine, players = bootHearing({ "Ana" })
+	-- On his own night, when his lines are made ready before he comes.
+	local engine, players = bootHearing({ "Ana" }, nil, function(engine)
+		engine.workspace:SetAttribute("TestNight", 4)
+	end)
 	local p = players[1]
+	engine:run(150)
 	command(engine, p, "Guest:Earl")
 	local earl = waitUntil(engine, 30, "Earl", function()
-		return Play.walkers(engine)[1]
+		for _, model in Play.walkers(engine) do
+			if model:GetAttribute("Style") == "Earl" then
+				return model
+			end
+		end
+		return nil
 	end)
 	place(p, table.unpack(Play.REGISTER_SPOT))
 	local story = Customers.Earl.Story
@@ -605,16 +616,19 @@ case("when others leave, Roblox allows less at once: a short silence and no fals
 	for n = 2, 4 do
 		engine:leave(players[n])
 	end
-	local lastSilent, left = 0, engine.time
+	local back, silent, left = nil, 0, engine.time
 	for i = 1, 20 do
 		local heard = say(engine, p, speakers[1], `Now I am alone, {i}.`)
 		engine:run(12)
-		if #heard == 0 then
-			lastSilent = engine.time - left
+		if #heard > 0 then
+			back = back or engine.time - left
+		elseif back then
+			silent += 1 -- at times: lines for later are made as well
 		end
 	end
 	assert(engine.voices.refused <= 6, `{engine.voices.refused} refused`)
-	assert(lastSilent < 150, `silent until {lastSilent} seconds later`)
+	assert(back and back < 150, `silent until {back} seconds later`)
+	assert(silent <= 2, `and {silent} times after that`)
 	equal(#engine.warnings, 0, engine.warnings[1])
 	equal(#engine.errors, 0, engine.errors[1])
 end)
@@ -851,6 +865,59 @@ case("the last guest speaks low and slow, and like a man once he is free", funct
 	for _, text in StoryConfig.Finale.Lines do
 		assert(#text < 120, text)
 	end
+end)
+
+case("the regulars: what they can be asked is made ready, and a guest of the story comes first", function()
+	-- The list: only of those who are here, only what can be asked tonight, one question of each in turn.
+	local people = ResidentConfig.People
+	local list = VoiceCast.residents(VoiceConfig, people, { "Arthur", "Maren" }, 1, Residents.topics)
+	equal(list[1].text, people.Maren.Greets)
+	equal(list[2].text, people.Arthur.Topics[1].Say[1])
+	local count = 1
+	for _, name in { "Arthur", "Maren" } do
+		for _, topic in Residents.topics(people[name], 1) do
+			count += #topic.Say
+		end
+	end
+	equal(#list, count)
+	for _, line in list do
+		assert(line.text ~= people.Arthur.Topics[#people.Arthur.Topics].Say[1], "for a later night")
+	end
+	equal(#VoiceCast.residents(VoiceConfig, people, {}, 1, Residents.topics), 0)
+
+	local engine, players = bootHearing({ "Ana" }, nil, function(engine)
+		engine.workspace:SetAttribute("TestNight", 1)
+	end)
+	local p = players[1]
+	place(p, 60, 60)
+	engine:run(200)
+	local made = {}
+	for _, request in engine.voices.asked do
+		made[request.text] = true
+	end
+	assert(made[people.Maren.Greets], "Maren's greeting")
+	assert(made[people.Arthur.Topics[1].Say[1]], "Arthur's first answer")
+
+	-- Somebody who asks one thing after the other leaves a voice for the guest who may come in now.
+	local arthur
+	for _, model in Play.tagged(engine, "Resident") do
+		arthur = if model.Name == "Arthur" then model else arthur
+	end
+	local from = engine.time
+	for i = 1, 12 do
+		arthur:SetAttribute("Speech", `Something new, number {i}.`)
+		place(p, arthur.PrimaryPart.Position.X, arthur.PrimaryPart.Position.Z + 4)
+		arthur:SetAttribute("SpeechSerial", i)
+		engine:run(2)
+	end
+	local asked = 0
+	for _, request in engine.voices.asked do
+		asked += if engine.time - request.at < 60 then 1 else 0
+	end
+	assert(asked <= VoiceConfig.PerMinute - VoiceConfig.KeepForStory, `{asked} in a minute`)
+	local spoken = spokenBy(engine, p, arthur)
+	assert(#spoken > 0 and spoken[#spoken].at >= from, "he has no voice at all")
+	assertClean(engine)
 end)
 
 Check.finish()

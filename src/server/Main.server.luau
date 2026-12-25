@@ -33,6 +33,7 @@ require(Services.ReportService).start()
 require(Services.CCTVService).start()
 -- After the services its customers use, so that at the end of a shift customers go first.
 require(Services.CustomerService).start()
+require(Services.ResidentService).start()
 require(Services.PageService).start()
 require(Services.CallOutService).start()
 require(Services.NightDirectorService).start()

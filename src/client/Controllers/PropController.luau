@@ -38,7 +38,7 @@ local function glow(spec): Part
 	sheet.CanTouch = false
 	sheet.CastShadow = false
 	sheet.Material = Enum.Material.Neon
-	sheet.Transparency = GLOW_TRANSPARENCY
+	sheet.Transparency = spec.Clear or GLOW_TRANSPARENCY
 	sheet.Color = spec.Color
 	sheet.Size = spec.Size
 	if spec.Light then

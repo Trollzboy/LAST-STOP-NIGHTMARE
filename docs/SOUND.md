@@ -129,10 +129,11 @@ Customers say what is in their speech bubbles, from their own mouth, and the mou
 | Earl | An old man, slow |
 | The Stranger | Slow and polite |
 | The last guest | Very low and slow. Once he is free, the same voice becomes a normal man's |
+| The eight regulars | One voice each, always the same. See [CAST.md](CAST.md) |
 
 **Nothing gives an anomaly away.** An impostor has exactly the voice that a person with the same clothes would have. One of them says your name, as the Handbook warns, and now you hear it. When an anomaly is refused it still only stares: "..." has no voice.
 
-**The limit.** Each minute Roblox makes 6 new lines for every player in the game, and one more. So the game keeps every line and uses it again, makes the common ones ready while nobody speaks, and makes the lines of tonight's special guests first. A line that does not get a voice is only shown in its bubble, as before. In nights played by simulated players, those who stood close to a customer (16 studs) heard:
+**The limit.** Each minute Roblox makes 6 new lines for every player in the game, and one more. So the game keeps every line and uses it again, makes the common ones ready while nobody speaks, and makes the lines of tonight's special guests first. After those it makes, in turn, one line of a customer and one that a regular can be asked for. A regular who has to say something new leaves two lines of each minute free, so that a guest of the story is never silent because of them. A line that does not get a voice is only shown in its bubble, as before. In nights played by simulated players, those who stood close to a customer (16 studs) heard:
 
 | Crew | Lines heard close by | All lines within hearing | Refused by Roblox's limit |
 |---|---|---|---|

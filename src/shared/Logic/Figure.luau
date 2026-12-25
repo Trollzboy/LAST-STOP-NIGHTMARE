@@ -32,6 +32,7 @@ export type Input = {
 	isWaiting: boolean?,
 	patience: number?,
 	isBusy: boolean?, -- its hands have something to do, so no resting poses
+	seat: number?, -- it sits: how high the seat is over the floor
 	-- A carried box: its middle in the space of the root, half its width, and where on its sides the hands are
 	box: { at: Vector3, half: number, grip: Vector3? }?,
 	-- For players only
@@ -86,6 +87,9 @@ function Figure.new(skeleton: Skeleton, style: any, config: any, seed: number)
 		_asideSpeed = 0,
 		_swing = 0,
 		_swingSpeed = 0,
+		_breath = 0, -- how many breaths it has taken
+		_turned = 0, -- how far the chest has turned along with the head
+		_turnedSpeed = 0,
 		_moving = 0,
 		_running = 0,
 		_slow = 0,
@@ -286,8 +290,11 @@ end
 
 -- Says something: one hand moves, by turns.
 function Figure:talk()
-	self._talked += 1
-	self.layers:play(if self._talked % 2 == 1 then "TalkRight" else "TalkLeft")
+	local talks = self.style.Talks
+	if #talks > 0 then
+		self.layers:play(talks[self._talked % #talks + 1])
+		self._talked += 1
+	end
 end
 
 -- What it does with its hands and eyes while nothing else is going on.
@@ -369,6 +376,7 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 
 	-- Where the feet are, seen from the body.
 	local feet, ankles, soles = gait.feet, {}, {}
+	local seat = input.seat
 	local support, weights = 0, 0
 	local highest = math.huge -- how high the hips may be before a leg is too short
 	local ball = skeleton.foot
@@ -393,11 +401,24 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 		end
 	end
 	support = if weights > 0 then support / weights else 0
+	if seat then
+		-- Feet on the rail, wherever they would stand.
+		local sits = self.config.Seat
+		for i, side in SIDES do
+			local across = side.sign * math.abs(bones.RightHip.X) * sits.Wide
+			ankles[i] = Vector3.new(across, skeleton.ground + sits.Rail + skeleton.sole, -sits.Ahead)
+			soles[i] = CFrame.Angles(0, -side.sign * style.Splay, 0)
+		end
+	end
 
 	-- Hips
-	local breath = math.sin(2 * math.pi * self._time / style.Breath)
+	self._breath += dt / style.Breath * (1 + style.Slip * math.sin(0.9 * self._time))
+	local breath = math.sin(2 * math.pi * self._breath)
 	local straight = bones.Root.Y
 	local drop = math.max((style.Bend + crouch + 0.03 * running) * leg, straight - highest)
+	if seat then
+		drop = straight - (skeleton.ground + seat + self.config.Seat.Cushion)
+	end
 	self._drop, self._dropSpeed =
 		Spring.step(if isNew then drop else self._drop, self._dropSpeed, drop, 17, dt)
 	local rest = self._side * style.ShiftSize * gait.half * (1 - moving)
@@ -414,14 +435,16 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 	-- Resting on one leg, the other hip sinks.
 	hipRoll += self._aside / math.max(gait.half, 0.1) * 0.09 * (1 - moving)
 	local bow = style.Hunch + lean
-	local hips = CFrame.new(self._aside, straight - self._drop, math.sin(bow) * leg * 0.12)
+	local back = if seat then self.config.Seat.Back else math.sin(bow) * leg * 0.12
+	local hips = CFrame.new(self._aside, straight - self._drop, back)
 		* ANGLES(-bow * 0.3 - crouch * 0.25, hipYaw, hipRoll)
 
 	-- Legs
 	for i, side in SIDES do
 		local name = side.name
 		local hipTurn = turnOf(hips)
-		local toes = CFrame.Angles(0, (feet[i].yaw - yaw) * 0.8 + hipYaw * 0.2, 0)
+		local out = if seat then -side.sign * style.Splay else (feet[i].yaw - yaw) * 0.8
+		local toes = CFrame.Angles(0, out + hipYaw * 0.2, 0)
 		local thigh, shin = Limb.solve(
 			hips * bones[name .. "Hip"],
 			ankles[i],
@@ -446,9 +469,15 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 		self._glance = Vector3.zero
 	end
 	self:_turnHead(shown, neck, target, style.MostLook, style.LookSpeed, dt)
+	local turned = self._look.Y * style.Torso
+	if style.Follow then
+		self._turned, self._turnedSpeed =
+			Spring.step(self._turned, self._turnedSpeed, turned, style.Follow, dt)
+		turned = self._turned
+	end
 	local chestTurn = ANGLES(
 		-bow + breath * style.BreathSize * (1 - 0.6 * moving) + chestMore.X,
-		-hipYaw * style.Counter + self._look.Y * 0.22 + chestMore.Y,
+		-hipYaw * style.Counter + turned + chestMore.Y,
 		-hipRoll * 0.7 + chestMore.Z
 	)
 	local chest = CFrame.new(hips * bones.Waist) * chestTurn
@@ -463,7 +492,7 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 	-- Arms hang from the shoulders and swing against the legs.
 	self._swing, self._swingSpeed = Spring.step(self._swing, self._swingSpeed, apart / 1.05, 15, dt)
 	local swing = math.clamp(self._swing, -1.15, 1.15) * style.ArmSwing * (1 + 0.7 * running) * moving
-	local arms = CFrame.Angles(0, chestMore.Y + self._look.Y * 0.22 - hipYaw * style.Counter, 0)
+	local arms = CFrame.Angles(0, chestMore.Y + turned - hipYaw * style.Counter, 0)
 	local upper, lower, wrist = {}, {}, {}
 	for _, side in SIDES do
 		local name, sign = side.name, side.sign

@@ -17,4 +17,5 @@ return table.freeze({
 	Rattle = { File = "NightSounds", From = 120.0042, To = 121.8512 },
 	Ajar = { File = "NightSounds", From = 122.2508, To = 123.3948 },
 	Dying = { File = "NightSounds", From = 123.7946, To = 125.5856 },
+	DialTone = { File = "NightSounds", From = 126.336, To = 129.336 },
 })

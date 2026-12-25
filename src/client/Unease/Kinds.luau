@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
+local LookConfig = require(Shared.Config.LookConfig)
 local UneaseConfig = require(Shared.Config.UneaseConfig)
 local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
@@ -54,7 +55,7 @@ end
 
 local function isIndoors(): boolean
 	local place = Place.main()
-	return place == "Store" or place == "Back" or place == "Security"
+	return LookConfig.Indoors[place] == true and place ~= "Lobby"
 end
 
 ---------------------------------------------------------------- somebody stands out there

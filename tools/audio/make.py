@@ -1110,9 +1110,20 @@ def Dying(rng):
     return room(mix(s, (x * 0.4, 0, 0), (spit, 0.62, -9), (spit[::-1], 1.18, -11), (click, 1.46, -5)), 0.5, -14, rng, 2600)
 
 
+@sound(loop=True)
+def DialTone(rng):
+    """A payphone off the hook: 350 and 440 hertz together, through an old line."""
+    s = 3
+    t = clock(s)
+    x = np.sin(2 * np.pi * 350 * t) + np.sin(2 * np.pi * 440 * t) * 0.9
+    x = np.tanh(x * 0.8) * wander(s, 5, rng, 0.94, 1)
+    return x * 0.4 + hiss(s, shape([(300, -12), (1200, 0), (3000, -6), (3600, -40)]), rng) * 0.02
+
+
+# New ones go at the end, so that the others stay at the seconds they are at: somebody may have uploaded the file.
 NIGHT = [
     "Rain", "RainRoof", "RainGlass", "Drips", "WindTrees", "Highway", "Thunder1", "Thunder2", "Groan1", "Groan2",
-    "Clang1", "Clang2", "Knock1", "Knock2", "Rattle", "Ajar", "Dying",
+    "Clang1", "Clang2", "Knock1", "Knock2", "Rattle", "Ajar", "Dying", "DialTone",
 ]
 TOGETHER = "NightSounds"
 AROUND = 0.35  # seconds of the loop's own other end before and after it, so that its seam is as smooth as its middle

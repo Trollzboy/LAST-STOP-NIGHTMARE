@@ -41,6 +41,7 @@ function DebugController.start()
 			table.insert(commands, `Guest:{name}`)
 		end
 	end
+	table.insert(commands, "Resident:Everyone")
 	table.insert(commands, "Weather:Own")
 	table.insert(commands, "Weather:None")
 	for name in WeatherConfig.Plans do

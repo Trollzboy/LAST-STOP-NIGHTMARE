@@ -6,6 +6,7 @@
 	  (Worn)          an attribute, 0 to 0.3: how much weaker an old tube gets at times
 	  LampBeam        has light in the air under it; see EffectsController
 	  PlaceShadow     casts shadows only while the camera is in the right place
+	The lobby and the station are far apart. The lamps of the one the camera is not in are off, and cost nothing.
 
 	A lamp's level also counts for the beam that hangs on it. Nothing here may flash: read
 	Logic/Flicker and Logic/PowerSweep before changing how a level moves.
@@ -37,6 +38,7 @@ local TAGS = {
 local DREAD = EffectConfig.Dread
 local MOST_SHADOWS = 4 -- lamps with shadows at once. They cost the most, above all on phones
 local STATION = 150 -- studs from the generator. The lobby is farther, and must not count
+local ELSEWHERE = 260 -- studs from the camera. The station is smaller than this, and the lobby is farther away
 local TOO_SMALL = 0.01
 local SAG_PER_SECOND = 1.2
 
@@ -167,6 +169,8 @@ local function step(seconds: number)
 		and SharedState.get("State") == "Shift"
 		and not SharedState.get("Danger")
 	local goal = if canSag then Flicker.sag(now) else 1
+	local camera = workspace.CurrentCamera
+	local eye = camera and camera.CFrame.Position
 	mains += math.clamp(goal - mains, -SAG_PER_SECOND * seconds, SAG_PER_SECOND * seconds)
 	for part, fixture in fixtures do
 		if him or fixture.dread < 1 then
@@ -180,7 +184,8 @@ local function step(seconds: number)
 				fixture.sunk = nil
 			end
 		end
-		local level = levelOf(part, fixture, now, hasPower, isSteady)
+		local isElsewhere = eye and (part.Position - eye).Magnitude > ELSEWHERE
+		local level = if isElsewhere then 0 else levelOf(part, fixture, now, hasPower, isSteady)
 		local old = fixture.level
 		if not old or math.abs(level - old) > TOO_SMALL or (level ~= old and (level == 0 or level == 1)) then
 			apply(part, fixture, level)

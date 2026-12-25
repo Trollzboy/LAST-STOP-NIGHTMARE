@@ -8,6 +8,7 @@
 	Roblox makes only a few new lines a minute, so every line is kept and used again, by everybody with the same
 	voice, and the common ones, and those of the story, are made while nobody speaks.
 ]]
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
@@ -17,11 +18,14 @@ local Shared = ReplicatedStorage.Shared
 local Customers = require(Shared.Config.Customers)
 local NightConfig = require(Shared.Config.NightConfig)
 local OutfitConfig = require(Shared.Config.OutfitConfig)
+local ResidentConfig = require(Shared.Config.ResidentConfig)
 local StoryConfig = require(Shared.Config.StoryConfig)
 local VoiceConfig = require(Shared.Config.VoiceConfig)
 local Allowance = require(Shared.Logic.Allowance)
 local Outfit = require(Shared.Logic.Outfit)
+local Residents = require(Shared.Logic.Residents)
 local VoiceCast = require(Shared.Logic.VoiceCast)
+local RuntimeTags = require(Shared.Config.RuntimeTags)
 local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
 local Settings = require(Client.Settings)
@@ -228,13 +232,14 @@ local Speaker = {}
 Speaker.__index = Speaker
 
 --[[
-	  model   a customer: a body with a Style, or a car, whose driver nobody sees
+	  model   a customer or a resident: a body with a Style, or a car, whose driver nobody sees
 	  mouth   the part the voice comes from
 ]]
 function Voices.speaker(model: Model, mouth: BasePart): any
 	return setmetatable({
 		model = model,
 		mouth = mouth,
+		isResident = model:HasTag(RuntimeTags.Resident),
 		serial = 0,
 		filter = nil :: any,
 		take = nil :: Take?,
@@ -294,7 +299,10 @@ function Speaker:say(text: string, onStart: (number) -> ())
 	if distance >= VoiceConfig.Far then
 		return
 	end
-	local leaves = if distance < VoiceConfig.Close then 0 else VoiceConfig.KeepForClose
+	local leaves = if self.isResident
+		then VoiceConfig.KeepForStory
+		elseif distance < VoiceConfig.Close then 0
+		else VoiceConfig.KeepForClose
 	local loss, dull = Ear.loss(at)
 	local voice = loss <= VoiceConfig.MostLoss and self:_voice()
 	local take = voice and (find(voice, text) or make(voice, text, leaves))
@@ -319,10 +327,25 @@ end
 
 --------------------------------------------------------------------------- getting ready
 
--- Makes lines before somebody says them: first those of tonight's guests, then the common ones.
+-- Who of the regulars is here.
+local function residentNames(): { string }
+	local names = {}
+	for _, model in CollectionService:GetTagged(RuntimeTags.Resident) do
+		if ResidentConfig.People[model.Name] then
+			table.insert(names, model.Name)
+		end
+	end
+	table.sort(names)
+	return names
+end
+
+-- Makes lines before somebody says them: first those of tonight's guests, then in turn one of what the regulars can
+-- be asked and one of the common ones.
 local function makeReady()
 	local common = VoiceCast.common(VoiceConfig, Customers)
 	local story, storyOf = {}, nil
+	local regulars, regularsOf = {}, ""
+	local isTheirTurn = true
 	local tries: { [string]: number } = {}
 
 	local function makeOne(list: { any }): Take?
@@ -349,11 +372,23 @@ local function makeReady()
 			storyOf = night
 			story = VoiceCast.story(VoiceConfig, Customers, NightConfig[night] or {}, StoryConfig.Finale)
 		end
+		local names = residentNames()
+		local who = `{night} {table.concat(names, " ")}`
+		if who ~= regularsOf then
+			regularsOf = who
+			regulars = VoiceCast.residents(VoiceConfig, ResidentConfig.People, names, night, Residents.topics)
+		end
 		local take = makeOne(story)
 		if take then
 			take.usedAt = math.huge
 		elseif countKept() < VoiceConfig.MostReady then
-			makeOne(common)
+			local first, second = common, regulars
+			if isTheirTurn then
+				first, second = regulars, common
+			end
+			if makeOne(first) or makeOne(second) then
+				isTheirTurn = not isTheirTurn
+			end
 		end
 	end
 end

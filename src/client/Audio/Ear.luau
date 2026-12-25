@@ -123,6 +123,9 @@ function Ear.loss(position: Vector3): (number, number)
 end
 
 function Ear.start()
+	for _, rooms in SoundConfig.Doorways do
+		table.insert(doorList, { a = rooms[1], b = rooms[2], isOpen = true })
+	end
 	for _, tag in { MapTags.Door, MapTags.AutoDoor } do
 		CollectionService:GetInstanceAddedSignal(tag):Connect(addDoor)
 		CollectionService:GetInstanceRemovedSignal(tag):Connect(removeDoor)

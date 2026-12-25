@@ -1023,6 +1023,7 @@ case("every prompt in the game answers within 0.3 seconds", function()
 		return tagged(engine, "FuelPump")[1]:GetAttribute("FuelPhase") == "Payment"
 	end)
 	use("payment at the pump", tagged(engine, "FuelPump")[1])
+	use("resident", tagged(engine, "Resident")[1].PrimaryPart)
 	local customer = waitUntil(engine, 200, "a customer", function()
 		for _, model in Play.walkers(engine) do
 			if model.HumanoidRootPart:FindFirstChild("ProximityPrompt") then

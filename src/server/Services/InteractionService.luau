@@ -41,6 +41,7 @@ type Options = {
 	Enabled: boolean?,
 	SecondKey: boolean?, -- R or gamepad Y, so it can show next to another prompt
 	NeedsSight: boolean?, -- not offered through a wall
+	HandsFree: boolean?, -- nobody reaches out for it: talking
 }
 type Changes = { ActionText: string?, ObjectText: string?, Enabled: boolean? }
 
@@ -105,6 +106,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 	local pose = HOLDS[options.Kind] or OTHER_HOLD
 	prompt:SetAttribute("Pose", pose)
 	prompt:SetAttribute("Kind", options.Kind) -- for what clients add to the words. See Logic/PromptHints
+	prompt:SetAttribute("HandsFree", options.HandsFree)
 	local entry: Entry = {
 		prompt = prompt,
 		handler = handler,
@@ -134,7 +136,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 			and Requests.allow(player, "Interact", NO_ARGS, rule, part)
 		then
 			letGo(entry, player)
-			if prompt.HoldDuration == 0 then
+			if prompt.HoldDuration == 0 and not options.HandsFree then
 				Acts.play(player, if options.Kind == "Door" then "Door" else "Use", handOf(player, part))
 			end
 			handler.action(player, part)

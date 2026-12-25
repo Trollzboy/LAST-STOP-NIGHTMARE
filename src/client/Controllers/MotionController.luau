@@ -27,8 +27,11 @@ local MotionController = {}
 local walkers: { [Model]: any } = {}
 local persons: { [Player]: any } = {}
 
--- How much of our movement a body gets: all when near, none when far away or behind the camera.
-local function weightOf(root: BasePart?, eye: CFrame): number
+--[[
+	How much of our movement a body gets: all when near, none when far away or behind the camera. `isAlone` is for
+	bodies without a simple animation for far away: residents would stand up from their stools.
+]]
+local function weightOf(root: BasePart?, eye: CFrame, isAlone: boolean?): number
 	if not root then
 		return 1 -- not found yet; it decides by itself
 	end
@@ -38,6 +41,8 @@ local function weightOf(root: BasePart?, eye: CFrame): number
 		return 1
 	elseif gap:Dot(eye.LookVector) < BESIDE_VIEW * distance then
 		return 0
+	elseif isAlone then
+		return 1
 	end
 	return math.clamp((MotionConfig.Far - distance) / (MotionConfig.Far - MotionConfig.Near), 0, 1)
 end
@@ -65,7 +70,7 @@ local function step(dt: number)
 		end
 	end
 	for _, mover in walkers do
-		mover:update(dt, weightOf(rootOf(mover), eye))
+		mover:update(dt, weightOf(rootOf(mover), eye, mover.isResident))
 	end
 	for _, mover in persons do
 		mover:update(dt, weightOf(rootOf(mover), eye), heads)
@@ -86,7 +91,7 @@ function MotionController.callOut(player: Player, number: number)
 	if callOut.Marks then
 		local best = TeamConfig.MarkRange
 		for _, mover in walkers do
-			local head = mover.body and mover.body.head
+			local head = mover.body and not mover.isResident and mover.body.head
 			local distance = head and (head.Position - person.body.root.Position).Magnitude or math.huge
 			if distance < best then
 				best, at = distance, head.Position
@@ -120,7 +125,7 @@ function MotionController.movers(): ({ [Model]: any }, { [Player]: any })
 end
 
 function MotionController.start()
-	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant } do
+	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant, RuntimeTags.Resident } do
 		local function add(model: Instance)
 			-- A car is a customer too, but it has no Style.
 			if model:IsA("Model") and model:GetAttribute("Style") and not walkers[model] then
@@ -175,7 +180,7 @@ function MotionController.start()
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		local part, at = thingOf(prompt)
-		if part and prompt.HoldDuration == 0 then
+		if part and prompt.HoldDuration == 0 and not prompt:GetAttribute("HandsFree") then
 			local isDoor = prompt:GetAttribute("Kind") == "Door"
 			persons[localPlayer]:play(if isDoor then "Door" else "Use", at, part)
 			EyeController.kick(if isDoor then "Door" else "Press")

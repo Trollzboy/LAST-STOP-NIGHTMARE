@@ -16,6 +16,7 @@
 	  Low      stays in place when there is less to do with the hands: legs may walk on
 	  Eye      for the player's own hands, as they see them: { aside, up, ahead } from the eyes in arm lengths.
 	           Without it they are where everybody else sees them, which is often below the own view
+	Seat       how somebody sits on a stool. Lengths in studs
 ]]
 local function radians(list: { [string]: any }, keys: { string })
 	for _, key in keys do
@@ -47,6 +48,8 @@ local Styles = {
 		Lean = 5, -- forward, at full speed
 		Breath = 4.2, -- seconds
 		BreathSize = 1.4,
+		Slip = 0, -- how uneven it is: from 0 to 0.9
+		Torso = 0.22, -- how much of a look to the side the chest turns along. Follow: how fast, if not with the head
 		Shift = { 5, 11 }, -- seconds between leaning on one leg and on the other
 		ShiftSize = 0.34,
 		-- Arms
@@ -64,6 +67,7 @@ local Styles = {
 		RestSeconds = { 7, 15 },
 		Fidgets = { "Watch", "Neck" },
 		FidgetSeconds = { 9, 20 },
+		Talks = { "TalkRight", "TalkLeft" }, -- by turns, while they say something
 		RunsAt = { 9.5, 13 }, -- studs a second: from walking to running
 	},
 	-- Heavy and slow to get going: wide feet, rolling shoulders, thumbs in his belt.
@@ -197,6 +201,125 @@ local Styles = {
 		Rests = { "Hang" },
 		Fidgets = {},
 	},
+
+	-- The people of the motel and the coffee counter. See ResidentConfig. What each holds is part of their hands,
+	-- so each has one pose and hardly leaves it.
+	-- Nineteen years of leaning on the same desk.
+	Arthur = {
+		Stance = 1,
+		Hunch = 11,
+		Head = { 5, 0, 3 },
+		Shift = { 9, 17 },
+		ShiftSize = 0.24,
+		LookRange = 24,
+		LookUp = 0.85,
+		LookSpeed = 4,
+		Rests = { "Desk" },
+		Fidgets = {},
+		Talks = { "TalkRight" },
+	},
+	-- His breath keeps no time, and his chest follows his head too late.
+	Tomasz = {
+		Hunch = 15,
+		Head = { 3, 0, 0 },
+		Breath = 5.2,
+		BreathSize = 3,
+		Slip = 0.85,
+		Torso = 0.62,
+		Follow = 1.5,
+		LookUp = 0.55,
+		LookSpeed = 6,
+		ShiftSize = 0,
+		Rests = { "Flat" },
+		Fidgets = {},
+		Talks = {},
+	},
+	-- As upright as on her first night, and always looking at whoever is there.
+	Maren = {
+		Hunch = -1,
+		Stance = 0.95,
+		Splay = 6,
+		BreathSize = 1,
+		ShiftSize = 0.14,
+		LookRange = 26,
+		LookUp = 1,
+		LookSpeed = 5,
+		Rests = { "Mug" },
+		Fidgets = {},
+		Talks = { "TalkLeft" },
+	},
+	-- Never looks at what his hands do.
+	Ray = {
+		Stance = 1.25,
+		Splay = 14,
+		Hunch = 5,
+		LookRange = 22,
+		LookUp = 0.9,
+		Rests = { "Wipe" },
+		Fidgets = {},
+		Talks = {},
+	},
+	-- Half steps, so that nobody wakes up.
+	Elena = {
+		Stride = 0.46,
+		StepHeight = 0.05,
+		WalkWidth = 0.9,
+		Splay = 5,
+		Sway = 0.14,
+		HipTurn = 3,
+		HipRoll = 1.5,
+		Hunch = 5,
+		Lean = 0,
+		ArmSwing = 5,
+		ArmOut = 3,
+		Head = { -5, 0, 0 },
+		ShiftSize = 0.08,
+		LookRange = 9,
+		LookUp = 0.2,
+		LookSpeed = 2.6,
+		Rests = { "Towel" },
+		Fidgets = {},
+		Talks = {},
+	},
+	Briggs = {
+		Hunch = 17,
+		Head = { 7, 0, 0 },
+		Breath = 3.6,
+		BreathSize = 2,
+		LookRange = 10,
+		LookUp = 0.12,
+		LookSpeed = 1.8,
+		ShiftSize = 0,
+		Rests = { "FoldedHands" },
+		Fidgets = {},
+		Talks = {},
+	},
+	Sienna = {
+		Hunch = 4,
+		Stance = 0.92,
+		Splay = 5,
+		Shift = { 3, 7 },
+		LookRange = 20,
+		LookUp = 0.6,
+		LookSpeed = 8,
+		Rests = { "PhoneDown" },
+		Fidgets = {},
+		Talks = {},
+	},
+	-- Watches who goes in.
+	Dale = {
+		Stance = 1.25,
+		Splay = 14,
+		Hunch = 3,
+		Shift = { 10, 20 },
+		LookRange = 60,
+		LookUp = 0.95,
+		LookSpeed = 2.4,
+		Rests = { "Folded" },
+		RestSeconds = { 30, 60 },
+		Fidgets = {},
+		Talks = { "TalkRight" },
+	},
 }
 
 local Poses = {
@@ -277,6 +400,95 @@ local Poses = {
 		Left = { 0.05, -0.95, 0.26 },
 		RightOut = 5,
 		LeftOut = 5,
+	},
+
+	-- The people of the motel and the coffee counter
+	Desk = { -- leaning on it with both hands
+		Order = 1,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Right = { 0.06, -0.27, 0.76 },
+		Left = { 0.12, -0.27, 0.72 },
+		RightOut = 34,
+		LeftOut = 40,
+	},
+	Flat = { -- fingers straight on the counter, not round the cup
+		Order = 1,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Right = { -0.1, 0.01, 0.8 },
+		Left = { -0.06, 0.02, 0.82 },
+		RightOut = 62,
+		LeftOut = 62,
+	},
+	Folded = { -- arms, high on the chest
+		Order = 1,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Right = { -0.52, -0.36, 0.36 },
+		Left = { -0.46, -0.45, 0.27 },
+		RightOut = 40,
+		LeftOut = 40,
+		Chest = { 2, 0, 0 },
+	},
+	FoldedHands = {
+		Order = 1,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Right = { -0.3, 0.02, 0.74 },
+		Left = { -0.27, 0.03, 0.71 },
+		RightOut = 48,
+		LeftOut = 48,
+	},
+	Mug = { -- in front of her, level
+		Order = 1,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Right = { -0.2, -0.36, 0.42 },
+		Left = { -0.2, -0.5, 0.26 },
+		RightOut = 16,
+		LeftOut = 30,
+	},
+	Wipe = {
+		Order = 1,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Right = { -0.24, -0.46, 0.46 },
+		Left = { -0.22, -0.32, 0.5 },
+		RightOut = 20,
+		LeftOut = 34,
+		Sway = { What = "Left", By = { 0, 0.09, 0 }, Every = 1.3 },
+	},
+	Towel = { -- held against her with one arm, the other hand on it
+		Order = 1,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Left = { -0.34, -0.4, 0.3 },
+		Right = { -0.42, -0.44, 0.36 },
+		LeftOut = 18,
+		RightOut = 18,
+	},
+	PhoneDown = { -- the other hand has the bag
+		Order = 1,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Left = { -0.12, -0.46, 0.42 },
+		LeftOut = 20,
+	},
+	Bowed = { -- quiet: not looking at anything
+		Order = 9,
+		In = 1.4,
+		Out = 1.8,
+		Chest = { -4, 0, 0 },
+		Head = { -27, 0, 0 },
 	},
 
 	-- Now and then
@@ -692,6 +904,14 @@ return table.freeze({
 		LookSpeed = 9,
 		Crouch = 0.62, -- leg lengths
 		CrouchBend = math.rad(20),
+	}),
+
+	Seat = table.freeze({
+		Cushion = 0.24, -- from the seat up to the hips
+		Back = 0.12, -- the hips are so far behind the middle of the stool
+		Rail = 0.68, -- where the feet are: over the floor...
+		Ahead = 0.82, -- ...and in front of the stool
+		Wide = 1.3, -- how far the knees are apart, compared with the hips
 	}),
 
 	-- Where a box is carried, from the root part of whoever carries it. Its owner sees it lower: see OwnView.

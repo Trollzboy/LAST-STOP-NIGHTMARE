@@ -45,6 +45,9 @@ FILES = {
     "LastStopNeglect": {
         "neglect": ("Shelter", "Bus", "Growth", "Stains", "Shapes"),
     },
+    "LastStopMotel": {
+        "motel": ("MotelFront", "MotelTop", "MotelInside", "Coffee", "Bay", "Tow"),
+    },
     "LastStopPeople": {
         "people": ("Arthur", "Tomasz", "Maren", "Ray", "Elena", "Briggs", "Sienna", "Dale"),
     },

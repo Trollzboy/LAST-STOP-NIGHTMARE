@@ -21,6 +21,7 @@ return table.freeze({
 				"No power? Reset the generator in the backroom.",
 				"Camera trouble? Reset it at the security desk.",
 				"If the rear exit opens by itself, close it.",
+				"The regulars at the motel and the coffee counter are odd. They always were. Leave them be.",
 			},
 		},
 		{

@@ -135,7 +135,7 @@ case("import: every prop covers its own block, neither short nor sticking out", 
 	local covers, checked, wrong = tagged(engine, "PropCover"), 0, {}
 	for _, part in tagged(engine, "Prop") do
 		local name = part:GetAttribute("Prop")
-		if FREE[name] then
+		if FREE[name] or part.Parent.Name == "Motel" then -- its fence hangs on a point beside its own block
 			continue
 		end
 		local blocks = { part }
@@ -252,7 +252,14 @@ case("import: blocks are hidden from players only, and stay solid", function()
 end)
 
 case("import: also found when Rojo brings them in from assets", function()
-	local ROJO = { "ImportedProps", "ImportedDetails", "ImportedStory", "ImportedNeglect" }
+	local ROJO = {
+		"ImportedProps",
+		"ImportedDetails",
+		"ImportedStory",
+		"ImportedNeglect",
+		"ImportedMotel",
+		"ImportedPeople",
+	}
 	local project = require("@lune/fs").readFile("default.project.json")
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
 		for i, model in import(engine, { lying = -90 }) do
@@ -342,7 +349,9 @@ case("import: each file works without the others", function()
 			end
 			shown += if isThere then 1 else 0
 		end
-		assert(shown > (if file == "LastStopStory" then 12 else 50), `{file}: {shown}`)
+		-- The people are not part of the map: tests/cast
+		local least = ({ LastStopStory = 13, LastStopMotel = 30, LastStopPeople = 0 })[file] or 51
+		assert(shown >= least, `{file}: {shown}`)
 	end
 end)
 
@@ -424,7 +433,7 @@ local SURFACES = {}
 for name in
 	(
 		"WallBase Skirting CeilingPanel CeilingWorn CanopyDeck CanopyEdge RoofEdge RoofEdgeLow Gutter FloorMat "
-		.. "StoreSign CameraArm Shed RoadSign"
+		.. "StoreSign CameraArm Shed RoadSign BayDoor"
 	):gmatch("%w+")
 do
 	SURFACES[name] = true
@@ -766,15 +775,18 @@ case("screens glow, just in front of the glass, until the power goes", function(
 			local mesh = meshesIn(light.Parent)[1]
 			local low, high = edges({ mesh })
 			local at = light.Position
-			assert(at.X > low.X and at.X < high.X and at.Y > low.Y and at.Y < high.Y, light.Parent.Name)
-			assert(at.Z > low.Z and at.Z < high.Z, light.Parent.Name)
+			local near = 0.05 -- so far in front of something as thin as a curtain
+			assert(at.X > low.X - near and at.X < high.X + near, light.Parent.Name)
+			assert(at.Y > low.Y and at.Y < high.Y, light.Parent.Name)
+			assert(at.Z > low.Z - near and at.Z < high.Z + near, light.Parent.Name)
 			assert(not (light.CanCollide or light.CanQuery or light.CanTouch))
 		end
 	end
 	equal(
 		#glows,
-		19,
-		"four on each stack of monitors, the register, two soda machines, four sides of the canopy"
+		25,
+		"four on each stack of monitors, the register, two soda machines, four sides of the canopy, "
+			.. "four of the motel's sign, and the window of room 12"
 	)
 	equal(lamps, 9)
 	local bright = glows[1].Color

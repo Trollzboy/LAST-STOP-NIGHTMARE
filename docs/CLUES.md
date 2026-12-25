@@ -2,7 +2,7 @@
 
 **This page gives the story away.** The story itself is in [STORY.md](STORY.md).
 
-Every object in this pass had to answer one question: *which fact of the story does it carry?* What had no answer was left out. That is why there are 22 scenes in the whole map and not a hundred. The last five came with the [atmosphere](ATMOSPHERE.md).
+Every object in this pass had to answer one question: *which fact of the story does it carry?* What had no answer was left out. That is why there are 28 scenes in the whole map and not a hundred. Five came with the [atmosphere](ATMOSPHERE.md), and the last six with the [motel](CAST.md).
 
 Most of them mean one thing on Night 1 and another once you know who the man in the red uniform is. That second meaning is the point.
 
@@ -32,6 +32,12 @@ Most of them mean one thing on Night 1 and another once you know who the man in 
 | **The shed** | A lantern. It is lit while he is home, and **goes out while he is out** | A warning for those who learn it, never needed to play |
 | **Yard, corner** | A rusted car under weeds. The plate says *W HALE*, the sticker *NOV 89* | He never drove home |
 | The same car, **Night 7 only** | The lantern and a packed suitcase, with a label: *home* | He hopes that you will let him go |
+| **Motel office**, the guest book | Four names, each with a room, and nobody has a time under *OUT*. The last is *Hale, 14* | The first clerk took a room when the road was closed. He never left |
+| **Motel office**, the key board | Three keys. The hook of 14 is empty | He still has it |
+| **Motel office**, the desk | *RING ONCE*, and in red pen: *HE HEARS IT* | The bell reaches farther than the night clerk |
+| **Room 14** | A notice: *not to be let, not to be cleaned, 3 NOV 1989*. No light, and a wet mat | Two days after the road was closed. He comes home by morning, from the rain |
+| **Room 12** | A curtain that is not quite closed, with light behind it | Somebody is awake. Tomasz has not slept for three nights |
+| **Bay 3** | A roller door, welded shut from outside | Not everything that was let in was let out again |
 
 ## What changes, and when
 

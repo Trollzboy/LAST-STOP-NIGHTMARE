@@ -38,7 +38,8 @@ function Ambience.beds(now: Now): { [string]: number }
 	local dread = DREAD[now.danger or ""]
 		or (if now.isHushed then 0.5 elseif power == 0 then DREAD_IN_THE_DARK else 0)
 	local rain, wind = now.weather.Rain ^ 0.6, now.weather.Wind
-	local isIn = math.min(1, (weights.Store or 0) + (weights.Back or 0) + (weights.Security or 0))
+	local motel = weights.Motel or 0
+	local isIn = math.min(1, (weights.Store or 0) + (weights.Back or 0) + (weights.Security or 0) + motel)
 	-- What still falls from every edge when the rain has stopped.
 	local drips = math.clamp((now.weather.Wet - 0.4) / 0.6, 0, 1) * (1 - math.min(1, rain * 2))
 	local lull = 1 - (1 - LULL_LEAVES) * now.lull
@@ -51,7 +52,7 @@ function Ambience.beds(now: Now): { [string]: number }
 		Drips = drips * (1 - lobby),
 		WindTrees = math.clamp(wind * 1.4 - 0.15, 0, 1) * (1 - lobby) * lull,
 		BedStore = ((weights.Store or 0) + 0.3 * (weights.Security or 0)) * power * lull,
-		BedBack = (weights.Back or 0) + 0.6 * (weights.Security or 0),
+		BedBack = (weights.Back or 0) + 0.6 * (weights.Security or 0) + 0.5 * motel,
 		BedLobby = lobby,
 		-- Under a chase nobody would hear it, but it would add up until it cracks.
 		BedDread = if now.isTitle then 0 else dread * (1 - 0.6 * hunt) * (1 - lobby),

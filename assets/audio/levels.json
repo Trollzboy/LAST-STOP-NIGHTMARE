@@ -208,6 +208,15 @@
   "loudness": -23.0,
   "peak": -7.6
  },
+ "DialTone": {
+  "seconds": 3.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -19.5,
+  "file": "NightSounds",
+  "from": 126.336
+ },
  "DoorChime": {
   "seconds": 1.462,
   "loop": false,
@@ -419,7 +428,7 @@
   "peak": -7.4
  },
  "NightSounds": {
-  "seconds": 125.986,
+  "seconds": 130.086,
   "loop": false,
   "stereo": false,
   "loudness": -14.4,

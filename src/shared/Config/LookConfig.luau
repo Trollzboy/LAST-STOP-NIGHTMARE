@@ -14,6 +14,7 @@ return table.freeze({
 		Within SOFT_EDGE studs of a box its look fades in, so walking through a door never jumps.
 	]]
 	SoftEdge = 5,
+	Indoors = { Store = true, Back = true, Security = true, Motel = true, Lobby = true } :: { [string]: true? },
 	Places = {
 		Outside = { -- the open road at night: dark, but the eye finds the ground, the trees and the way
 			Lighting = { ExposureCompensation = 0.22, OutdoorAmbient = multiply(1.3, 1.28, 1.24) },
@@ -28,6 +29,11 @@ return table.freeze({
 			Lighting = { ExposureCompensation = 0.05, Ambient = multiply(1.3, 1.25, 1.2) },
 			Atmosphere = { Density = -0.14 },
 			Grade = { Contrast = 0.02, Saturation = -0.12, TintColor = multiply(1, 0.99, 0.96) },
+		},
+		Motel = { -- the office: brown panels and one lamp the colour of old paper
+			Lighting = { ExposureCompensation = 0.1, Ambient = multiply(1.35, 1.2, 1.05) },
+			Atmosphere = { Density = -0.14 },
+			Grade = { Contrast = 0.02, Saturation = -0.08, TintColor = multiply(1, 0.98, 0.93) },
 		},
 		Security = { -- the light of the screens
 			Lighting = { ExposureCompensation = 0.3, Ambient = multiply(1, 1.12, 1.12) },
@@ -124,6 +130,7 @@ return table.freeze({
 			Lobby = 0.8,
 			Back = 0.65,
 			Security = 0.5,
+			Motel = 0.5,
 			Yard = 0,
 			Outside = 0.15,
 		},

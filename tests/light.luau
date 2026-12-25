@@ -23,7 +23,7 @@ local case, equal, near = Check.case, Check.equal, Check.near
 local boot, state, tagged, command = Play.boot, Play.state, Play.tagged, Play.command
 local press, item, gui, waitUntil, assertClean =
 	Play.press, Play.item, Play.gui, Play.waitUntil, Play.assertClean
-local v = roblox.Vector3.new
+local v, cf = roblox.Vector3.new, roblox.CFrame.new
 
 local map = roblox.deserializeModel(fs.readFile("assets/Map.rbxm"))[1]
 local function inMap(tag: string)
@@ -267,7 +267,7 @@ local function lampsThatBurn(hasPower: boolean)
 	local lamps = {}
 	for _, light in map:GetDescendants() do
 		if light:IsA("Light") then
-			local part = light:FindFirstAncestorWhichIsA("BasePart")
+			local part = if light.Parent:IsA("Attachment") then light.Parent.Parent else light.Parent
 			if not part:HasTag(if hasPower then "EmergencyLight" else "PowerLight") then
 				local cframe = if light.Parent:IsA("Attachment")
 					then part.CFrame * light.Parent.CFrame
@@ -510,6 +510,14 @@ local function inTheLobby()
 	engine:run(1)
 	return engine, player
 end
+-- In front of the counter: the lamps of the station burn only while the camera is there.
+local function atTheStation()
+	local engine, player = inTheLobby()
+	player.Character.HumanoidRootPart.CFrame = cf(0, 3.5, 6)
+	engine.workspace.CurrentCamera.CFrame = cf(0, 5, 6)
+	engine:run(0.3)
+	return engine, player
+end
 -- These look at the hour, the places and the events alone. tests/weather has the weather.
 local function noWeather(engine)
 	engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("TestWeather", "None")
@@ -641,7 +649,7 @@ case("look: only the title has the soft background of a film camera", function()
 end)
 
 case("look: faulty lights dip and recover together, and stay steady with reduced motion", function()
-	local engine = inTheLobby()
+	local engine = atTheStation()
 	local parts = tagged(engine, "FlickerLight")
 	local normal = {}
 	engine.game:GetService("GuiService").ReducedMotionEnabled = true
@@ -683,7 +691,7 @@ case("look: faulty lights dip and recover together, and stay steady with reduced
 end)
 
 case("lamps: go out from the far end, the red ones follow, and all come back", function()
-	local engine = inTheLobby()
+	local engine = atTheStation()
 	local function level(x: number, z: number): number
 		for _, part in tagged(engine, "PowerLight") do
 			if part.Name == "LightFixture" and (part.Position - v(x, part.Position.Y, z)).Magnitude < 1 then
@@ -709,6 +717,41 @@ case("lamps: go out from the far end, the red ones follow, and all come back", f
 	near(level(2, 55), canopy, canopy * 0.18, "as before: an old tube is never quite the same")
 	assert(level(3, -17) > hall * 0.15)
 	equal(red.Enabled, false)
+	assertClean(engine)
+end)
+
+case("lamps: only those near the camera burn, the station's or the lobby's", function()
+	local engine, player = inTheLobby()
+	local function burning(): (number, number)
+		local station, lobby = 0, 0
+		for _, light in engine.workspace.Map:GetDescendants() do
+			if not light:IsA("Light") then
+				continue
+			end
+			local part = if light.Parent:IsA("Attachment") then light.Parent.Parent else light.Parent
+			if table.find({ "BarrierLamp", "ShedLanternGlass", "ShelterLamp" }, part.Name) then
+				continue -- three weak ones without the station's power: nothing switches them
+			end
+			if light.Enabled and light.Brightness > 0.01 then
+				if part.CFrame.Position.Z < -300 then
+					lobby += 1
+				else
+					station += 1
+				end
+			end
+		end
+		return station, lobby
+	end
+	engine:run(0.3)
+	local station, lobby = burning()
+	equal(station, 0, "burn for nobody")
+	assert(lobby >= 2, lobby)
+	player.Character.HumanoidRootPart.CFrame = cf(0, 3.5, 6)
+	engine.workspace.CurrentCamera.CFrame = cf(0, 5, 6)
+	engine:run(0.3)
+	station, lobby = burning()
+	assert(station >= 20 and station <= 30, `{station} lamps at once`)
+	equal(lobby, 0, "burn for nobody")
 	assertClean(engine)
 end)
 

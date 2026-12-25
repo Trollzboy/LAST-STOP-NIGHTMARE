@@ -14,6 +14,17 @@ return table.freeze({
 		  Goods, GoodsAt   what it has picked. See client/Motion/Goods
 	]]
 	Customer = "Customer",
+	--[[
+		One of the people of the motel and the coffee counter. See ResidentConfig. They have BubblePart, Speech,
+		SpeechSerial, Style and Moving like a customer, and also:
+		  Seat      how high the seat is that they sit on, over the floor
+		  Listens   true while they answer somebody
+		  Hushed    true while they look down and say nothing
+		  Stares    goes up each time they are asked about something they do not blink at
+		  WalkFrom, WalkTo, WalkAt, WalkSeconds   a straight walk that began at a server time. Clients draw it
+		                                          themselves, so it is smooth
+	]]
+	Resident = "Resident",
 	-- The Attendant's body.
 	Attendant = "Attendant",
 	--[[

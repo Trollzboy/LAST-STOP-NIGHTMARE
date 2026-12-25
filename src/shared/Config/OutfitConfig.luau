@@ -984,6 +984,36 @@ local Outfits = {
 	},
 }
 
+-- The people of the motel and the coffee counter, for as long as their detailed bodies have not been imported.
+for name, wears in
+	{
+		Arthur = { "Nose", "Brows", "Tired", "ShortHair", "Collar", "Buttons", "Belt", "Shoes" },
+		Tomasz = {
+			"BigNose",
+			"HeavyBrows",
+			"Tired",
+			"TruckerCap",
+			"Checks",
+			"Collar",
+			"RolledSleeves",
+			"Belt",
+			"Boots",
+		},
+		Maren = { "Nose", "Brows", "Tired", "BunHair", "Collar", "Buttons", "Shoes" },
+		Ray = { "BigNose", "HeavyBrows", "ShortHair", "Collar", "RolledSleeves", "Belt", "Boots" },
+		Elena = { "Nose", "Brows", "Tired", "BunHair", "Buttons", "Sleeves", "Shoes" },
+		Briggs = { "BigNose", "BushyBrows", "OldHair", "FlatCap", "OpenJacket", "Sleeves", "Shoes" },
+		Sienna = { "Nose", "WorriedBrows", "LongHair", "Hood", "Sleeves", "Boots" },
+		Dale = { "BigNose", "HeavyBrows", "ShortHair", "Collar", "Buttons", "Sleeves", "Belt", "Boots" },
+	}
+do
+	for _, face in { "Eyes", "Mouth", "Ears" } do
+		table.insert(wears, face)
+	end
+	Outfits[name] =
+		{ Hair = { if name == "Briggs" then rgb(206, 202, 194) else rgb(74, 62, 54) }, Wears = wears }
+end
+
 return table.freeze({
 	Pieces = table.freeze(Pieces),
 	Outfits = table.freeze(Outfits),

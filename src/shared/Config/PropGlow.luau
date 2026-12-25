@@ -2,11 +2,13 @@
 	Screens that shine in the dark: a faint glowing sheet just in front of the picture on a prop.
 	At is measured from the prop's own origin, like everything in tools/props. They go out with the power.
 	An entry with a Light is an unseen weak lamp instead. In front of the screens it brings out their pictures,
-	and colours what is near them.
+	and colours what is near them. Clear is how see-through a sheet is, if it is not as faint as the others.
 ]]
 local PHOSPHOR = Color3.fromRGB(120, 176, 140)
 local CREAM = Color3.fromRGB(255, 232, 190)
 local WARM = Color3.fromRGB(236, 150, 120)
+local LAMP = Color3.fromRGB(255, 176, 88)
+local RED = Color3.fromRGB(255, 84, 52)
 
 local tubes = {}
 for _, x in { -1.08, 0.8 } do
@@ -37,6 +39,22 @@ return table.freeze({
 			Color = CREAM,
 			Light = { Range = 11, Brightness = 0.7 },
 		},
+	},
+	-- Room 12: somebody has not quite closed the curtain
+	MotelCurtainParted = {
+		{
+			At = Vector3.new(-0.16, 0, -0.01),
+			Size = Vector3.new(0.12, 3.6, 0.02),
+			Color = LAMP,
+			Clear = 0.25,
+		},
+		{ At = Vector3.new(0, 0, 0.04), Size = Vector3.new(2.2, 3.6, 0.02), Color = LAMP, Clear = 0.86 },
+	},
+	MotelSign = {
+		{ At = Vector3.new(0.7, 8.2, 0.32), Size = Vector3.new(3.4, 0.7, 0.02), Color = RED, Clear = 0.94 },
+		{ At = Vector3.new(-0.7, 8.2, -0.32), Size = Vector3.new(3.4, 0.7, 0.02), Color = RED, Clear = 0.94 },
+		{ At = Vector3.new(0, 12.3, 0.45), Size = Vector3.new(8.1, 2.7, 0.02), Color = CREAM },
+		{ At = Vector3.new(0, 12.3, -0.45), Size = Vector3.new(8.1, 2.7, 0.02), Color = CREAM },
 	},
 	SodaMachine = {
 		{ At = Vector3.new(-0.35, 0.75, 1.47), Size = Vector3.new(2.5, 5.4, 0.02), Color = WARM },

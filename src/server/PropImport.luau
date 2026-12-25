@@ -1,7 +1,7 @@
 --[[
 	Gets the detailed props ready for clients to copy. See docs/PROPS.md.
-	They come in three files from Studio's Importer, each as one model anywhere in Workspace, or through Rojo as
-	assets/Props.rbxm, assets/Details.rbxm and assets/Story.rbxm. Each file works without the others.
+	They come in several files from Studio's Importer, each as one model anywhere in Workspace, or through Rojo as
+	assets/Props.rbxm, Details, Story, Neglect, Motel and People. Each file works without the others.
 	Meshes are recognised by name. This straightens them out, puts them in ReplicatedStorage.Props under
 	their plain names, and takes the models out of the world. Without them, the simple blocks stay visible.
 ]]

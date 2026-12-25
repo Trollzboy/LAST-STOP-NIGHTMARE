@@ -1,5 +1,5 @@
 --[[
-	The voices of customers. Roblox speaks the words of the speech bubbles while the game runs
+	The voices of customers and residents. Roblox speaks the words of the speech bubbles while the game runs
 	(AudioTextToSpeech), so there is nothing to record or to upload. See docs/SOUND.md.
 
 	A voice:
@@ -28,6 +28,15 @@ return table.freeze({
 		Stranger = { Id = 1, Speed = 0.86 },
 		Attendant = { Id = 5, Pitch = -5, Speed = 0.78 },
 		Freed = { Id = 5, Pitch = -1, Speed = 0.9 }, -- the same man, when he is himself again
+		-- The people of the motel and the coffee counter. See ResidentConfig.
+		Arthur = { Id = 3, Pitch = -1, Speed = 0.84 },
+		Tomasz = { Id = 5, Pitch = -3, Speed = 0.82 },
+		Maren = { Id = 4, Pitch = -2, Speed = 0.92 },
+		Ray = { Id = 3, Pitch = 1, Speed = 0.96 },
+		Elena = { Id = 6, Pitch = -2, Speed = 0.82 },
+		Briggs = { Id = 3, Pitch = -4, Speed = 0.76 },
+		Sienna = { Id = 6, Pitch = 1, Speed = 0.94 },
+		Dale = { Id = 5, Pitch = 0, Speed = 0.96 },
 	}),
 
 	Level = 3, -- dB. Louder or softer for all voices. At most 9
@@ -42,6 +51,7 @@ return table.freeze({
 	PerMinute = 6,
 	Close = 16, -- studs. Whoever is this close may use all of PerMinute...
 	KeepForClose = 1, -- ...somebody further away has to leave this many...
+	KeepForStory = 2, -- ...the regulars of the motel and the counter this many, because guests come first...
 	KeepForNow = 3, -- ...and making common lines ready, while nobody speaks, has to leave this many
 	Common = { "Greeting", "Thanks" }, -- in this order, after what tonight's guests will say
 	MostKept = 80, -- lines in memory

@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
 local FlashlightConfig = require(Shared.Config.FlashlightConfig)
+local LookConfig = require(Shared.Config.LookConfig)
 local Net = require(Shared.Net)
 local Client = script.Parent.Parent
 local Sounds = require(Client.Audio.Sounds)
@@ -121,7 +122,7 @@ end
 local function airClear(): number
 	local shaft, weather = FlashlightConfig.Shaft, Weather.now()
 	local place = Place.main()
-	if place == "Store" or place == "Back" or place == "Security" or place == "Lobby" then
+	if LookConfig.Indoors[place] then
 		return shaft.Indoors
 	end
 	return shaft.Clear

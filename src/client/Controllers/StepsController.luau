@@ -36,6 +36,7 @@ local StepsController = {}
 type Track = { beat: any, last: Vector3?, speed: number, fall: number }
 
 local tracks: { [any]: Track } = {}
+local listeners: { () -> () } = {}
 local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 ray.RespectCanCollide = true
@@ -116,6 +117,9 @@ local function step(dt: number)
 			land(body.root, legs, track.speed, false, more)
 			if isOwn then
 				EyeController.step()
+				for _, listener in listeners do
+					listener()
+				end
 			end
 		end
 		local up = body.root.AssemblyLinearVelocity.Y
@@ -152,6 +156,11 @@ local function silence(character: Model)
 	for _, item in root:GetChildren() do
 		check(item)
 	end
+end
+
+-- Calls back at each step of this player.
+function StepsController.onOwnStep(listener: () -> ())
+	table.insert(listeners, listener)
 end
 
 function StepsController.start()

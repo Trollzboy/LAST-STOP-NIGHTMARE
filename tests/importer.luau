@@ -7,7 +7,14 @@ local PropFit = require("./load")("src/shared/Logic/PropFit")
 local Manifest = require("./load")("src/shared/Config/PropManifest")
 
 local CFrame = roblox.CFrame
-local FILES = { "LastStopProps", "LastStopDetails", "LastStopStory", "LastStopNeglect" }
+local FILES = {
+	"LastStopProps",
+	"LastStopDetails",
+	"LastStopStory",
+	"LastStopNeglect",
+	"LastStopMotel",
+	"LastStopPeople",
+}
 local function import(engine, options: { [string]: any }?): { any }
 	local o = options or {}
 	local scale = o.scale or 1
