@@ -443,7 +443,8 @@ case("talking: each press asks the next thing, and nobody interrupts an answer",
 	local topics = Residents.topics(PEOPLE.Arthur, 1)
 	stand(player, arthur, 5)
 	engine:run(0.5)
-	for _, topic in { topics[1], topics[2], topics[3], topics[1] } do
+	table.insert(topics, topics[1]) -- after the last one he starts again
+	for _, topic in topics do
 		equal(prompt.ActionText, topic.Ask)
 		equal(prompt.ObjectText, PEOPLE.Arthur.Called)
 		equal(prompt.Enabled, true)
