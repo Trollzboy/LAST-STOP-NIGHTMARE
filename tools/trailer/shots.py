@@ -94,7 +94,7 @@ SHOTS = {
     },
     # ------------------------------------------------------------ 2. the job
     "walk": {
-        "seconds": 3.6, "middle": MOTEL, "far": 70, "glow_air": 2.2, "fog": 0.9, "take": "TWalk", "takeFrom": 0.45, "camera": "take", "fov": 60, "tilt": -5, "torch": 0.85, "blur": 0.3,
+        "seconds": 3.6, "middle": MOTEL, "far": 70, "glow_air": 2.2, "fog": 0.9, "take": "TWalk", "takeFrom": 0.45, "armsAt": (0.16, 0.05, -0.12), "sleeve": (0.5, 0.53, 0.6), "camera": "take", "fov": 60, "tilt": -5, "torch": 0.85, "blur": 0.3,
     },
     "scan": {
         "seconds": 1.9, "middle": (18, 4, 8), "far": 75, "fog": 0.15, "take": "TScan", "takeFrom": 0.35, "camera": "take", "fov": 54, "tilt": -4, "arms": False,

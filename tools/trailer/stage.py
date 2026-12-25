@@ -349,12 +349,29 @@ class Stage:
         if self.shot.get("take"):
             name = self.shot["take"]
             self.take = json.load(open(os.path.join(self.work, name + ".json")))[0]
-            self.arms = {n: self.link("Arm" + n, self.meshes["TravelerB" + n], Matrix()) for n in ARMS}
+            self.arms = {n: self.link("Arm" + n, self.sleeve(n), Matrix()) for n in ARMS}
             self.pieces = {}
             for n, part in enumerate(self.take["parts"]):  # the flashlight of the game
                 if part["name"] in ("Piece", "Button", "Glass") and self.shot.get("arms", True):
                     self.pieces[n] = self.piece(part, next(r for f in self.take["frames"] for r in f["parts"] if r[0] == n + 1)[2:5])
             self.torch = [self.addLamp({"light": "SpotLight", "size": [0, 0, 0], "face": "Front", "power": "own", "inset": 0, "soft": 0.05, "angle": 60, "range": 60, "brightness": 1, "color": [1, 1, 1], "blend": 0.6}, Matrix()) for _ in range(2)]
+            for lamp in self.torch:
+                self.spare(lamp)
+
+    def sleeve(self, name):
+        """Lamps right above burn the pale cloth out: `sleeve` is a darker colour for it. The hands keep theirs."""
+        mesh, color = self.meshes["TravelerB" + name], self.shot.get("sleeve")
+        return self.tint(mesh, color) if color and "Hand" not in name else mesh
+
+    def spare(self, lamp):
+        """The flashlight in the hand does not light the hand that holds it, and gets no shadow from it."""
+        own = bpy.data.collections.new("Own")
+        for ob in [*self.arms.values(), *self.pieces.values()]:
+            own.objects.link(ob)
+        for entry in own.collection_objects:
+            entry.light_linking.link_state = "EXCLUDE"
+        lamp["ob"].light_linking.receiver_collection = own
+        lamp["ob"].light_linking.blocker_collection = own
 
     def piece(self, part, size):
         m = kit.Mesh()
@@ -456,7 +473,7 @@ class Stage:
                 self.aim(lamp, at)
 
     def nearer(self, at, up=0.0):
-        return Matrix.Translation(matrix(self.eye).to_3x3() @ (Vector(ARMS_AT) + Vector((0, up, 0)))) @ at
+        return Matrix.Translation(matrix(self.eye).to_3x3() @ (Vector(self.shot.get("armsAt", ARMS_AT)) + Vector((0, up, 0)))) @ at
 
     def look(self, i, t):
         c = self.shot["camera"]
