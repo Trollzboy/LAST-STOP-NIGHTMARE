@@ -140,7 +140,7 @@ Every warning still stands out: in the heaviest rain a blackout's signals are 9 
 
 ### The one upload
 
-All new sounds are in one file, `assets/audio/NightSounds.ogg` (1.6 MB, three and a half minutes). The dial tone of the motel's payphone and the sounds of the [three ghosts](CAST.md#the-three-ghosts) and the [three creatures](CAST.md#the-three-creatures) are in it too. The game plays only the seconds it needs. I did it this way because your account has one free upload left this month.
+All new sounds are in one file, `assets/audio/NightSounds.ogg` (1.7 MB, three minutes and 42 seconds). The dial tone of the motel's payphone and the sounds of the [three ghosts](CAST.md#the-three-ghosts) and the [three creatures](CAST.md#the-three-creatures) are in it too, and so are the new engine, horn and ignition of the customers' cars. The game plays only the seconds it needs. I did it this way because your account has one free upload left this month.
 
 **With the upload tool**, in this folder in PowerShell, with a new key as described in [SOUND.md](SOUND.md#way-1-with-the-upload-tool-recommended):
 

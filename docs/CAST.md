@@ -164,8 +164,8 @@ After the story all three can come. Each comes once a night at most, stays for a
 
 | | Limit in the bible | Built |
 |---|---|---|
-| Triangles, each person | 4,500 to 6,500 | 5,900 to 6,500. Sienna 7,000, because of her hair |
-| Kept in reserve, for eyes shut and mouth open | | Two more heads each, unseen until needed. 10,200 to 12,200 with them |
+| Triangles, each person | 4,500 to 6,500 | 6,500 to 7,800. Sienna 8,100, because of her hair |
+| Kept in reserve, for eyes shut and mouth open | | Two more heads each, unseen until needed. Up to 4,055 each |
 | Textures | 1,024 | One set of 1,024 each |
 | Triangles, each ghost | 3,200 to 5,200 | 4,500 to 5,150 |
 | Triangles, each creature | 6,500 to 9,500 | 7,780, 7,810 and 9,370 |
@@ -177,7 +177,7 @@ After the story all three can come. Each comes once a night at most, stays for a
 
 The server sends only what somebody does ("walks from here to there", "says this", "looks down"), never how limbs move. Each device works out the rest, and only near the camera.
 
-**The people are over the limit you gave**: their heads were made finer, because the coarse ones had crooked mouths. I left it that way. Roblox allows 20,000 triangles for each piece, and nobody's biggest piece has more than 4,200.
+**The people are over the limit you gave**: their heads were made finer, because the coarse ones had crooked mouths. I left it that way. Roblox allows 20,000 triangles for each piece, and nobody's biggest piece has more than 4,055.
 
 ## Customers who only come by
 
@@ -188,7 +188,7 @@ Ten people take turns: three truckers, four locals and three travellers. Earl an
 - None of them looks like one of the eight regulars. That matters: you are meant to know those by sight.
 - Women have a woman's voice: `Women` in `VoiceConfig`.
 - To add one, write them in `tools/props/customers.py`, build the file, and add a line to `People` in `Config/Customers`.
-- **They do not say anything about anomalies.** Every kind of anomaly can be any of the ten.
+- **Whose body it is says nothing about anomalies.** Any of the ten can be one.
 - Without the import they have plain bodies with a face and clothes.
 
 ## Import them (once)
