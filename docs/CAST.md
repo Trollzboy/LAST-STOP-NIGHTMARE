@@ -1,4 +1,4 @@
-# The cast: the motel, its people and its ghosts
+# The cast: the motel, its people, its ghosts and its creatures
 
 **This page gives the story away.** The story itself is in [STORY.md](STORY.md).
 
@@ -7,8 +7,8 @@ You sent a bible with eight people, three ghosts and three creatures. It is buil
 | Part | What | State |
 |---|---|---|
 | 1 | The motel, the coffee counter, and the eight people | Built and approved |
-| 2 | The three ghosts | Built. Waits for your import and your test in Studio |
-| 3 | The three creatures | Not started |
+| 2 | The three ghosts | Built and approved |
+| 3 | The three creatures | Built. Waits for your import and your test in Studio |
 
 ## The place
 
@@ -90,6 +90,38 @@ After the story all three can come. Never more than two at once, and never on Ni
 
 Both can be used on any night. They wake somebody only on her nights, twice a night at most.
 
+## The three creatures
+
+They are **three people who were told to wait at this station, and nobody ever came back for them.** What waits long enough takes the shape of what it waits beside. The ghosts were never served and still hope. These three have stopped hoping, and unlike the ghosts they are dangerous.
+
+| Who | Who that was | What it does | Nights |
+|---|---|---|---|
+| **The Payphone Carrier** | A man who was told: *stay by the phone, we will call you back* | Goes along the dark edges of the lot and the road, and listens. The motel's payphone rings while he is here | 4 to 7 |
+| **The Keykeeper** | The motel's man with all the keys, who was told to wait for the next clerk | Goes from door to door: two rooms of the motel, Room 14 always last, then the four inner doors of the store | 5 to 7 |
+| **The Meter-Watcher** | Whoever came to read the meter, and was told: *too dark, come back at sunrise* | Goes to the generator and reads the meter for 16 seconds. Then the power is out | 6 and 7 |
+
+After the story all three can come. Each comes once a night at most, stays for a minute and a half, and **never together with another one, the Attendant or a blackout**. There is always only one thing to be afraid of, and one rule to remember.
+
+**Each hunts with one sense. Whoever knows which one is safe:**
+
+| | What it notices | What it does not | How to get rid of it |
+|---|---|---|---|
+| **The Keykeeper** | Sees 32 studs in front of him, and 5 behind | Anything at all while he tries a lock: 5 seconds at each door | A shut door holds him up, longer with the better locks from the upgrades. Get out of his sight, or hide |
+| **The Meter-Watcher** | A flashlight that is on, 46 studs in any direction | Everything else. Somebody in the dark can stand beside it | Light off, and it has lost you. A light that is far away lures it from the meter, and it has to begin again. If it finishes: reset the generator, as in any blackout |
+| **The Payphone Carrier** | Somebody who runs, 62 studs, outside only | Whoever walks, even beside him, and whoever is indoors | He follows the way you ran to where you stopped. Walk away from there. Or answer the payphone (hold 2.5 seconds): he goes for good |
+
+**Nobody is caught without a warning.** Four things come before it, always in this order: a line and a sound for everybody 5 seconds before one arrives; what it does now, in words at the top of the screen; a stop of 1.4 to 1.6 seconds in which it only looks at you, with *what to do now* on your screen; and then a chase that is slower than you walk. Being caught is the same as with the Attendant: you lie there until somebody helps you up. The one difference is for somebody who works alone: a creature costs them time, but never the shift, and not their second chance of the night. Whoever wakes up is told the one thing they did not know. After one catch the creature leaves.
+
+**They never look like a mistake of the game.** They walk around things and people, never through them. They stop at shut doors. Lamps near the Meter-Watcher lose their light slowly, and nothing flickers. *Reduced Motion* takes away the narrowing view, not the lamps, because those tell you where it is.
+
+### Three clues
+
+| Where | What you see | Whose |
+|---|---|---|
+| Motel office, wall behind the desk | A board: *MASTER KEYS. SIGN THEM OUT. BRING THEM BACK.* Every hook is empty, and four are torn out | The Keykeeper's |
+| Backroom, by the generator | Two meters with broken wires, three *FUSE BLOWN* tags, a card: *29 AUG, 30 SEP, 31 OCT. Too dark. Come back at sunrise* | The Meter-Watcher's |
+| Across the road, in the dark | A post with a sign, *HELP. PICK UP AND WAIT*, a torn cord, and no telephone | The Payphone Carrier's |
+
 ## What I changed from the bible
 
 | In the bible | In the game | Why |
@@ -101,6 +133,9 @@ Both can be used on any night. They wake somebody only on her nights, twice a ni
 | Bay Three moves "during flickering light" | He moves in a blackout | Nothing in this game flickers fast, for people who cannot bear it |
 | Camera shake near a ghost | The view narrows by 6 degrees, once | A shaking camera makes people sick on a phone |
 | Breathing and heartbeat for as long as they are near | Three heartbeats, and her breath now and then | What is always there is not heard any more |
+| The Carrier moves its second pair of arms | They are there, bent under the telephone, and stay still | Roblox bodies have two arms that move. Two more would cost the walk of all three creatures |
+| The Meter-Watcher's lamps flicker | They sink to a quarter of their light, slowly, and its lenses shine a little | Nothing in this game flickers. And whoever keeps the flashlight off, as they should, must still see it |
+| Two or three creatures may be about at once | One | Three rules to follow at the same time is a quiz, not a scare. And a solo player must be able to win |
 | Life-size heads | Heads 10% larger | At 8 studs on a phone, a real head is too small to read a face |
 
 ## Numbers
@@ -111,10 +146,12 @@ Both can be used on any night. They wake somebody only on her nights, twice a ni
 | Kept in reserve, for eyes shut and mouth open | | Two more heads each, unseen until needed. 10,200 to 12,200 with them |
 | Textures | 1,024 | One set of 1,024 each |
 | Triangles, each ghost | 3,200 to 5,200 | 4,500 to 5,150 |
+| Triangles, each creature | 6,500 to 9,500 | 7,780, 7,810 and 9,370 |
 | People at once | 3 | 3 |
 | Ghosts at once | 2 to 3 | 2 |
+| Creatures at once | 2 to 3 | 1 |
 | Vapour of each ghost | 8 a second | 5 to 8 |
-| Lamps lit at once | | 30, which is the limit. The motel added two, so the lobby's are now out while you are at the station, and the other way round |
+| Lamps lit at once | | 30, which is the limit, and one more for as long as the Meter-Watcher is there. The motel added two, so the lobby's are now out while you are at the station, and the other way round |
 
 The server sends only what somebody does ("walks from here to there", "says this", "looks down"), never how limbs move. Each device works out the rest, and only near the camera.
 
@@ -122,21 +159,22 @@ The server sends only what somebody does ("walks from here to there", "says this
 
 ## Import them (once)
 
-As in [PROPS.md](PROPS.md#import-them-once-about-5-minutes-for-each-file), with three files from `assets/props`:
+As in [PROPS.md](PROPS.md#import-them-once-about-5-minutes-for-each-file), with four files from `assets/props`:
 
-1. Import `LastStopMotel.fbx`, `LastStopPeople.fbx` and `LastStopGhosts.fbx` with the same settings.
+1. Import `LastStopMotel.fbx`, `LastStopPeople.fbx`, `LastStopGhosts.fbx` and `LastStopCreatures.fbx` with the same settings.
 2. Press **Play**. The Output window should say
 
    ```
    [Props] LastStopPeople: 136 of 136 in use
    [Props] LastStopMotel: 23 of 23 in use
    [Props] LastStopGhosts: 45 of 45 in use
+   [Props] LastStopCreatures: 48 of 48 in use
    ```
-3. Stop. Save them as `assets/People.rbxm`, `assets/Motel.rbxm` and `assets/Ghosts.rbxm`.
+3. Stop. Save them as `assets/People.rbxm`, `assets/Motel.rbxm`, `assets/Ghosts.rbxm` and `assets/Creatures.rbxm`.
 
-Without the first file the eight are there with plain bodies, a face and clothes, and everything about them works except blinking, and with it Arthur's stare, and the moving mouth. Without the second, the motel is plain walls, and what hangs or stands on something is missing. Without the third, the ghosts are dark shapes without a face, and everything else about them works.
+Without the first file the eight are there with plain bodies, a face and clothes, and everything about them works except blinking, and with it Arthur's stare, and the moving mouth. Without the second, the motel is plain walls, and what hangs or stands on something is missing. Without the third, the ghosts are dark shapes without a face, and everything else about them works. Without the fourth, the creatures are plain tall bodies, and the three clues are missing.
 
-The dial tone and the 11 sounds of the ghosts are at the end of `NightSounds.ogg`, so they cost no further upload. **Upload the file as it is now.** If you have already uploaded an older one, everything works except those.
+The dial tone, the 11 sounds of the ghosts and the 11 of the creatures are at the end of `NightSounds.ogg`, so they cost no further upload. **Upload the file as it is now.** If you have already uploaded an older one, everything works except those.
 
 ## Studio checklist
 
@@ -163,6 +201,17 @@ The test menu has **Resident:Everyone**, which brings all eight at once, on any 
 - [ ] **Bay Three:** he crouches with both feet on the ground. The tapping can be found by ear. It stops as soon as you see him.
 - [ ] Point the flashlight at each of them.
 - [ ] Knock on Room 14, and read the guest book.
+- [ ] **Creatures:** the test menu has **Event:Keykeeper**, **Event:MeterWatcher** and **Event:PayphoneCarrier**, on any night.
+- [ ] You hear and read that one is coming before you see it.
+- [ ] They stand on the ground, walk smoothly round things, and turn like something heavy. Nothing sticks through their clothes.
+- [ ] **The Keykeeper:** wait beside a door until he tries it, then walk past behind his back. He does not notice. Stand in front of him: he stops, stares, then comes. Shut a door between you.
+- [ ] The keys and the dragging leg tell you where he is with your eyes shut.
+- [ ] **The Meter-Watcher:** you can make it out by the pale light of its own lenses, with all flashlights off. Stand beside it. Then switch your flashlight on. Then off again, and step aside.
+- [ ] The lamps around it sink and come back softly. If that ever looks like flickering, tell me.
+- [ ] Let it finish: the power goes out. Reset the generator.
+- [ ] **The Payphone Carrier:** walk past him. Then run across the lot, stop, and walk away sideways: he goes to where you stopped. Next time, stay there.
+- [ ] Find the ringing payphone by ear, and answer it.
+- [ ] Get caught once by each. Was it your own fault, and did you know why?
 - [ ] Is it frightening, or only strange? And is once in two or three minutes too often?
 - [ ] The motel's office is lit, the walk is dim but not black, and the sign can be read from the pumps.
 - [ ] A phone runs as smoothly as before with somebody at the coffee counter and three customers in the store. If not, tell me the frame rate.
@@ -177,12 +226,17 @@ The test menu has **Resident:Everyone**, which brings all eight at once, on any 
 | Where they are | The parts `Spot...` in `Map > Motel`: feet on the floor, looking along the front of the part |
 | Ghosts: nights, how often, how near, how fast, what light does | `src/shared/Config/GhostConfig.luau` |
 | Where ghosts can stand | The parts in `Map > Ghosts`, added by `tools/patch-map-ghosts.luau`. Deleting the folder takes all three away |
-| Faces, bodies, clothes | `tools/props/people.py`, `tools/props/ghosts.py` |
+| Creatures: how far they notice, speeds, times, words | `src/shared/Config/CreatureConfig.luau` |
+| Creatures: how often, and on which nights | `EventConfig.luau` and `NightConfig.luau`, both in `src/shared/Config` |
+| Where creatures go, the payphone that rings, the three clues | The parts in `Map > Creatures`, added by `tools/patch-map-creatures.luau`. Deleting the folder takes all three away |
+| Faces, bodies, clothes | `tools/props/people.py`, `tools/props/ghosts.py`, `tools/props/creatures.py`, and `clues.py` for the clues |
 | The motel | `tools/props/motel.py`, `tools/patch-map-motel.luau`. Deleting the folder `Map > Motel` takes all of it away again |
 
 The code: `Services/ResidentService.luau` (who is there and what they do), `Residents/Cast.luau` (their bodies), `Logic/Residents.luau` (the rules), and on the device `Motion/Skin.luau` (the detailed body) and `Controllers/ResidentController.luau` (radio and dial tone). `lune run tests/cast` checks all of it.
 
 The ghosts: `Services/GhostService.luau` (when they come, where they stand, how they walk), `Ghosts/Watch.luau` (who looks where), `Logic/GhostBrain.luau` (the rules), and on the device `Controllers/GhostController.luau` (fading, vapour, sound). `lune run tests/ghosts` checks them.
+
+The creatures: `Entities/Creature.luau` (the body: walking, doors, chasing, catching), one module each in `server/Creatures` (what it notices and wants), `Logic/HunterBrain.luau` (when it hunts, stares, chases and leaves, shared with the Attendant), `Logic/RunTrail.luau` (the way somebody ran), and on the device `Motion/Way.luau` (walking smoothly) and `Controllers/CreatureController.luau` (sound). `lune run tests/creatures` checks them.
 
 **The bodies** come from the base shape of [MakeHuman](http://www.makehumancommunity.org), which its makers gave to the public domain (CC0). Clothes, hair, faces, colours and wear are made for this game by the scripts here. Nobody real was used as a model.
 

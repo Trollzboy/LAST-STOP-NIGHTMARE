@@ -35,6 +35,16 @@ return table.freeze({
 		  Leaves    how it goes: a name in GhostConfig.Fades. LeavesAt: since when; LeavesTo: the way it backs off
 	]]
 	Ghost = "Ghost",
+	--[[
+		One of the three creatures. See CreatureConfig. Attributes:
+		  Style     which of them, as for a resident
+		  At        where its feet are and which way it looks, while it stands
+		  WalkFrom, WalkTo, WalkSeconds, WalkAt   the newest straight piece of its way. It can begin a moment from
+		                                          now: until then the piece before it goes on. Nil while it stands
+		  Moving    true while it walks
+		  Act, ActAt, ActSerial, Doing, DoingAt   as for a customer
+	]]
+	Creature = "Creature",
 	-- The Attendant's body.
 	Attendant = "Attendant",
 	--[[

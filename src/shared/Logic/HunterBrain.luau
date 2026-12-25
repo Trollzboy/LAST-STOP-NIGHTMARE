@@ -1,5 +1,6 @@
 --[[
-	What the Attendant is doing. Pure: the caller tells it who it can see and whether it can reach them.
+	What the Attendant, or one of the creatures, is doing. Pure: the caller tells it who it notices, by whatever sense
+	it has, and whether it can reach them.
 
 	  Watching -> Hunting -> Noticing -> Chasing -> Resting (caught someone) or Searching (lost them)
 	                 ^___________________________________|
@@ -32,6 +33,11 @@ function HunterBrain:_enter(state: State, now: number)
 	if state ~= "Noticing" and state ~= "Chasing" then
 		self.target = nil
 	end
+end
+
+-- It goes, whatever it was doing.
+function HunterBrain:leave(now: number)
+	self:_enter("Leaving", now)
 end
 
 --[[

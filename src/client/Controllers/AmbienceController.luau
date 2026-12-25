@@ -173,12 +173,14 @@ function AmbienceController.start()
 		local isTitle = Focus.has("Menu")
 		local weather = Weather.now()
 		-- Not when it could be taken for a blackout, or for him.
-		local canLull = hasPower and not danger and not isHushed and not isTitle
+		local creature = SharedState.get("CreatureState")
+		local canLull = hasPower and not danger and not creature and not isHushed and not isTitle
 		local lull = if canLull then Ambience.lull(workspace:GetServerTimeNow()) else 0
 		local beds = Ambience.beds({
 			weights = Ear.weights(),
 			hasPower = hasPower,
 			danger = danger,
+			creature = creature,
 			isHunted = game:GetService("Players").LocalPlayer:GetAttribute("Hunted") == true,
 			isHushed = isHushed,
 			isTitle = isTitle,

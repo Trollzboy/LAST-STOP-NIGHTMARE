@@ -6,13 +6,13 @@ What the game sounds like, why, how to bring the sounds in, and how to change th
 
 **The first 99 sounds are uploaded, and the game knows their numbers** (`src/shared/Config/SoundIds.luau`). They play in games that belong to the account that uploaded them. If a sound does not play in Studio, and the Output window says that you have no permission, publish the place once from that account (it can stay private).
 
-**One file is new and not uploaded yet: `NightSounds.ogg`.** It holds 28 sounds: rain, thunder, wind in the trees, the far highway, the building, the quiet scares and the three ghosts. Until it is there you hear everything else as before. How to bring it in: [the one upload](ATMOSPHERE.md#the-one-upload).
+**One file is new and not uploaded yet: `NightSounds.ogg`.** It holds 39 sounds: rain, thunder, wind in the trees, the far highway, the building, the quiet scares, the three ghosts and the three creatures. Until it is there you hear everything else as before. How to bring it in: [the one upload](ATMOSPHERE.md#the-one-upload).
 
 ## What was wrong
 
 | Found | Now |
 |---|---|
-| Every sound was an empty slot | 116 sounds in 100 files, all made for this game |
+| Every sound was an empty slot | 127 sounds in 100 files, all made for this game |
 | Everything would have been heard "in the head", from nowhere | Whatever happens somewhere is heard from there: steps, doors, pumps, cars, machines, him |
 | A single warning tone for six different events | Each event sounds like what its message says: a lock turns, something falls over, the cameras crackle, the birds go quiet |
 | No steps except Roblox's one plastic sound | Tile, stone, wood and ground, for players, customers and the Attendant, each exactly when a foot comes down |
@@ -43,6 +43,7 @@ Now and then the background sinks away for a few seconds, and comes back. **Cric
 | A blackout | A warning, then the lamps go out one after another from far to near, each with its own click, and every machine runs down. Then it is really quiet. The crank and the generator bring it all back |
 | The Attendant's warning | "The birds outside have gone quiet." Crickets and owls do stop at that moment, and stay silent until he has left |
 | He is there | Heavy steps, heard from far enough away to hide. Slow breathing when he is close |
+| One of the [three creatures](CAST.md#the-three-creatures) | Keys, a ringing payphone or a hum in the wires for everybody, 5 seconds before it comes. Then each by its own sound, only near by: keys and a dragging leg; copper humming and glass that ticks, faster towards the end of the meter; a dead line and static, louder the nearer he is |
 | He has seen you | One hit, then a chase sound, and your heart. It takes a few seconds to calm down afterwards |
 | Every full hour | The clock strikes: once at one o'clock, five times at five. Not while he is there |
 | The last five seconds of the countdown, the night's title, the results, a new level, an upgrade | A short sound each |

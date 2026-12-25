@@ -30,6 +30,8 @@ local PITCH_SPEED = 16 -- radians a second
 local LIFT_SPEED = 3 -- leg lengths a second
 local TOE_UP, HEEL_UP = math.rad(20), math.rad(48)
 local STEP_SECONDS = 0.3 -- of a small step while standing
+local LIMP_LATE = 0.1 -- of a stride. So much later the right foot comes down, at the most
+local LIMP_LOW = 0.75 -- and so much less the left one is lifted
 local NEAR_YAW = math.rad(16) -- how far a foot may be turned from how it should stand
 
 local function flat(v: Vector3): Vector3
@@ -44,8 +46,9 @@ local function angleTo(from: number, to: number): number
 	return (to - from + math.pi) % (2 * math.pi) - math.pi
 end
 
--- style: Stride, StepHeight, Stance, Splay, Stagger, Near. See MotionConfig.
+-- style: Stride, StepHeight, Stance, Splay, Stagger, Near, Limp. See MotionConfig.
 function Gait.new(leg: number, hipWidth: number, style: any)
+	local limp = style.Limp or 0
 	return setmetatable({
 		leg = leg,
 		half = hipWidth * style.Stance,
@@ -58,7 +61,7 @@ function Gait.new(leg: number, hipWidth: number, style: any)
 		yaw = 0,
 		feet = {
 			{ side = -1, lift = 0, pitch = 0, part = 0, begun = 0 } :: any,
-			{ side = 1, lift = 0, pitch = 0, part = 0.5, begun = 0 } :: any,
+			{ side = 1, lift = 0, pitch = 0, part = 0.5 + LIMP_LATE * limp, begun = 0 } :: any,
 		} :: { Foot },
 	}, Gait)
 end
@@ -157,6 +160,9 @@ function Gait:_walk(moved: number, dt: number)
 			foot.yaw = foot.fromYaw
 				+ angleTo(foot.fromYaw, self.yaw - foot.side * style.Splay) * smooth(math.min(t * 1.4, 1))
 			local lift = style.StepHeight * leg * (0.55 + 0.45 * effort) * math.sin(math.pi * t ^ 0.8)
+			if foot.side < 0 then
+				lift *= 1 - LIMP_LOW * (style.Limp or 0) -- dragged along
+			end
 			foot.lift = towards(foot.lift, lift, LIFT_SPEED * leg * dt)
 			pitch = if t < 0.3
 				then -HEEL_UP * effort * (1 + 0.15 * t / 0.3)

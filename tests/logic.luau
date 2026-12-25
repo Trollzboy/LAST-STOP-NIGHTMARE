@@ -901,6 +901,37 @@ case("crew: waking, reviving, second chance, and losing", function()
 	equal(c.isLost, false)
 end)
 
+case("crew: a creature never ends the shift of somebody alone, nor uses up their second chance", function()
+	local C = EntityConfig.Crew
+	local c = CrewStatus.new(C)
+	c:add("a")
+	for i = 0, 2 do
+		local t = i * 100
+		equal(c:down("a", t, true), true)
+		equal(#c:update(t), 0)
+		equal(#c:update(t + C.SoloWakeSeconds - 0.1), 0)
+		equal(c:update(t + C.SoloWakeSeconds)[1], "a")
+		equal(c.isLost, false)
+	end
+	-- The second chance is still there, and still the only one.
+	c:down("a", 300)
+	equal(c:update(300)[1], nil)
+	equal(c.isLost, false)
+	equal(c:update(300 + C.SoloWakeSeconds)[1], "a")
+	c:down("a", 400)
+	c:update(400)
+	equal(c.isLost, true)
+	-- For a crew nothing is different: everybody down is everybody down.
+	c = CrewStatus.new(C)
+	c:add("a")
+	c:add("b")
+	c:down("a", 0)
+	c:update(0)
+	c:down("b", 1, true)
+	c:update(1)
+	equal(c.isLost, true)
+end)
+
 case("crew: leaving the game is not a way to get up, and never loses a shift on its own", function()
 	local C = EntityConfig.Crew
 	local c = CrewStatus.new(C)

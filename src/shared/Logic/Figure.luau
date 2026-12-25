@@ -116,6 +116,10 @@ function Figure.new(skeleton: Skeleton, style: any, config: any, seed: number)
 		_glance = Vector3.zero,
 		_glanceAt = 0,
 		_isLooking = false,
+		_ticked = Vector3.zero, -- where a head that turns in ticks has got to
+		_tickAt = 0,
+		ticks = 0, -- how often it has turned so. For what is heard of it
+		paws = nil :: any,
 		_still = 0,
 		_rest = nil :: string?,
 		_restAt = 0,
@@ -135,6 +139,11 @@ function Figure.new(skeleton: Skeleton, style: any, config: any, seed: number)
 	self.leg = self.upperLeg + self.lowerLeg
 	self.arm = self.upperArm + self.lowerArm
 	self.gait = Gait.new(self.leg, math.abs(bones.RightHip.X), style)
+	if style.Paws then
+		-- Its hands walk as well, each with the foot of the other side.
+		self.paws = Gait.new(self.leg, math.abs(bones.RightShoulder.X), style.Paws)
+		self.paws.feet[1].part, self.paws.feet[2].part = 0.5, 0
+	end
 	return self
 end
 
@@ -212,6 +221,16 @@ function Figure:_turnHead(
 			local pitch = math.atan2(gap.Y, math.sqrt(gap.X * gap.X + gap.Z * gap.Z))
 			goal = Vector3.new(math.clamp(pitch, -0.7, 0.6), math.clamp(yaw, -most, most), 0)
 		end
+	end
+	local ticks = self.style.Ticks
+	if ticks then
+		if self._time >= self._tickAt then
+			self._tickAt = self._time + self:_between(ticks.Seconds)
+			local gap = goal - self._ticked
+			self.ticks += if gap.Magnitude > 2 then 1 else 0
+			self._ticked += if gap.Magnitude > ticks.Turn then gap.Unit * ticks.Turn else gap
+		end
+		goal = self._ticked
 	end
 	self._look, self._lookSpeed = Spring.step(self._look, self._lookSpeed, goal, speed, dt)
 end
@@ -302,7 +321,36 @@ function Figure:_arms(
 	end
 end
 
----------------------------------------------------------------- customers and the Attendant
+--[[
+	Arms of somebody who walks on their hands: both hands are put down like feet, in front of the body, and stay
+	where they are until they are lifted.
+]]
+function Figure:_onHands(shown: CFrame, chest: CFrame, yaw: number, mode: Gait.Mode, dt: number)
+	local pose, bones, style = self.pose, self.skeleton.bones, self.style.Paws
+	local ahead = style.Ahead * self.leg
+	self.paws:update(shown * Vector3.new(0, self.skeleton.ground, -ahead), yaw, mode, dt)
+	local chestTurn = turnOf(chest)
+	for i, side in SIDES do
+		local name, sign, paw = side.name, side.sign, self.paws.feet[i]
+		local up = style.Wrist + paw.lift + math.sin(math.max(-paw.pitch, 0)) * self.skeleton.palm
+		local flat = CFrame.Angles(0, paw.yaw - yaw, 0)
+		local wrist = shown:PointToObjectSpace(paw.at) + Vector3.new(0, up, 0)
+		local right = CFrame.Angles(0, -sign * style.ElbowsOut, 0).XVector
+		local shoulder = chest * bones[name .. "Shoulder"]
+		local lower = -bones[name .. "Wrist"].Y
+		local upperTurn, lowerTurn =
+			Limb.solve(shoulder, wrist, self.upperArm, lower, bones[name .. "Elbow"].X, right, -1, 0.02)
+		-- The back of the hand up, fingers ahead
+		local hand = flat
+			* CFrame.Angles(math.clamp(paw.pitch, -1, 0.2), 0, 0)
+			* CFrame.fromMatrix(Vector3.zero, Vector3.new(0, sign, 0), Vector3.zAxis, Vector3.new(sign, 0, 0))
+		pose[name .. "Shoulder"] = chestTurn:Inverse() * upperTurn
+		pose[name .. "Elbow"] = upperTurn:Inverse() * lowerTurn
+		pose[name .. "Wrist"] = lowerTurn:Inverse() * hand
+	end
+end
+
+---------------------------------------------------------------- customers, creatures and the Attendant
 
 -- Says something: one hand moves, by turns.
 function Figure:talk()
@@ -375,6 +423,9 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 	if isElsewhere or isNew then
 		self._isNew = false
 		gait:place(spot, yaw)
+		if self.paws then
+			self.paws:place(shown * Vector3.new(0, skeleton.ground, -style.Paws.Ahead * leg), yaw)
+		end
 	end
 	gait:update(spot, yaw, input.mode or "Stand", dt)
 	self:_idle(input, dt)
@@ -531,7 +582,11 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 		lower[name] = upper[name] * CFrame.Angles(bend, 0, 0)
 		wrist[name] = CFrame.Angles(0.06, 0, 0)
 	end
-	self:_arms(shown, chest, input, upper, lower, wrist)
+	if self.paws then
+		self:_onHands(shown, chest, yaw, input.mode or "Stand", dt)
+	else
+		self:_arms(shown, chest, input, upper, lower, wrist)
+	end
 
 	pose.Root = CFrame.new(-bones.Root) * (root:Inverse() * shown) * hips
 	return pose

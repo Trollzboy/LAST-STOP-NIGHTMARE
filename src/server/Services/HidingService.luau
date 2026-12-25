@@ -13,6 +13,7 @@ local Server = script.Parent.Parent
 local Notify = require(Server.Notify)
 local Requests = require(Server.Requests)
 local Attendant = require(Server.Entities.Attendant)
+local Creature = require(Server.Entities.Creature)
 local InteractionService = require(script.Parent.InteractionService)
 local ShiftService = require(script.Parent.ShiftService)
 
@@ -39,7 +40,7 @@ local function getOut(player: Player)
 end
 
 local function hide(player: Player, spot: BasePart)
-	if Attendant.isWatching(player) then
+	if Attendant.isWatching(player) or Creature.isWatching(player) then
 		Notify.player(player, "It can see you. Run!", "Bad")
 		return
 	end

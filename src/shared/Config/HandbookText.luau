@@ -64,5 +64,29 @@ return table.freeze({
 				"Help up anyone who is down.",
 			},
 		},
+		{
+			Title = "If the payphone rings",
+			FromNight = 4,
+			Lines = {
+				"Do not run outside. He only hears running, and he follows it to where it stopped.",
+				"Walk over and answer it. It is him they were going to call.",
+			},
+		},
+		{
+			Title = "If you hear keys",
+			FromNight = 5,
+			Lines = {
+				"Shut the doors. A shut door holds him up, and he is blind while he tries a lock.",
+				"Slip past behind his back. When a lock gives, he stands there and looks in.",
+			},
+		},
+		{
+			Title = "If the wires hum",
+			FromNight = 6,
+			Lines = {
+				"Turn off your flashlight. It sees light and nothing else.",
+				"It wants to read the meter, and then the power stops. A light far away makes it forget.",
+			},
+		},
 	},
 })

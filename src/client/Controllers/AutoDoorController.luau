@@ -27,7 +27,7 @@ local function isAnyoneNear(position: Vector3): boolean
 			return true
 		end
 	end
-	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant } do
+	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant, RuntimeTags.Creature } do
 		for _, body in CollectionService:GetTagged(tag) do
 			if near(body) then
 				return true

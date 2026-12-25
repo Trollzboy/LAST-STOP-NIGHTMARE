@@ -51,7 +51,7 @@ local function watchClock()
 		if whole and lastHour and whole > lastHour and SharedState.get("State") == "Shift" then
 			for i = 0, whole - 1 do
 				task.delay(i * STROKES, function()
-					if not SharedState.get("Danger") and SharedState.get("State") == "Shift" then
+					if not SharedState.danger() and SharedState.get("State") == "Shift" then
 						Sounds.play("Hour")
 					end
 				end)
@@ -114,7 +114,7 @@ local function startHeart()
 	local player, pulse = Players.LocalPlayer, Pulse.new()
 	RunService.RenderStepped:Connect(function(dt: number)
 		local isDown = player:GetAttribute("Downed") ~= nil
-		local danger = if isDown then nil else SharedState.get("Danger")
+		local danger = if isDown then nil else SharedState.danger()
 		local level = pulse:update(dt, danger, not isDown and player:GetAttribute("Hunted") == true)
 		if level and not isDown then
 			Sounds.play("Heartbeat", { level = level })

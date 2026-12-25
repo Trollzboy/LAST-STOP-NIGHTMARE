@@ -2,11 +2,11 @@
 
 **This page gives the story away.** The story itself is in [STORY.md](STORY.md).
 
-Every object in this pass had to answer one question: *which fact of the story does it carry?* What had no answer was left out. That is why there are 28 scenes in the whole map and not a hundred. Five came with the [atmosphere](ATMOSPHERE.md), and the last six with the [motel](CAST.md).
+Every object in this pass had to answer one question: *which fact of the story does it carry?* What had no answer was left out. That is why there are 31 scenes in the whole map and not a hundred. Five came with the [atmosphere](ATMOSPHERE.md), six with the [motel](CAST.md), and the last three with the [creatures](CAST.md#three-clues).
 
 Most of them mean one thing on Night 1 and another once you know who the man in the red uniform is. That second meaning is the point.
 
-The [three ghosts](CAST.md#the-three-ghosts) are part of the same story: they were at the counter the night nobody was behind it.
+The [three ghosts](CAST.md#the-three-ghosts) are part of the same story: they were at the counter the night nobody was behind it. So are the [three creatures](CAST.md#the-three-creatures): they were told to wait here, and nobody came back for them.
 
 ## The places
 
@@ -37,6 +37,9 @@ The [three ghosts](CAST.md#the-three-ghosts) are part of the same story: they we
 | **Motel office**, the guest book | Four names, each with a room, and nobody has a time under *OUT*. The last is *Hale, 14* | The first clerk took a room when the road was closed. He never left |
 | **Motel office**, the key board | Three keys. The hook of 14 is empty | He still has it |
 | **Motel office**, the desk | *RING ONCE*, and in red pen: *HE HEARS IT* | The bell reaches farther than the night clerk |
+| **Motel office**, wall behind the desk | *MASTER KEYS. SIGN THEM OUT. BRING THEM BACK.* No key is there, and four hooks are torn out | Somebody took them all, and still goes round with them |
+| **Backroom**, by the generator | Two meters with broken wires, three blown fuses, and a card: *Too dark. Come back at sunrise* | Whoever came to read them did wait for the sunrise |
+| **Across the road**, in the dark | A post: *HELP. PICK UP AND WAIT.* A torn cord, and no telephone | Somebody waited so long that he took it with him |
 | **Room 14** | A notice: *not to be let, not to be cleaned, 3 NOV 1989*. No light, and a wet mat | Two days after the road was closed. He comes home by morning, from the rain |
 | **Room 12** | A curtain that is not quite closed, with light behind it | Somebody is awake. Tomasz has not slept for three nights |
 | **Bay 3** | A roller door, welded shut from outside | Not everything that was let in was let out again |

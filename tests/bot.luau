@@ -2,6 +2,9 @@
 	A simulated player who works the station through the same buttons and prompts a person uses.
 	It walks at normal speed, does one thing at a time, and takes human-like pauses.
 
+	It knows what the Handbook says about the Attendant and the creatures: it hides from those who see, never runs and
+	has no light on. One that is not `careful` does none of this: it always runs, with its light on.
+
 	It judges customers only by what a player could see: whether they step, which way they face, what they
 	say, and what a camera shows. What one bot sees, the others know, as if they were talking.
 ]]
@@ -14,6 +17,9 @@ local WALK_SPEED = 14
 local NOTICE_SLIDE = 4 -- studs of sliding before anyone would be sure
 local HIDE_WITHIN = 48 -- hides when the Attendant is closer than this
 local SAFE_BEYOND = 58
+local KEYS_WITHIN = 30 -- the same for the Keykeeper, who sees less far and can be heard
+local KEYS_BEYOND = 38
+local RUN_SPEED = 18
 local RULES = { NoSteps = 1, FacesAway = 2, KnowsName = 3, WrongOnCamera = 4 }
 local DETOUR = 1.3 -- real routes are longer than straight lines
 
@@ -58,7 +64,15 @@ function Bot:_goTo(part, offset)
 	target = roblox.Vector3.new(target.X, 3.5, target.Z)
 	local distance = (self:_root().Position - target).Magnitude
 	if distance > 2 then
-		coroutine.yield(distance / WALK_SPEED * DETOUR)
+		local isRunning = not self.careful
+		if isRunning then
+			self.player:SetAttribute("Flashlight", true)
+			self:_root().AssemblyLinearVelocity = roblox.Vector3.new(RUN_SPEED, 0, 0)
+		end
+		coroutine.yield(distance / (if isRunning then RUN_SPEED else WALK_SPEED) * DETOUR)
+		if self:_root() then
+			self:_root().AssemblyLinearVelocity = roblox.Vector3.zero
+		end
 		if self.player:GetAttribute("Downed") then
 			return -- caught on the way
 		end
@@ -151,15 +165,21 @@ function Bot:_atCounter()
 	return nearest
 end
 
-function Bot:_distanceToAttendant(): number
-	local body = tagged(self.engine, "Attendant")[1]
-	return if body then (body.HumanoidRootPart.Position - self:_root().Position).Magnitude else math.huge
+-- The one to hide from: its body, how near it may come, and how far away it has to be again.
+function Bot:_hunter(): (any, number, number)
+	if stateOf(self.engine, "Danger") then
+		return tagged(self.engine, "Attendant")[1], HIDE_WITHIN, SAFE_BEYOND
+	elseif stateOf(self.engine, "Creature") == "Keykeeper" then
+		return tagged(self.engine, "Creature")[1], KEYS_WITHIN, KEYS_BEYOND
+	end
+	return nil, 0, 0
 end
 
 function Bot:_isInDanger(): boolean
+	local body, within = self:_hunter()
 	return self.careful
-		and stateOf(self.engine, "Danger") ~= nil
-		and self:_distanceToAttendant() < HIDE_WITHIN
+		and body ~= nil
+		and (body.HumanoidRootPart.Position - self:_root().Position).Magnitude < within
 		and self:_freeHidingSpot() ~= nil
 end
 
@@ -182,12 +202,12 @@ function Bot:_hide()
 		coroutine.yield(1)
 		return
 	end
-	local body = tagged(self.engine, "Attendant")[1]
+	local body, _, beyond = self:_hunter()
 	while self.player:GetAttribute("Hiding") do
 		coroutine.yield(0.5)
 		local isNear = body
 			and body.Parent
-			and (body.HumanoidRootPart.Position - spot.Position).Magnitude < SAFE_BEYOND
+			and (body.HumanoidRootPart.Position - spot.Position).Magnitude < beyond
 		if not isNear and self.player:GetAttribute("Hiding") then
 			self:_press(self:_item("Hiding", "Leave"))
 			coroutine.yield(0.5)

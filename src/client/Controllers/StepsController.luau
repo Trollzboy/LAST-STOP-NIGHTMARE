@@ -37,6 +37,7 @@ type Track = { beat: any, last: Vector3?, speed: number, fall: number }
 
 local tracks: { [any]: Track } = {}
 local listeners: { () -> () } = {}
+local creatureListeners: { (Model) -> () } = {}
 local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 ray.RespectCanCollide = true
@@ -95,6 +96,12 @@ local function step(dt: number)
 		local stride = Gait.stride(figure.leg, math.max(track.speed, 1), figure.style.Stride)
 		local isWalking = walker.mode == "Step"
 		if track.beat:update(dt, if isWalking then moved else 0, stride, walker:stepPhase()) then
+			if walker.isCreature then -- what is heard of them is in CreatureController
+				for _, listener in creatureListeners do
+					listener(model)
+				end
+				continue
+			end
 			-- Without his eyes he is only a man going home.
 			local isHeavy = model:HasTag(RuntimeTags.Attendant) and model:FindFirstChild("Eyes") ~= nil
 			land(body.root, -body.skeleton.ground, track.speed, isHeavy, 0)
@@ -162,6 +169,11 @@ end
 -- Calls back at each step of this player.
 function StepsController.onOwnStep(listener: () -> ())
 	table.insert(listeners, listener)
+end
+
+-- Calls back at each step of a creature that is near enough to be heard.
+function StepsController.onCreatureStep(listener: (Model) -> ())
+	table.insert(creatureListeners, listener)
 end
 
 function StepsController.start()

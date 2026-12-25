@@ -107,11 +107,11 @@ function HidingController.start()
 
 	-- The same news as under the clock, as advice.
 	local function refreshDetail()
-		local isNear = SharedState.get("Danger") ~= nil
+		local isNear = SharedState.danger() ~= nil
 		detail.Text = if isNear then "Stay until it has gone" else "It is quiet. You can get out"
 		detail.TextColor3 = if isNear then Theme.Accent else Theme.Good
 	end
-	SharedState.changed("Danger"):Connect(refreshDetail)
+	SharedState.dangerChanged(refreshDetail)
 	refreshDetail()
 
 	local function gap(isHiding: boolean)

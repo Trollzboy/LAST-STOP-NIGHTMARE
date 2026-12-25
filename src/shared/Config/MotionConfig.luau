@@ -52,6 +52,10 @@ local Styles = {
 		Breath = 4.2, -- seconds
 		BreathSize = 1.4,
 		-- Holds: seconds it holds its breath now and then, if it does. Lit: the pose it takes in a flashlight's beam
+		-- Limp: from 0 to 1. The left foot drags, and the right one comes down late
+		-- Ticks: the head turns so far at once, and waits so many seconds between: { Turn, Seconds }
+		-- Paws: it walks on its hands as well. Like Stride, Stance and so on for the hands, and Ahead: how far in
+		-- front of the feet, in leg lengths; Wrist: how high over the floor, in studs; ElbowsOut
 		Slip = 0, -- how uneven it is: from 0 to 0.9
 		Torso = 0.22, -- how much of a look to the side the chest turns along. Follow: how fast, if not with the head
 		Shift = { 5, 11 }, -- seconds between leaning on one leg and on the other
@@ -423,6 +427,121 @@ local Styles = {
 		Fidgets = {},
 		Talks = {},
 	},
+
+	-- The three creatures. See CreatureConfig. What hangs from the chests of the first and the last was modelled
+	-- for this Hunch (STOOP in tools/props/creatures.py): then it falls straight down.
+	-- Bent over by what he carries, his head far in front of him. One leg does not do what it should.
+	Keykeeper = {
+		Stride = 0.82,
+		StepHeight = 0.15,
+		Stance = 1.3,
+		WalkWidth = 0.95,
+		Splay = 14,
+		Limp = 0.85,
+		Bend = 0.07,
+		Hunch = 36,
+		Lean = 3,
+		Sway = 0.55,
+		HipTurn = 7,
+		HipRoll = 8,
+		Counter = 0.5,
+		ArmSwing = 13,
+		ArmOut = 9,
+		Elbow = 20,
+		Head = { -3, 0, 7 },
+		Breath = 4.8,
+		BreathSize = 2.2,
+		Slip = 0.4,
+		Holds = { 1.8, 3.2 },
+		Shift = { 5, 9 },
+		LookRange = 34,
+		LookUp = 0.5,
+		LookSpeed = 3,
+		MostLook = 74,
+		Glance = 1.3,
+		Torso = 0.25,
+		Follow = 1.8,
+		Rests = { "Hang" },
+		Fidgets = {},
+		Talks = {},
+	},
+	-- Upright and narrow, arms close, and its head goes round like the hand of a clock.
+	MeterWatcher = {
+		Stride = 1.12,
+		StepHeight = 0.13,
+		Stance = 0.95,
+		WalkWidth = 0.35,
+		Splay = 3,
+		Hunch = 17,
+		Lean = 1,
+		Sway = 0.16,
+		HipTurn = 6,
+		HipRoll = 2,
+		Counter = 0.2,
+		ArmSwing = 6,
+		ArmOut = 4,
+		Elbow = 15,
+		Head = { 2, 0, -5 },
+		Breath = 6,
+		BreathSize = 0.7,
+		Holds = { 1.8, 3.2 },
+		ShiftSize = 0.1,
+		LookRange = 60,
+		LookUp = 0.15, -- it does not see people
+		LookSpeed = 34,
+		MostLook = 88,
+		Glance = 2.4,
+		Ticks = { Turn = 24, Seconds = { 0.42, 0.8 } },
+		Torso = 0.3,
+		Follow = 1.4,
+		Rests = { "Hang" },
+		Fidgets = {},
+		Talks = {},
+	},
+	-- Low under the box on its back, on its feet and its knuckles.
+	PayphoneCarrier = {
+		Stride = 0.6,
+		StepHeight = 0.12,
+		Stance = 1.7,
+		WalkWidth = 1.5,
+		Splay = 26,
+		Limp = 0.4,
+		Bend = 0.36,
+		Hunch = 58,
+		Lean = 2,
+		Sway = 0.35,
+		HipTurn = 9,
+		HipRoll = 5,
+		Counter = 0.5,
+		Head = { -46, 0, 6 },
+		Breath = 3.8,
+		BreathSize = 2.6,
+		Slip = 0.5,
+		Holds = { 1.8, 3.2 },
+		ShiftSize = 0.2,
+		LookRange = 0,
+		LookUp = 0,
+		LookSpeed = 1.8,
+		MostLook = 50,
+		Glance = 1.5,
+		Torso = 0.15,
+		Paws = {
+			Stride = 0.6,
+			StepHeight = 0.16,
+			Stance = 1.35,
+			WalkWidth = 1.25,
+			Splay = 14,
+			Stagger = 0.1,
+			Near = 0.16,
+			Limp = -0.5,
+			Ahead = 0.5,
+			Wrist = 0.24,
+			ElbowsOut = 38,
+		},
+		Rests = { "Hang" },
+		Fidgets = {},
+		Talks = {},
+	},
 }
 
 local Poses = {
@@ -621,6 +740,41 @@ local Poses = {
 		Crouch = 0.5,
 		Chest = { -24, 0, 0 },
 		Head = { 8, 0, 0 },
+	},
+	-- Creatures
+	TryKey = { -- bent over a lock, and blind for anything else
+		Order = 6,
+		In = 0.7,
+		Out = 1.1,
+		Right = "At",
+		Left = { 0.12, 0.22, 0.78 }, -- flat on the door
+		RightOut = 34,
+		LeftOut = 40,
+		Chest = { -6, 0, 0 },
+		Head = { -20, 12, 14 },
+		Sway = { What = "Right", By = { 0.05, 0.03, -0.05 }, Every = 0.74 },
+	},
+	ReadMeter = { -- its glasses go down the dials
+		Order = 6,
+		In = 0.8,
+		Out = 0.6,
+		Right = { -0.06, -0.1, 0.72 },
+		RightOut = 16,
+		Chest = { -16, 0, 0 },
+		Head = { -10, 0, -14 },
+		Sway = { What = "Head", By = { 8, 0, 0 }, Every = 5.2 },
+	},
+	Grab = {
+		Order = 8,
+		Seconds = 1.5,
+		In = 0.16,
+		Out = 0.7,
+		Right = "At",
+		Left = "At",
+		RightOut = 20,
+		LeftOut = 20,
+		Chest = { -12, 0, 0 },
+		Faces = true,
 	},
 	Floor = { -- he cannot bear the light
 		Order = 6,
@@ -958,6 +1112,12 @@ local Poses = {
 }
 
 for name, style in Styles do
+	if style.Ticks then
+		radians(style.Ticks, { "Turn" })
+	end
+	if style.Paws then
+		radians(style.Paws, { "Splay", "ElbowsOut" })
+	end
 	radians(style, {
 		"Splay",
 		"HipTurn",

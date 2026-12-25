@@ -1,6 +1,6 @@
 --[[
-	Moves the body of a customer, of the Attendant, of a resident or of a ghost. What it does comes from attributes the server sets
-	(see RuntimeTags); how it does it is in MotionConfig.
+	Moves the body of a customer, of the Attendant, of a resident, of a ghost or of a creature. What it does comes from
+	attributes the server sets (see RuntimeTags); how it does it is in MotionConfig.
 
 	One rule of the game is about legs: "Customers walk. Nobody slides across the floor." So the legs move only
 	while the server says so. A body that is carried along without that never takes a step.
@@ -16,6 +16,7 @@ local Figure = require(Shared.Logic.Figure)
 local Residents = require(Shared.Logic.Residents)
 local Body = require(script.Parent.Body)
 local Goods = require(script.Parent.Goods)
+local Way = require(script.Parent.Way)
 local Wardrobe = require(script.Parent.Wardrobe)
 
 local LOOK_AGAIN = 0.3 -- seconds between choosing whom to look at
@@ -29,6 +30,8 @@ function Walker.new(model: Model): any
 		model = model,
 		isResident = model:HasTag(RuntimeTags.Resident),
 		isGhost = model:HasTag(RuntimeTags.Ghost), -- GhostController puts it where it is
+		isCreature = model:HasTag(RuntimeTags.Creature),
+		_way = if model:HasTag(RuntimeTags.Creature) then Way.new(model) else nil,
 		isFrozen = false, -- stops in the middle of whatever it does. Set by whoever moves the body
 		body = nil :: any,
 		figure = nil :: any,
@@ -107,8 +110,17 @@ local function headOf(player: Player): BasePart?
 	return player.Character and player.Character:FindFirstChild("Head") :: BasePart?
 end
 
--- Whom it looks at: who serves it, or who is close.
+-- Whom it looks at: who serves it, or who is close. A creature only at the one it is after.
 function Walker:_chooseTarget(isWaiting: boolean)
+	if self.isCreature then
+		self._target = nil
+		for _, player in Players:GetPlayers() do
+			if player:GetAttribute("HuntedBy") == self.model.Name then
+				self._target = headOf(player)
+			end
+		end
+		return
+	end
 	if self._clothes.isStaring then
 		self._target = headOf(Players.LocalPlayer)
 		return
@@ -189,10 +201,12 @@ function Walker:update(dt: number, weight: number)
 	if self.isResident then
 		self:_carry()
 		self:_stare()
+	elseif self._way then
+		body.root.CFrame = self._way:update(dt) * CFrame.new(0, -body.skeleton.ground, 0)
 	end
 	local mode = self:_mode(now)
 	self.mode = mode
-	if self.isGhost and not self._isDressed then
+	if (self.isGhost or self.isCreature) and not self._isDressed then
 		self._isDressed = true -- it is seen by turning round, and has to be all there at once
 		self._clothes:dress()
 	end
@@ -267,6 +281,9 @@ end
 function Walker:destroy()
 	for _, connection in self._connections do
 		connection:Disconnect()
+	end
+	if self._way then
+		self._way:destroy()
 	end
 	self._goods:destroy()
 	self._clothes:destroy()

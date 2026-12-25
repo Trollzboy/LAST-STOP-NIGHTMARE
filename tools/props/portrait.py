@@ -1,9 +1,13 @@
 """Draws people as in a photo studio, to judge them.
 
-    python portrait.py folder Arthur [--size 512] [--views front,face] [--mood Talk] [--shapes]
+    python portrait.py folder Arthur [--size 512] [--views front,face] [--mood Talk] [--pose pose.json]
+
+--pose  where each limb is, as the game would hold them: {limb: the twelve numbers of its CFrame}. Without it they
+        stand straight, as they were made
 """
 
 import argparse
+import json
 import math
 import os
 import sys
@@ -13,9 +17,10 @@ sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 import bake  # noqa: E402
+import creatures  # noqa: E402
 import ghosts  # noqa: E402
 import people  # noqa: E402
 import tailor  # noqa: E402
@@ -33,6 +38,12 @@ VIEWS = {  # from where, how high the middle is (share of the height), how much 
     "tall3": (35, 0.5, 6.9, 420, 900),
     "bust": (28, 0.84, 2.6, 620, 700),
     "low": (20, 0.3, 3.4, 620, 700),
+    "beast": (-28, 0.5, 8.0, 760, 800),
+    "beast_side": (-88, 0.5, 8.0, 760, 800),
+    "beast_back": (150, 0.5, 8.0, 760, 800),
+    "beast_front": (0, 0.5, 8.0, 760, 800),
+    "beast_face": (0, 0.8, 2.2, 700, 700),
+    "beast_top": (-24, 0.8, 3.0, 760, 700),
 }
 
 
@@ -89,12 +100,14 @@ def main():
     parser.add_argument("--views", default="front,side,back,face,face3")
     parser.add_argument("--mood", default="")
     parser.add_argument("--samples", type=int, default=20)
+    parser.add_argument("--pose")
     o = parser.parse_args()
     os.makedirs(o.folder, exist_ok=True)
     bake.reset()
-    person = (people.PEOPLE | ghosts.GHOSTS)[o.name]()
+    person = (people.PEOPLE | ghosts.GHOSTS | creatures.CREATURES)[o.name]()
     meshes = person.make(os.path.join(o.folder, "textures"), o.size)
     boxes = tailor.limb_boxes(person.body)
+    pose = json.load(open(o.pose)) if o.pose else {}
     total = 0
     for ob in meshes:
         limb = next(l for l in sorted(boxes, key=len, reverse=True) if ob.name.startswith(o.name + l))
@@ -105,6 +118,11 @@ def main():
             continue
         total += len(ob.data.polygons)
         ob.location = tailor.TO_BLENDER @ Vector(boxes[limb][0])
+        if limb in pose:
+            x, y, z, *turn = pose[limb]
+            turn = Matrix([turn[0:3], turn[3:6], turn[6:9]]).to_4x4()
+            to = tailor.TO_BLENDER
+            ob.matrix_world = to @ Matrix.Translation((x, y, z)) @ turn @ to.inverted()
     print(f"{o.name}: {total} triangles", {limb: sum(len(ob.data.polygons) for ob in meshes if ob.name == o.name + limb) for limb in person.patches})
     # Roblox does not draw the back of a surface, so neither may the picture
     material = meshes[0].data.materials[0]

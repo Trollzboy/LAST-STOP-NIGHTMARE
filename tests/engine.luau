@@ -1275,11 +1275,14 @@ function Engine:_buildInstanceApi()
 			end
 		end,
 		-- Finds the first of the listed parts on the line. Every part counts as a block. With Exclude, only the
-		-- solid parts of the map count.
+		-- solid parts of the map count. The whole map can be given too, for its solid parts.
 		Raycast = function(_, origin, direction, params)
 			local list = params.FilterDescendantsInstances
 			if params.FilterType == roblox.Enum.RaycastFilterType.Exclude then
 				assert(params.RespectCanCollide, "Not supported")
+				list = engine:_solidsOn(origin, direction)
+			elseif list[1] and not list[1]:IsA("BasePart") then
+				assert(#list == 1 and list[1].Name == "Map" and params.RespectCanCollide, "Not supported")
 				list = engine:_solidsOn(origin, direction)
 			end
 			local left = if params.FilterType == roblox.Enum.RaycastFilterType.Exclude

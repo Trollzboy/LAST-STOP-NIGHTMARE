@@ -21,6 +21,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | First person: camera, arms, moving, flashlight, screen, sound | Done | **Waiting for you**: how it feels ([checklist](FIRST_PERSON.md#studio-checklist)) |
 | The motel and its eight people (part 1 of 3 of your entity bible) | Done | **Waiting for you**: import `LastStopMotel.fbx` and `LastStopPeople.fbx`, then meet them ([checklist](CAST.md#studio-checklist)) |
 | The three ghosts (part 2 of 3) | Done | **Waiting for you**: import `LastStopGhosts.fbx`, then find them ([checklist](CAST.md#studio-checklist)) |
+| The three creatures (part 3 of 3) | Done | **Waiting for you**: import `LastStopCreatures.fbx`, upload the newest `NightSounds.ogg`, then meet them ([checklist](CAST.md#studio-checklist)) |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
 ## 1. Concept analysis
@@ -84,11 +85,12 @@ src/
     Presence.luau           who is playing, and who has stopped without leaving
     Services/               one module per service
     Customers/              customer bodies, cars, walking and speech
-    Residents/              bodies of the eight people of the motel, and of the ghosts
+    Residents/              bodies of the eight people of the motel, of the ghosts and of the creatures
     Ghosts/                 what the ghosts know: who looks where
+    Creatures/              one module per creature: what it notices, and what it is there for
     Behaviours/             what each kind of customer does, step by step (Shopper, Driver)
     Events/                 one module per Night Director event
-    Entities/               the Attendant and the markers it walks along
+    Entities/               the Attendant, the body of the creatures, and the markers they walk along
   client/                   -> StarterPlayerScripts
     Main.client.luau
     Controllers/            HUD, Interaction, Register, CCTV, Report, Audio, Atmosphere, Lights, Effects, Options
@@ -114,6 +116,7 @@ docs/
 | FlashlightService *(added)* | Who has their flashlight on | First person |
 | ResidentService *(added)* | The people of the motel: who is there, what they say, where they walk | Entity bible |
 | GhostService *(added)* | The three ghosts: when they come, where they stand, how they walk while nobody looks | Entity bible |
+| PayphoneService *(added)* | The motel's payphone, which rings for one of the creatures and can be answered | Entity bible |
 | CustomerService | Spawning, queues, movement, patience | Phase 2 |
 | StockService *(added)* | Shelf stock, supply boxes, restocking | Phase 2 |
 | RegisterService *(added)* | The queue, scanning and payment | Phase 2 |
@@ -601,3 +604,19 @@ Part 2 of your entity bible. What each does and how to test it is in [CAST.md](C
 | The server decides where they are, each device holds them still | A slow connection would otherwise show the one thing nobody may see. |
 | They vanish when the Attendant is about | Nobody has to guess which of two figures is the one to run from. |
 | They back away without moving their legs | It is seen for two seconds, and it is the only thing in the game that moves like that and is not a customer. |
+
+### The three creatures (after the ghosts)
+
+Part 3 of your entity bible. What each does and how to test it is in [CAST.md](CAST.md#the-three-creatures).
+
+| Choice | Reason |
+|---|---|
+| Three people who were told to wait here | The ghosts were never served, the creatures were never fetched. Both come from the one thing this station does to people. |
+| One sense each: sight, light, hearing | Every one of them asks for something else: get behind a door, switch your light off, stop running. A second and third Attendant would only ask you to hide again. |
+| Never two dangers at once | The rules of two creatures can contradict each other. Then being caught would be nobody's fault, and nobody would learn from it. |
+| They are events of the Night Director | It already knows about budget, quiet times, warnings and what may not happen together. |
+| One new creature a night, on Nights 4, 5 and 6, always early enough to come | Each gets a night to be learned. Night 7 can have all three. |
+| Somebody working alone cannot lose the shift to a creature | Simulated good players survived Nights 5 and 7 alone in 1 of 3 tries, because the creature used up the only second chance before the Attendant came back. |
+| A chase is slower than walking | What saves you is doing the right thing, not a fast thumb. It is the same on a phone. |
+| The way is told to devices piece by piece, a moment ahead | Ten positions a second look like jerks on a slow connection. This way each device draws a smooth walk by itself. |
+| One module for the body, one small one for each mind | A fourth creature would need a mind of a hundred lines, and nothing else. |

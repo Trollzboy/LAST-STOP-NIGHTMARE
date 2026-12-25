@@ -1026,6 +1026,14 @@ case("every prompt in the game answers within 0.3 seconds", function()
 	use("resident", tagged(engine, "Resident")[1].PrimaryPart)
 	use("guest book", engine.workspace.Map.Ghosts.GuestBook)
 	use("room 14", engine.workspace.Map.Ghosts.Room14)
+	command(engine, p, "Event:PayphoneCarrier")
+	use(
+		"payphone",
+		waitUntil(engine, 20, "it to ring", function()
+			local phone = tagged(engine, "Payphone")[1]
+			return phone:GetAttribute("Rings") and phone
+		end)
+	)
 	local customer = waitUntil(engine, 200, "a customer", function()
 		for _, model in Play.walkers(engine) do
 			if model.HumanoidRootPart:FindFirstChild("ProximityPrompt") then

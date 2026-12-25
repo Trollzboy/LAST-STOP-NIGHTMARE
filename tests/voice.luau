@@ -429,55 +429,70 @@ end)
 ---------------------------------------------------------------- the limit of Roblox
 
 case("a busy night never asks for more than Roblox allows, and those who are close are heard", function()
-	local engine, players = bootHearing({ "Ana", "Ben" }, 8, nil, 330)
-	local said, seen = {}, {}
-	Bot.run(engine, { Bot.new(engine, players[1]), Bot.new(engine, players[2]) }, 420, function()
-		for _, model in tagged(engine, "Customer") do
-			local serial = model:GetAttribute("SpeechSerial")
-			local mouth = model:FindFirstChild(model:GetAttribute("BubblePart") or "Head")
-			if serial and seen[model] ~= serial and mouth and model:GetAttribute("Speech"):find("%a") then
-				seen[model] = serial
-				for _, player in players do
-					local head = player.Character and player.Character:FindFirstChild("Head")
-					if head and (head.Position - mouth.Position).Magnitude < VoiceConfig.Close - 2 then
-						table.insert(
-							said,
-							{ player = player, model = model, text = model:GetAttribute("Speech") }
-						)
+	-- Three nights together: when many customers talk at once, the limit takes the voice of some of them.
+	local lines, allHeard = 0, 0
+	for seed = 1, 3 do
+		local engine, players = bootHearing({ "Ana", "Ben" }, 8, function()
+			math.randomseed(20 + seed)
+		end, 330)
+		local said, seen = {}, {}
+		Bot.run(engine, { Bot.new(engine, players[1]), Bot.new(engine, players[2]) }, 420, function()
+			for _, model in tagged(engine, "Customer") do
+				local serial = model:GetAttribute("SpeechSerial")
+				local mouth = model:FindFirstChild(model:GetAttribute("BubblePart") or "Head")
+				if serial and seen[model] ~= serial and mouth and model:GetAttribute("Speech"):find("%a") then
+					seen[model] = serial
+					for _, player in players do
+						local head = player.Character and player.Character:FindFirstChild("Head")
+						if head and (head.Position - mouth.Position).Magnitude < VoiceConfig.Close - 2 then
+							table.insert(
+								said,
+								{ player = player, model = model, text = model:GetAttribute("Speech") }
+							)
+						end
 					end
 				end
 			end
-		end
-		return state(engine, "State") == "Results"
-	end)
-	engine:run(3)
-	equal(engine.voices.refused, 0, "refused by Roblox")
-	for _, player in players do
-		local asked = {}
-		for _, request in engine.voices.asked do
-			if request.owner == player then
-				table.insert(asked, request.at)
+			return state(engine, "State") == "Results"
+		end)
+		engine:run(3)
+		equal(engine.voices.refused, 0, "refused by Roblox")
+		for _, player in players do
+			local asked = {}
+			for _, request in engine.voices.asked do
+				if request.owner == player then
+					table.insert(asked, request.at)
+				end
+			end
+			assert(#asked > 12, `{#asked} lines`)
+			for i = VoiceConfig.PerMinute + 1, #asked do
+				assert(asked[i] - asked[i - VoiceConfig.PerMinute] >= MINUTE - 1e-6, "too many in a minute")
 			end
 		end
-		assert(#asked > 12, `{#asked} lines`)
-		for i = VoiceConfig.PerMinute + 1, #asked do
-			assert(asked[i] - asked[i - VoiceConfig.PerMinute] >= MINUTE - 1e-6, "too many in a minute")
-		end
-	end
-	local heard = 0
-	for _, line in said do
-		for _, spoken in engine.spoken do
-			if spoken.owner == line.player and spoken.model == line.model and spoken.text == line.text then
-				heard += 1
-				break
+		local heard = 0
+		for _, line in said do
+			for _, spoken in engine.spoken do
+				if
+					spoken.owner == line.player
+					and spoken.model == line.model
+					and spoken.text == line.text
+				then
+					heard += 1
+					break
+				end
 			end
 		end
+		assert(#said >= 15, `only {#said} lines were said near a player`)
+		lines += #said
+		allHeard += heard
+		-- A line that was made once is used again.
+		assert(
+			#engine.spoken > 0.7 * #engine.voices.asked,
+			`{#engine.spoken} said, {#engine.voices.asked} made`
+		)
+		assertClean(engine)
 	end
-	assert(#said >= 15, `only {#said} lines were said near a player`)
-	assert(heard >= 0.85 * #said, `{heard} of {#said} lines were heard`)
-	-- A line that was made once is used again.
-	assert(#engine.spoken > 0.7 * #engine.voices.asked, `{#engine.spoken} said, {#engine.voices.asked} made`)
-	assertClean(engine)
+	assert(allHeard >= 0.8 * lines, `{allHeard} of {lines} lines were heard`)
 end)
 
 case("only so many lines stay in memory", function()

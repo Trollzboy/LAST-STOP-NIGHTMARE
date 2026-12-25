@@ -3,12 +3,14 @@
 	  Downed players wake by themselves after a while, or sooner if a teammate helps them up.
 	  Everyone down at once loses the shift. Once per shift there is a second chance instead: for someone
 	  working alone, or when the last one standing leaves the game.
+	  A mild catch, by one of the creatures, never ends the shift of someone working alone, and leaves them their second
+	  chance. The Attendant comes back, a creature does not.
 	Someone who leaves and comes back is as they were: leaving is not a way to get up.
 ]]
 local CrewStatus = {}
 CrewStatus.__index = CrewStatus
 
-type Member = { isHere: boolean, wakesAt: number?, safeUntil: number, onChance: boolean }
+type Member = { isHere: boolean, wakesAt: number?, safeUntil: number, onChance: boolean, isMild: boolean }
 type Config = { WakeSeconds: number, SoloWakeSeconds: number, GraceSeconds: number }
 
 function CrewStatus.new(config: Config)
@@ -23,7 +25,7 @@ end
 
 function CrewStatus:add(key: any)
 	local member = self._members[key]
-		or { isHere = true, wakesAt = nil, safeUntil = -math.huge, onChance = false }
+		or { isHere = true, wakesAt = nil, safeUntil = -math.huge, onChance = false, isMild = false }
 	member.isHere = true
 	self._members[key] = member
 end
@@ -61,12 +63,13 @@ function CrewStatus:isSafe(key: any, now: number): boolean
 	return member ~= nil and now < member.safeUntil
 end
 
-function CrewStatus:down(key: any, now: number): boolean
+function CrewStatus:down(key: any, now: number, isMild: boolean?): boolean
 	local member = self._members[key]
 	if not member or not member.isHere or member.wakesAt or now < member.safeUntil then
 		return false
 	end
 	member.wakesAt = now + self._config.WakeSeconds
+	member.isMild = isMild == true
 	self._deserted = false
 	return true
 end
@@ -92,12 +95,16 @@ function CrewStatus:update(now: number): { any }
 		end
 	end
 	if next(down) and not self:_someoneUp() then
-		local isAlone = next(down, (next(down))) == nil
+		local first, only = next(down)
+		local isAlone = next(down, first) == nil
 		local onChance = false
 		for _, member in down do
 			onChance = onChance or member.onChance
 		end
-		if not self._chanceUsed and (isAlone or self._deserted) then
+		if isAlone and only.isMild and not onChance then
+			only.onChance = true
+			only.wakesAt = math.min(only.wakesAt, now + self._config.SoloWakeSeconds)
+		elseif not self._chanceUsed and not onChance and (isAlone or self._deserted) then
 			self._chanceUsed = true
 			for _, member in down do
 				member.onChance = true

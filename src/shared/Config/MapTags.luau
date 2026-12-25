@@ -32,6 +32,8 @@ return table.freeze({
 	TitleShot = "TitleShot", -- a camera shot for the title screen; see Controllers/TitleScreenController
 	ResidentSpot = "ResidentSpot", -- where one of the regulars is; Who, To, Seat. See ResidentConfig
 	GhostSpot = "GhostSpot", -- where a ghost can stand; Who says which. See GhostConfig
+	CreatureSpot = "CreatureSpot", -- where a creature goes; Who says which. See server/Creatures
+	Payphone = "Payphone", -- a telephone that can ring and be answered. Rings is true while it does
 	LightZone = "LightZone", -- a box; Place says which look in LookConfig it has inside
 	AirZone = "AirZone", -- a box; Effect ("Mist" or "Dust") says what drifts there; see EffectConfig
 	LampBeam = "LampBeam", -- a lamp with light in the air under it: BeamLength, BeamWidth, Moths

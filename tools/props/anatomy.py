@@ -411,9 +411,9 @@ class Shapes:
 
         return limit
 
-    def upper_leg(self, side, paint, grow=0.03, n=12, steps=6, density=1.0, skin=False, low=None):
+    def upper_leg(self, side, paint, grow=0.03, n=12, steps=6, density=1.0, skin=False, low=None, extra=None):
         tree = self.skin if skin else self.cloth
-        rows, _, _ = self._limb(tree, side, "Hip", "Knee", self._between_legs(side), paint, grow, n, steps, 0.9, density, low, most=1.6)
+        rows, _, _ = self._limb(tree, side, "Hip", "Knee", self._between_legs(side), paint, grow, n, steps, 0.9, density, low, extra, most=1.6)
         return sheet(rows, paint, density)
 
     def lower_leg(self, side, paint, grow=0.03, n=12, steps=6, density=1.0, skin=False, low=None, extra=None):

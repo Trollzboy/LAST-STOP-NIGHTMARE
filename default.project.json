@@ -14,6 +14,7 @@
       "ImportedMotel": { "$path": { "optional": "assets/Motel.rbxm" } },
       "ImportedPeople": { "$path": { "optional": "assets/People.rbxm" } },
       "ImportedGhosts": { "$path": { "optional": "assets/Ghosts.rbxm" } },
+      "ImportedCreatures": { "$path": { "optional": "assets/Creatures.rbxm" } },
       "ImportedSounds": { "$path": { "optional": "assets/Sounds.rbxm" } }
     },
     "ServerScriptService": {

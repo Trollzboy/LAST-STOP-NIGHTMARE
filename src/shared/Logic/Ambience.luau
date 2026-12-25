@@ -11,6 +11,7 @@ export type Now = {
 	weights: { [string]: number }, -- how much of each place we are in. See Look.places
 	hasPower: boolean,
 	danger: string?, -- see SharedState
+	creature: string?, -- what a creature does, there too. The crickets do not mind them: silence is only his
 	isHunted: boolean, -- it runs after us
 	isHushed: boolean, -- the warning of the Attendant was just heard
 	isTitle: boolean,
@@ -19,6 +20,7 @@ export type Now = {
 }
 
 local DREAD = { Watching = 0.8, Hunting = 1, Chasing = 1 }
+local CREATURE_DREAD = 0.6 -- they are heard by themselves
 local CHASE_NEARBY = 0.35 -- it runs after somebody else
 local DREAD_IN_THE_DARK = 0.45
 local BEHIND_TITLE = 0.5
@@ -36,14 +38,23 @@ function Ambience.beds(now: Now): { [string]: number }
 	local isQuiet = now.danger ~= nil or now.isHushed
 	local all = if now.isTitle then BEHIND_TITLE else 1
 	local dread = DREAD[now.danger or ""]
-		or (if now.isHushed then 0.5 elseif power == 0 then DREAD_IN_THE_DARK else 0)
+		or (
+			if now.creature
+				then CREATURE_DREAD
+				elseif now.isHushed then 0.5
+				elseif power == 0 then DREAD_IN_THE_DARK
+				else 0
+		)
 	local rain, wind = now.weather.Rain ^ 0.6, now.weather.Wind
 	local motel = weights.Motel or 0
 	local isIn = math.min(1, (weights.Store or 0) + (weights.Back or 0) + (weights.Security or 0) + motel)
 	-- What still falls from every edge when the rain has stopped.
 	local drips = math.clamp((now.weather.Wet - 0.4) / 0.6, 0, 1) * (1 - math.min(1, rain * 2))
 	local lull = 1 - (1 - LULL_LEAVES) * now.lull
-	local hunt = if now.isHunted then 1 elseif now.danger == "Chasing" then CHASE_NEARBY else 0
+	local hunt = if now.isHunted
+		then 1
+		elseif now.danger == "Chasing" or now.creature == "Chasing" then CHASE_NEARBY
+		else 0
 	local beds = {
 		BedNight = (1 - lobby) * (0.6 + 0.4 * math.min(1, wind * 2.5)) * lull,
 		Crickets = if isQuiet then 0 else (1 - lobby) * (1 - (1 - CRICKETS_IN_RAIN) * now.weather.Rain),

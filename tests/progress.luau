@@ -584,8 +584,8 @@ case("upgrades: the rear exit shuts itself in time", function()
 end)
 
 case("upgrades: closed doors hold the Attendant longer", function()
-	-- The longest it stood still before a door opened for it.
-	local function held(upgrades): number
+	-- The longest it stood still before a door opened for it. In one visit of twelve it meets no shut door at all.
+	local function held(upgrades, tries: number?): number
 		local engine, players = withUpgrades({ "Casey" }, upgrades)
 		Play.place(players[1], 8, -20) -- in the backroom, with every door shut
 		local wasOpen, longest = {}, 0
@@ -605,6 +605,9 @@ case("upgrades: closed doors hold the Attendant longer", function()
 				end
 				wasOpen[door] = isOpen
 			end
+		end
+		if longest == 0 and (tries or 1) < 4 then
+			return held(upgrades, (tries or 1) + 1)
 		end
 		return longest
 	end

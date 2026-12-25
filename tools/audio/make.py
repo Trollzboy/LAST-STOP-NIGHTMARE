@@ -15,7 +15,7 @@ import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
 from lib import (
-    HERE, SR, band, carry, clock, color, count, curve, db, encode, fall, grains, hiss, hum, loudness, mix, recording, ring, room,
+    HERE, SR, band, carry, clock, color, count, curve, db, encode, fade, fall, grains, hiss, hum, loudness, mix, recording, ring, room,
     shape, sharpness, soft, speed, sweep, wander,
 )
 
@@ -1252,11 +1252,177 @@ def GhostGone(rng):
 
 
 # New ones go at the end, so that the others stay at the seconds they are at: somebody may have uploaded the file.
+# ---------------------------------------------------------------- the three creatures. See docs/CAST.md
+
+
+def brass_key(rng, seconds=0.45):
+    """One key against another: short, bright, and never quite in tune."""
+    base = rng.uniform(2300, 4300)
+    partials = [(base * r, level + rng.uniform(-2, 2), decay * rng.uniform(0.7, 1.2)) for r, level, decay in ((1, 0, 0.3), (1.51, -3, 0.24), (2.37, -7, 0.16), (3.1, -13, 0.1))]
+    return ring(seconds, partials, rng, 0.0006)
+
+
+def jingle(rng, seconds, shakes, each):
+    """A ring of keys that swings: a few hits close together for every shake."""
+    layers = []
+    for at, level in shakes:
+        for _ in range(each):
+            layers.append((brass_key(rng), at + abs(rng.normal(0, 0.055)), level - rng.uniform(0, 11)))
+    return mix(seconds, *layers)
+
+
+@variants(["KeysJingle1", "KeysJingle2", "KeysJingle3"])
+def keys_jingle(rng, i):
+    """The Keykeeper takes a step, and every key he has swings. Recording: handleCoins."""
+    ringing = jingle(rng, 0.9, [(0.02, 0), (0.24 + 0.03 * i, -8)], 7)
+    body = band(speed(recording(("handleCoins", "handleCoins2", "handleCoins")[i]), 0.86 + 0.06 * i), 900, 8000)[: count(0.5)]
+    return room(mix(0.95, (ringing / np.abs(ringing).max(), 0, 0), (body, 0.01, -9)), 0.6, -13, rng, 5200)
+
+
+@sound()
+def KeyRing(rng):
+    """The same keys from far away, over at the motel: three shakes and a stop."""
+    ringing = jingle(rng, 2.6, [(0.05, -3), (0.62, 0), (1.18, -1), (1.32, -9)], 8)
+    return room(band(ringing / np.abs(ringing).max(), 700, 5200), 2.2, -5, rng, 3200, early=0.04)
+
+
+@variants(["LockTry1", "LockTry2"], tail=0.05)
+def lock_try(rng, i):
+    """A key that does not fit is pushed in, turned, pulled out, and the handle is tried. Recordings: metalClick, metalLatch."""
+    s = 1.8
+    scrape = grains(0.42, 60, 1400, 7000, rng, when=lambda: rng.beta(2, 2))
+    click = band(speed(recording("metalClick"), 0.8 + 0.12 * i), 300, 6500)
+    latch = band(speed(recording("metalLatch"), 0.72 + 0.08 * i), 200, 5000)
+    wood = band(speed(recording(f"impactWood_light_00{i}"), 0.62), 90, 1200)
+    loose = jingle(rng, 0.8, [(0.05, 0)], 5)
+    return room(
+        mix(
+            s,
+            (scrape / np.abs(scrape).max(), 0, -10),
+            (click, 0.36, -5),
+            (loose / np.abs(loose).max(), 0.4, -13),
+            (click, 0.66 + 0.05 * i, -8),
+            (latch, 0.98, -2),
+            (wood, 1.0, -4),
+            (latch, 1.2 + 0.04 * i, -6),
+            (wood, 1.22 + 0.04 * i, -8),
+        ),
+        0.6,
+        -12,
+        rng,
+        3600,
+    )
+
+
+@variants(["LegDrag1", "LegDrag2"])
+def leg_drag(rng, i):
+    """The Keykeeper's bad leg: vinyl and a shoe that is not lifted. Recording: dropLeather."""
+    s = 0.9
+    t = clock(s)
+    pull = np.interp(t, [0, 0.07, 0.42, 0.62, 0.9], [0, 1, 0.7, 0.25, 0]) ** 1.2
+    sole = hiss(s, shape([(140, -12), (380, 0), (900, -3), (2400, -11), (6000, -26)]), rng) * pull * wander(s, 16, rng, 0.35, 1)
+    squeak = sweep(410 + 60 * np.sin(2 * np.pi * (3.1 + i) * t) + 90 * t) * pull**3 * wander(s, 20, rng, 0, 1) ** 2
+    weight = band(speed(recording("dropLeather"), 0.7 + 0.08 * i), 60, 900)
+    return room(mix(1.0, (sole / np.abs(sole).max(), 0, 0), (squeak, 0, -21), (weight, 0.5, -7)), 0.45, -14, rng, 2200)
+
+
+@sound(loop=True)
+def CopperHum(rng):
+    """The Meter-Watcher: old mains in a pipe, 60 hertz and what is above it, and a thin note of glass over it."""
+    s = 5
+    t = clock(s)
+    x = sum(db(level) * np.sin(2 * np.pi * 60 * k * t + k * k) for k, level in ((1, -6), (2, 0), (3, -7), (4, -4), (6, -10), (8, -16), (10, -21)))
+    beat = 0.62 - 0.38 * np.cos(2 * np.pi * 2 * t / s)  # lowest where the loop joins: Ogg leaves a small tick there
+    glass = (np.sin(2 * np.pi * 1875 * t) + 0.6 * np.sin(2 * np.pi * 1877 * t)) * wander(s, 4, rng, 0.1, 1) ** 2
+    buzz = band(np.tile(np.tanh(3 * x), 3), 900, 3600)[count(s) : 2 * count(s)]
+    air = hiss(s, shape([(900, -30), (2500, -6), (5000, 0), (9000, -14)]), rng)
+    return (x * 0.4 + 0.05 * buzz + 0.018 * glass) * beat + 0.012 * air
+
+
+@variants(["GlassTick1", "GlassTick2", "GlassTick3"])
+def glass_tick(rng, i):
+    """Its head goes one step further: a cracked lens in its ring. Recording: impactGlass_light."""
+    chip = band(speed(recording(f"impactGlass_light_00{i}"), 1.35 - 0.1 * i), 1500, 9000)[: count(0.16)]
+    tone = ring(0.4, [(3120 + 170 * i, 0, 0.16), (5210, -7, 0.09), (1410, -10, 0.12)], rng, 0.0008)
+    click = band(rng.normal(size=count(0.012)), 700, 5000) * np.linspace(1, 0, count(0.012)) ** 2
+    return room(mix(0.45, (fade(chip, 0.05), 0.002, -6), (tone, 0, -8), (click / np.abs(click).max(), 0, -3)), 0.5, -14, rng, 4200)
+
+
+@sound()
+def MeterTick(rng):
+    """One turn of the wheel in the meter, while it is being read. Recording: metalClick."""
+    click = band(speed(recording("metalClick"), 1.5), 600, 5500)[: count(0.1)]
+    wheel = ring(0.3, [(980, 0, 0.09), (2260, -6, 0.06), (412, -5, 0.13)], rng)
+    return room(mix(0.4, (fade(click, 0.04), 0, 0), (wheel, 0.001, -9)), 0.5, -11, rng, 2400)
+
+
+@sound()
+def PhoneRing(rng):
+    """The payphone of the motel: a hammer between two small bells, twenty times a second, for two seconds."""
+    s = 3.6
+    gongs = []
+    for base in (1240, 1555):
+        gongs.append(ring(0.9, [(base, 0, 0.55), (base * 2.74, -5, 0.3), (base * 5.2, -13, 0.12), (base * 0.5, -16, 0.4)], rng, 0.0006))
+    layers = []
+    for k in range(40):
+        layers.append((gongs[k % 2], k * 0.05 + rng.uniform(-0.002, 0.002), -rng.uniform(0, 2.5)))
+    x = mix(s, *layers)
+    case = band(np.tanh(2 * x / np.abs(x).max()), 250, 900) * 0.5
+    return room(band(x / np.abs(x).max(), 500, 7000) + case, 1.3, -9, rng, 3400, early=0.03)
+
+
+@sound(loop=True)
+def PhoneLine(rng):
+    """The Payphone Carrier: the tone of a line nobody has hung up, through wet cloth. It breaks off, and comes back."""
+    s = 8
+    t = clock(s)
+    tone = np.sin(2 * np.pi * 350 * t) + 0.9 * np.sin(2 * np.pi * 440 * t)
+    holds = np.interp(t, [0, 1.9, 1.96, 2.5, 2.56, 4.4, 4.43, 4.62, 4.66, 6.7, 6.76, 7.6, 7.66, 8], [1, 1, 0.08, 0.08, 1, 1, 0, 0, 0.9, 0.9, 0.05, 0.05, 1, 1])
+    bend = 1 - 0.12 * wander(s, 7, rng, 0, 1)
+    crackle = grains(s, 90, 500, 2600, rng, loop=True)
+    line = hiss(s, shape([(300, -14), (900, 0), (2200, -7), (3400, -34)]), rng)
+    x = np.tanh(tone * 0.8) * holds * bend * 0.42 + line * 0.05 * (1.5 - holds) + 0.13 * crackle / np.abs(crackle).max() * (1.3 - holds)
+    x = color(x, shape([(150, -10), (350, 0), (600, -1), (1200, -9), (2600, -20), (5000, -44)]))
+    return np.roll(x, -count(7.2))  # so that the loop joins while the line is broken off
+
+
+@variants(["PhoneStatic1", "PhoneStatic2"])
+def phone_static(rng, i):
+    """The line breaks up, as if somebody were just about to speak. Nobody ever does."""
+    s = 1.7 + 0.4 * i
+    t = clock(s)
+    gate = (wander(s, 22, rng, -0.6, 1) > 0.1).astype(float)
+    gate = np.convolve(gate, np.ones(200) / 200, "same") * np.interp(t, [0, 0.05, s - 0.35, s], [0, 1, 0.8, 0])
+    air = hiss(s, shape([(300, -18), (700, -2), (1500, 0), (2900, -4), (3500, -36)]), rng)
+    # Where a voice would have its two strongest tones, without a word in it.
+    mouth = hiss(s, lambda f: np.exp(-(((f - 520) / 90) ** 2)) + 0.7 * np.exp(-(((f - 1350 - 180 * i) / 140) ** 2)), rng) * wander(s, 9, rng, 0, 1) ** 2
+    crackle = grains(s, 70, 700, 3400, rng)
+    return band((0.55 * air + 0.8 * mouth) * gate + 0.6 * crackle / np.abs(crackle).max(), 280, 3300)
+
+
+@variants(["KnuckleDrag1", "KnuckleDrag2", "KnuckleDrag3"])
+def knuckle_drag(rng, i):
+    """He puts down a hand and pulls the rest after it: wet cloth, a coiled cord, tin. Recording: impactTin_medium."""
+    s = 0.85
+    t = clock(s)
+    pull = np.interp(t, [0, 0.05, 0.2, 0.55, 0.85], [0, 0.5, 1, 0.6, 0]) ** 1.3
+    cloth = hiss(s, shape([(110, -10), (300, 0), (800, -4), (2000, -14), (5200, -30)]), rng) * pull * wander(s, 13, rng, 0.4, 1)
+    cord = grains(s, 26, 1500, 6000, rng, when=lambda: rng.beta(2, 3))
+    hand = band(speed(recording(f"impactSoft_heavy_00{i}"), 1.05), 80, 900)
+    tin = band(speed(recording(f"impactTin_medium_00{i}"), 0.7), 160, 2400)
+    return room(
+        mix(1.0, (hand, 0, -3), (cloth / np.abs(cloth).max(), 0.03, -3), (cord / np.abs(cord).max(), 0.05, -17), (tin, 0.3 + 0.06 * i, -19)), 0.5, -14, rng, 2400
+    )
+
+
 NIGHT = [
     "Rain", "RainRoof", "RainGlass", "Drips", "WindTrees", "Highway", "Thunder1", "Thunder2", "Groan1", "Groan2",
     "Clang1", "Clang2", "Knock1", "Knock2", "Rattle", "Ajar", "Dying", "DialTone",
     "GhostHum", "CoatDrag1", "CoatDrag2", "CaseLatch", "CoatHiss", "BareStep1", "BareStep2", "BareStep3", "NearBreath",
     "Bedspring1", "Bedspring2", "WrenchTap1", "WrenchTap2", "Wheeze", "Hydraulic", "GhostGone",
+    "KeysJingle1", "KeysJingle2", "KeysJingle3", "KeyRing", "LockTry1", "LockTry2", "LegDrag1", "LegDrag2",
+    "CopperHum", "GlassTick1", "GlassTick2", "GlassTick3", "MeterTick", "PhoneRing", "PhoneLine", "PhoneStatic1",
+    "PhoneStatic2", "KnuckleDrag1", "KnuckleDrag2", "KnuckleDrag3",
 ]
 TOGETHER = "NightSounds"
 AROUND = 0.35  # seconds of the loop's own other end before and after it, so that its seam is as smooth as its middle

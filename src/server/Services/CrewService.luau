@@ -21,6 +21,7 @@ local CrewService = {}
 
 local status = nil -- by UserId, so it still knows someone who leaves and comes back
 local lying: { [Player]: { root: BasePart, standing: CFrame } } = {}
+local hints: { [Player]: string } = {} -- what they are told when they come to
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -57,13 +58,23 @@ local function standUp(player: Player)
 	end
 end
 
--- Returns whether they were caught. False if they are already down or just got up.
-function CrewService.down(player: Player): boolean
-	if not status or not status:down(player.UserId, now()) then
+-- What can be learned from it, once.
+local function hint(player: Player)
+	if hints[player] then
+		Notify.player(player, hints[player], "Info")
+		hints[player] = nil
+	end
+end
+
+-- Returns whether they were caught. False if they are already down or just got up. `isMild`: see CrewStatus.
+function CrewService.down(player: Player, isMild: boolean?, whatToLearn: string?): boolean
+	if not status or not status:down(player.UserId, now(), isMild) then
 		return false
 	end
 	player:SetAttribute("Downed", status:wakesAt(player.UserId))
 	player:SetAttribute("Hunted", nil)
+	player:SetAttribute("HuntedBy", nil)
+	hints[player] = whatToLearn
 	lieDown(player)
 	Notify.everyone(`{player.DisplayName} is down`, "Bad")
 	TeamService.credit(player, "Downed")
@@ -82,6 +93,7 @@ local function update()
 			standUp(player)
 			SpawnService.bringBack(player)
 			Notify.player(player, "You wake up in the backroom", "Info")
+			hint(player)
 		end
 	end
 	for player in lying do
@@ -98,6 +110,7 @@ function CrewService.start()
 					standUp(player)
 					TeamService.credit(helper, "Revived")
 					Notify.everyone(`{helper.DisplayName} helped {player.DisplayName} up`, "Good")
+					hint(player)
 				end
 			end
 		end,
@@ -119,6 +132,7 @@ function CrewService.start()
 				player:SetAttribute("Downed", nil)
 			end
 			status = nil
+			table.clear(hints)
 		end)
 		local function join(player: Player)
 			status:add(player.UserId)
@@ -130,7 +144,7 @@ function CrewService.start()
 				character:WaitForChild("HumanoidRootPart")
 				cleanup:add(humanoid.Died:Connect(function()
 					if player:GetAttribute("Hunted") then
-						CrewService.down(player)
+						CrewService.down(player, player:GetAttribute("HuntedBy") ~= nil)
 					end
 				end))
 				if status and status:isDown(player.UserId) then
@@ -149,6 +163,7 @@ function CrewService.start()
 		cleanup:add(Players.PlayerRemoving:Connect(function(player)
 			status:remove(player.UserId)
 			lying[player] = nil
+			hints[player] = nil
 		end))
 		cleanup:add(task.spawn(function()
 			while true do

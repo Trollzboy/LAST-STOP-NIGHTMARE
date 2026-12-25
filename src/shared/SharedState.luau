@@ -18,6 +18,8 @@
 	Goals          the crew's goals as JSON, or nil. See Logic/Goals list()
 	Upgrades       the station's upgrades tonight as JSON, or nil. See UpgradeService
 	Danger         nil, or what the Attendant is doing: "Watching" | "Hunting" | "Chasing"
+	Creature       which of the creatures is there, a name in CreatureConfig, or nil
+	CreatureState  what it does: like Danger, or "Busy" while it is at a lock or a meter
 	TestWeather    only in Studio: the plan in WeatherConfig that the test menu asked for, "None" for no weather
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,6 +48,12 @@ function SharedState.get(name: string): any
 	return SharedState.folder():GetAttribute(name)
 end
 
+-- What anything that hunts is doing, the Attendant or a creature: "Watching", "Hunting", "Chasing", or nil.
+function SharedState.danger(): string?
+	local creature = SharedState.get("CreatureState")
+	return SharedState.get("Danger") or (if creature == "Busy" then "Hunting" else creature)
+end
+
 function SharedState.set(name: string, value: any)
 	assert(RunService:IsServer(), "Only the server changes shared state")
 	SharedState.folder():SetAttribute(name, value)
@@ -53,6 +61,11 @@ end
 
 function SharedState.changed(name: string): RBXScriptSignal
 	return SharedState.folder():GetAttributeChangedSignal(name)
+end
+
+function SharedState.dangerChanged(listener: () -> ())
+	SharedState.changed("Danger"):Connect(listener)
+	SharedState.changed("CreatureState"):Connect(listener)
 end
 
 return SharedState

@@ -200,7 +200,7 @@ end
 ---------------------------------------------------------------- the shift
 
 local function isQuiet(): boolean
-	return SharedState.get("Danger") ~= nil or SharedState.get("Power") == false
+	return SharedState.danger() ~= nil or SharedState.get("Power") == false
 end
 
 local function hush(resident: Resident, isHushed: boolean)

@@ -39,7 +39,7 @@ local dangerAt, hushedAt = -math.huge, -math.huge
 local function isBusy(): boolean
 	local player = Players.LocalPlayer
 	return SharedState.get("State") ~= "Shift"
-		or SharedState.get("Danger") ~= nil
+		or SharedState.danger() ~= nil
 		or SharedState.get("Power") == false
 		or SharedState.get("CamerasDown") == true
 		or GhostController.isAnyThere()
@@ -114,7 +114,7 @@ function UneaseController.start()
 		if not night or workspace:GetAttribute(ShiftConfig.CalmAttribute) then
 			return
 		end
-		if SharedState.get("Danger") or SharedState.get("Power") == false then
+		if SharedState.danger() or SharedState.get("Power") == false then
 			dangerAt = os.clock()
 		end
 		night:hush(UneaseConfig.AfterDanger - (os.clock() - dangerAt))

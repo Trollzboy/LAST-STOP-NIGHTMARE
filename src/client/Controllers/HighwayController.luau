@@ -52,8 +52,8 @@ end
 local function step()
 	local highway = CollectionService:GetTagged(MapTags.Highway)[1]
 	local car, along, way = Traffic.at(workspace:GetServerTimeNow(), ShiftClock.hour() or 0)
-	-- When he is there nothing else is heard, and nothing takes the eye away.
-	if not car or not highway or SharedState.get("Danger") then
+	-- When somebody hunts nothing else is heard, and nothing takes the eye away.
+	if not car or not highway or SharedState.danger() then
 		clear()
 		return
 	end

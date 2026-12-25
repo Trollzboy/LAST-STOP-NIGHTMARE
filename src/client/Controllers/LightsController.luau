@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local EffectConfig = require(Shared.Config.EffectConfig)
 local MapTags = require(Shared.Config.MapTags)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
@@ -36,6 +37,8 @@ local TAGS = {
 	MapTags.PlaceShadow,
 }
 local DREAD = EffectConfig.Dread
+local METER = CreatureConfig.Kinds.MeterWatcher
+local MOST_DIMMED = { Reach = METER.DimsRadius, Lowest = METER.Dims.Lowest, PerSecond = METER.Dims.PerSecond }
 local MOST_SHADOWS = 4 -- lamps with shadows at once. They cost the most, above all on phones
 local STATION = 150 -- studs from the generator. The lobby is farther, and must not count
 local ELSEWHERE = 260 -- studs from the camera. The station is smaller than this, and the lobby is farther away
@@ -47,7 +50,7 @@ local LightsController = {}
 type Fixture = {
 	is: { [string]: boolean }, -- its tags from TAGS
 	level: number?, -- as last drawn
-	dread: number, -- 1, or less near the Attendant
+	dread: number, -- 1, or less near the Attendant or the Meter-Watcher
 	far: number, -- see PowerSweep
 	worn: number,
 	seed: number,
@@ -105,7 +108,21 @@ local function measure()
 	end
 end
 
----------------------------------------------------------------- the Attendant
+---------------------------------------------------------------- the Attendant and the Meter-Watcher
+
+--[[
+	The Meter-Watcher takes much more light, and does so for everybody: a lamp that sinks is how players see it
+	coming, one room ahead. It is slow enough for Reduced Motion.
+]]
+local function findMeterWatcher(): Vector3?
+	for _, model in CollectionService:GetTagged(RuntimeTags.Creature) do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if root and model:GetAttribute("Style") == "MeterWatcher" then
+			return root.Position
+		end
+	end
+	return nil
+end
 
 local function findAttendant(): Vector3?
 	for _, model in CollectionService:GetTagged(RuntimeTags.Attendant) do
@@ -117,13 +134,13 @@ local function findAttendant(): Vector3?
 	return nil
 end
 
-local function moveDread(part: BasePart, fixture: Fixture, him: Vector3?, seconds: number)
+local function moveDread(part: BasePart, fixture: Fixture, him: Vector3?, how: any, seconds: number)
 	local goal = 1
 	if him then
-		local near = math.clamp(1 - (part.Position - him).Magnitude / DREAD.Reach, 0, 1)
-		goal = 1 - (1 - DREAD.Lowest) * math.min(1, near * 2)
+		local near = math.clamp(1 - (part.Position - him).Magnitude / how.Reach, 0, 1)
+		goal = 1 - (1 - how.Lowest) * math.min(1, near * 2)
 	end
-	local most = DREAD.PerSecond * seconds
+	local most = how.PerSecond * seconds
 	fixture.dread += math.clamp(goal - fixture.dread, -most, most)
 end
 
@@ -163,18 +180,20 @@ end
 local function step(seconds: number)
 	local now = workspace:GetServerTimeNow()
 	local hasPower, isSteady = SharedState.get("Power"), GuiService.ReducedMotionEnabled
-	local him = if isSteady then nil else findAttendant()
+	local it = findMeterWatcher()
+	local how = if it then MOST_DIMMED else DREAD
+	local him = it or (if isSteady then nil else findAttendant()) -- never both at once
 	local canSag = hasPower
 		and not isSteady
 		and SharedState.get("State") == "Shift"
-		and not SharedState.get("Danger")
+		and not SharedState.danger()
 	local goal = if canSag then Flicker.sag(now) else 1
 	local camera = workspace.CurrentCamera
 	local eye = camera and camera.CFrame.Position
 	mains += math.clamp(goal - mains, -SAG_PER_SECOND * seconds, SAG_PER_SECOND * seconds)
 	for part, fixture in fixtures do
 		if him or fixture.dread < 1 then
-			moveDread(part, fixture, him, seconds)
+			moveDread(part, fixture, him, how, seconds)
 		end
 		local sunk = fixture.sunk
 		if sunk then

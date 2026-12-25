@@ -77,7 +77,7 @@ end
 
 -- Whether anyone else is near a position: customers, the crew, and him.
 function Sight.isAnyoneNear(position: Vector3, reach: number): boolean
-	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant } do
+	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant, RuntimeTags.Creature } do
 		for _, model in CollectionService:GetTagged(tag) do
 			local root = rootOf(model)
 			if root and (root.Position - position).Magnitude < reach then

@@ -3,7 +3,9 @@
 	Everything here is also in words, never only a sound or a colour. Nothing flashes.
 ]]
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CreatureConfig = require(ReplicatedStorage.Shared.Config.CreatureConfig)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Focus = require(UI.Focus)
@@ -147,14 +149,17 @@ function DangerController.start()
 				then "A teammate can help you up"
 				else "You will come to in a moment"
 		elseif isHunted then
-			title.Text = "It sees you. Run!"
-			detail.Text = "Get out of its sight. You are faster"
+			-- Against each creature something else helps, and against one of them running is the worst.
+			local creature = CreatureConfig.Kinds[localPlayer:GetAttribute("HuntedBy")]
+			title.Text = if creature then creature.Seen else "It sees you. Run!"
+			detail.Text = if creature then creature.Do else "Get out of its sight. You are faster"
 		end
 	end
 
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 	overlay.Parent = localPlayer.PlayerGui
 	localPlayer:GetAttributeChangedSignal("Hunted"):Connect(refresh)
+	localPlayer:GetAttributeChangedSignal("HuntedBy"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("Downed"):Connect(refresh)
 	task.spawn(function()
 		while true do

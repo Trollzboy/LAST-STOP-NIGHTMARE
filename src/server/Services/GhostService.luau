@@ -486,7 +486,7 @@ local function step()
 			remove(ghost)
 		end
 	end
-	if SharedState.get("Danger") ~= nil then
+	if SharedState.danger() ~= nil then
 		leaveAll("Fade")
 		table.clear(forced)
 		return

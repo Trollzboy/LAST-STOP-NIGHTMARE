@@ -26,6 +26,8 @@ Some of what stops there only looks like people. **A sale is permission.** Whate
 
 **The three who were never served.** On the night the first clerk was gone, three people waited at an empty counter: a salesman, the guest of Room 14, and the mechanic of Bay 3. Nobody served them, so none of them found the way home. They are still outside: see [CAST.md](CAST.md#the-three-ghosts).
 
+**The three who were told to wait.** The man with the motel's keys was to wait for the next clerk. Whoever came to read the meter was to come back at sunrise. A man at a payphone was to stay until they called him back. Nobody came, no sun rose, nobody called. They have waited so long beside a lock, a meter and a telephone that they have become part of them: see [CAST.md](CAST.md#the-three-creatures).
+
 ## The nights
 
 Each night adds one new thing to play with and one piece of the story. Players find **documents**: two or three a night, short enough to read while scared.

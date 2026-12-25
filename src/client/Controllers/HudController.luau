@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage.Shared
+local CreatureConfig = require(Shared.Config.CreatureConfig)
 local ShiftConfig = require(Shared.Config.ShiftConfig)
 local Clock = require(Shared.Logic.Clock)
 local Money = require(Shared.Logic.Money)
@@ -42,6 +43,22 @@ local DANGERS = {
 	Hunting = { text = "It is looking for you. Hide", icon = "Warning", color = Theme.Bad },
 	Chasing = { text = "It is chasing someone", icon = "Warning", color = Theme.Bad },
 }
+
+-- What a creature does, and with it what to do about it: nobody has to remember which is which.
+local function creatureNews(): any
+	local kind, state = CreatureConfig.Kinds[SharedState.get("Creature")], SharedState.get("CreatureState")
+	if not kind or not state then
+		return nil
+	end
+	return {
+		text = if state == "Chasing"
+			then kind.Chase
+			elseif state == "Busy" then kind.Busy or kind.Notice
+			else kind.Notice,
+		icon = if state == "Watching" then "Eye" else "Warning",
+		color = if state == "Watching" then Theme.Accent else Theme.Bad,
+	}
+end
 
 local HudController = {}
 
@@ -215,7 +232,7 @@ function HudController.start()
 				})
 			end
 		end
-		local danger = DANGERS[SharedState.get("Danger")]
+		local danger = DANGERS[SharedState.get("Danger")] or creatureNews()
 		if danger then
 			local isLast = danger.canWait and Responsive.isCompact()
 			table.insert(list, if isLast then #list + 1 else 1, danger)
@@ -322,7 +339,7 @@ function HudController.start()
 		isCounting = isRunning
 	end
 
-	SharedState.changed("Danger"):Connect(refreshAlerts)
+	SharedState.dangerChanged(refreshAlerts)
 	Tasks.onChanged(function()
 		refreshAlerts()
 		refreshBox()
