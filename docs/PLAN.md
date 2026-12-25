@@ -24,7 +24,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | The three creatures (part 3 of 3) | Done | **Waiting for you**: import `LastStopCreatures.fbx`, upload the newest `NightSounds.ogg`, then meet them ([checklist](CAST.md#studio-checklist)) |
 | **The crew takes over the station** | | Decided: jobs are free, anyone can help anywhere. Players keep their own avatar, in a work uniform. False regulars: yes. Your approval comes between the steps |
 | 1. The eight regulars are customers | Done | Approved |
-| 2. The coffee counter as a job | Done | **Waiting for you**: work there for a night ([checklist](COFFEE.md#studio-checklist)) |
+| 2. The coffee counter as a job | Done | Approved |
 | 3. The motel desk and the rooms as a job | Not started | |
 | 4. The mechanic, choosing a job in the lobby, and uniforms | Not started | |
 | 5. False regulars: someone who only looks like a person you know | Not started | |
