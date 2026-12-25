@@ -384,7 +384,7 @@ class Stage:
             x, y, z, yaw = prop["at"](t) if callable(prop["at"]) else prop["at"]
             self.move(prop["ob"], B @ standing((x, y, z), yaw) @ BACK, i)
         if shot.get("take"):
-            self.playTake(i + round(shot.get("takeFrom", 0) * shots.FPS))
+            self.playTake(i, i + round(shot.get("takeFrom", 0) * shots.FPS))
         for name, turn in shot.get("doors", {}).items():
             self.swing(name, turn(t), i)
         power = shot.get("power", lambda t, lamp: 1)
@@ -420,9 +420,10 @@ class Stage:
         for path in ("location", "rotation_quaternion", "scale"):
             ob.keyframe_insert(path, frame=i)
 
-    def playTake(self, i):
+    def playTake(self, i, there):
+        """Frame `there` of the take is seen in frame `i` of the shot: the keys belong to `i`."""
         frames = self.take["frames"]
-        frame = frames[max(0, min(i, len(frames) - 1))]
+        frame = frames[max(0, min(there, len(frames) - 1))]
         self.eye = frame["eye"]
         seen = set()
         for row in frame["parts"] or []:
