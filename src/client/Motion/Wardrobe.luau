@@ -104,6 +104,7 @@ function Wardrobe.new(model: Model): any
 		_mouthSize = Vector3.one,
 		_heads = nil :: Skin.Heads?,
 		_isShut = false, -- its eyes
+		_neverBlinks = false,
 		isStaring = false, -- does not blink. Set by whoever moves the body
 		_talksUntil = 0,
 		_isOpen = false,
@@ -126,11 +127,15 @@ function Wardrobe:dress()
 	table.clear(self._lids)
 	self._mouth, self._heads = nil, nil
 	local model = self.model
-	if Skin.has(model:GetAttribute("Style")) then
+	local style = model:GetAttribute("Style")
+	local outfit = OutfitConfig.Outfits[style]
+	self._neverBlinks = outfit ~= nil and outfit.NeverBlinks == true
+	local who = Skin.nameOf(model)
+	if style and Skin.has(who) then
 		task.spawn(function()
 			local folder = Instance.new("Folder")
 			folder.Name = "Outfit"
-			local heads = Skin.put(model, model:GetAttribute("Style"), folder)
+			local heads = Skin.put(model, who :: string, folder)
 			if not heads or self._isGone or self._serial ~= serial then
 				folder:Destroy()
 				return
@@ -140,7 +145,6 @@ function Wardrobe:dress()
 		end)
 		return
 	end
-	local outfit = OutfitConfig.Outfits[model:GetAttribute("Style")]
 	if not outfit then
 		return
 	end
@@ -199,9 +203,7 @@ function Wardrobe:dress()
 				local part = build(piece, limb, color)
 				if piece.Part == "Lid" then
 					part.Transparency = 1
-					if not outfit.NeverBlinks then
-						table.insert(self._lids, part)
-					end
+					table.insert(self._lids, part)
 				elseif piece.Part == "Mouth" then
 					self._mouth, self._mouthSize = part, part.Size
 				end
@@ -257,7 +259,7 @@ end
 
 -- Blinks, and moves the mouth while talking. Only called for bodies that are near and in sight.
 function Wardrobe:update(now: number)
-	if self.isStaring then
+	if self.isStaring or self._neverBlinks then
 		self._blinkAt = now -- the first thing it does afterwards
 	elseif now >= self._blinkAt then
 		local range = OutfitConfig.BlinkEvery

@@ -30,6 +30,7 @@ local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
 local Settings = require(Client.Settings)
 local Focus = require(Client.UI.Focus)
+local Skin = require(Client.Motion.Skin)
 local Ear = require(script.Parent.Ear)
 local Echo = require(script.Parent.Echo)
 local Sounds = require(script.Parent.Sounds)
@@ -258,6 +259,10 @@ function Speaker:_voice(): VoiceCast.Voice?
 		)
 	end
 	local seed = model:GetAttribute("VisitId") or 1
+	local who = Skin.nameOf(model)
+	if Skin.has(who) then -- everybody sees that this is a man, or a woman
+		return VoiceCast.of(VoiceConfig, style, { who :: string }, seed)
+	end
 	local outfit = OutfitConfig.Outfits[style]
 	return VoiceCast.of(VoiceConfig, style, outfit and Outfit.pieces(outfit.Wears, seed), seed)
 end

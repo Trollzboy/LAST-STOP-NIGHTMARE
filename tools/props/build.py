@@ -51,6 +51,11 @@ FILES = {
     "LastStopPeople": {
         "people": ("Arthur", "Tomasz", "Maren", "Ray", "Elena", "Briggs", "Sienna", "Dale"),
     },
+    "LastStopCustomers": {
+        "customers": (
+            "TruckerA", "TruckerB", "TruckerC", "LocalA", "LocalB", "LocalC", "LocalD", "TravelerA", "TravelerB", "TravelerC", "Earl", "Stranger",
+        ),
+    },
     "LastStopGhosts": {
         "ghosts": ("LateCheckout", "Vacancy", "BayThree"),
     },

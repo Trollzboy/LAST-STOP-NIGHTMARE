@@ -6,10 +6,15 @@ import numpy as np
 
 import tailor
 from anatomy import Head, Shapes, face_paint, hair, hair_paint, hand, hand_paint, line_mask, skin_paint
-from human import Human
+from human import Human as Anyone
 from tailor import PI, Person, around, ball, bump, mix, noise, outward, rgb, ridges, seam, sheet, slab, smooth, stitches, stripe, tube
 
 SIDES = ("Left", "Right")
+
+
+def Human(*given, calm=0.22, **more):
+    """Someone at rest. Without this every older face looks angry."""
+    return Anyone(*given, calm=calm, **more)
 
 
 # --------------------------------------------------------------------------------------------- cloth

@@ -1,12 +1,15 @@
 --[[
-	Builds customer bodies: standard R15 characters in plain colours.
-	One template per archetype is made at startup, then cloned. The regulars have bodies of their own (Cast).
+	Bodies that walk by themselves. Customers and regulars are people from CastManifest (see Residents/Cast), on their own
+	legs; clients hang the detailed body on them. Anybody else, such as the Attendant, is a standard R15 character in plain
+	colours: a template made at startup, then cloned.
 ]]
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Archetypes = require(ReplicatedStorage.Shared.Config.Customers)
 local ResidentConfig = require(ReplicatedStorage.Shared.Config.ResidentConfig)
+local RuntimeTags = require(ReplicatedStorage.Shared.Config.RuntimeTags)
 local Cast = require(script.Parent.Parent.Residents.Cast)
 
 -- Used only if the rig comes without its own Animate script.
@@ -21,6 +24,7 @@ local Rig = {}
 
 local templates: { [string]: Model } = {}
 local looks: { [string]: any } = {}
+local lastPerson = ""
 
 local function build(look): Model
 	local description = Instance.new("HumanoidDescription")
@@ -97,21 +101,13 @@ function Rig.prepare(name: string, look: any)
 	end)
 end
 
-function Rig.start()
-	for name, archetype in Archetypes do
-		if archetype.Look then
-			Rig.prepare(name, archetype.Look)
-		end
-	end
-end
-
 function Rig.isReady(name: string): boolean
-	return templates[name] ~= nil or Archetypes[name].IsRegular == true
+	local archetype = Archetypes[name]
+	return templates[name] ~= nil or archetype ~= nil and (archetype.IsRegular or archetype.People) ~= nil
 end
 
--- One of the regulars, on their own legs.
-local function regular(name: string): Model
-	local model = Cast.build(name, ResidentConfig.People[name].Paint, CFrame.identity)
+local function onOwnLegs(who: string, paint: any): Model
+	local model = Cast.build(who, paint, CFrame.identity)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.EvaluateStateMachine = true
 	local root = model.PrimaryPart :: BasePart
@@ -122,15 +118,47 @@ local function regular(name: string): Model
 	return model
 end
 
+-- Somebody who is not here already if possible, and best of all not the last to come either.
+local function choosePerson(people: { [string]: any }): string
+	local here = {}
+	for _, model in CollectionService:GetTagged(RuntimeTags.Customer) do
+		here[model:GetAttribute("Person") or ""] = true
+	end
+	local best, choices = -1, {}
+	for who in people do
+		local score = (if here[who] then 0 else 2) + (if who == lastPerson then 0 else 1)
+		if score > best then
+			best = score
+			table.clear(choices)
+		end
+		if score == best then
+			table.insert(choices, who)
+		end
+	end
+	lastPerson = pick(choices)
+	return lastPerson
+end
+
+--[[
+	Style says how somebody moves, speaks and is dressed without the detailed body. Person says whose body it is, when that
+	is somebody else's name.
+]]
 function Rig.create(name: string): Model
-	local isRegular = Archetypes[name] and Archetypes[name].IsRegular
-	local model = if isRegular then regular(name) else templates[name]:Clone()
-	model.Name = "Customer"
-	model:SetAttribute("Style", name)
-	if not isRegular then
+	local archetype = Archetypes[name]
+	local model
+	if archetype and archetype.IsRegular then
+		model = onOwnLegs(name, ResidentConfig.People[name].Paint)
+	elseif archetype and archetype.People then
+		local who = choosePerson(archetype.People)
+		model = onOwnLegs(who, archetype.People[who])
+		model:SetAttribute("Person", who)
+	else
 		local look = looks[name]
+		model = templates[name]:Clone()
 		Rig.paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
 	end
+	model.Name = "Customer"
+	model:SetAttribute("Style", name)
 	return model
 end
 

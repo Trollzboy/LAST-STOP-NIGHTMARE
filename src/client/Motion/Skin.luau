@@ -1,9 +1,9 @@
 --[[
-	The detailed body of one of the eight people, or of a ghost: a mesh on each of the fifteen limbs the server made, which are
+	The detailed body of a customer, of one of the eight people, or of a ghost: a mesh on each of the fifteen limbs the server made, which are
 	then hidden from this player. Only when every piece has been imported. Otherwise the plain limbs stay, dressed
 	like a customer (OutfitConfig). See server/Residents/Cast.
 
-	The eight have three heads: one that looks, one with its eyes shut and one that talks. One is seen at a time.
+	People have three heads: one that looks, one with its eyes shut and one that talks. One is seen at a time.
 	Ghosts have only the first: they do not blink.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +36,11 @@ local function hang(prop: string, limb: BasePart, folder: Instance): BasePart
 	weld.Parent = mesh
 	mesh.Parent = folder
 	return mesh
+end
+
+-- Whose body this is. Customers have a Style for what kind of customer they are, and are a Person of that kind.
+function Skin.nameOf(model: Model): string?
+	return model:GetAttribute("Person") or model:GetAttribute("Style")
 end
 
 -- Whether this is one of them, with every piece of the detailed body there.

@@ -20,7 +20,7 @@ local function isWoman(config: any, pieces: { string }?, seed: number): boolean
 		return seed % 2 == 0
 	end
 	for _, name in pieces do
-		if config.WomansHair[name] then
+		if config.WomansHair[name] or config.Women[name] then
 			return true
 		end
 	end
@@ -29,7 +29,7 @@ end
 
 --[[
 	  style    a name in Kinds or Characters
-	  pieces   what they wear, or nil if they cannot be seen
+	  pieces   what they wear, or whose body they have, or nil if they cannot be seen
 	  seed     a whole number that is different for each customer
 	Returns nil for somebody without a voice.
 ]]

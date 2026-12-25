@@ -102,6 +102,8 @@ class Patch:
         self.grid, self.fine, self.moods = grid, fine, moods or {}
         self.shade = np.ones(len(self.points))
         self.hollow = False  # seen from inside, like a mouth
+        self.light = None  # for each point, how little it is darkened: 1 is not at all
+        self.shadow = 1.0  # how strongly hidden places are darkened
 
 
 def sheet(rows, paint, density=1.0, flip=False, size=None):
@@ -420,6 +422,8 @@ def paint_patch(patch, w, h):
         n = np.zeros_like(p) + (0, 0, 1)
     coat = Coat(p.astype(np.float32), n, u, v, patch.size, more)
     patch.paint(coat)
+    if slope is not None and hasattr(coat, "flat"):
+        slope = slope * (1 - coat.flat[..., None]) + np.array([0, 0, 1]) * coat.flat[..., None]
     # Folds are darker inside: Roblox has no map for that, and far away nothing else shows them
     step = patch.size[0] / w
     hollow = coat.height - gaussian_filter(coat.height, max(0.05 / step, 1.0), mode="nearest")
@@ -521,7 +525,9 @@ class Person:
                         total += k
                         if tree.ray_cast(start, Vector(ray), reach_)[0] is None:
                             free += k
-                    patch.shade[i] = 0.5 + 0.5 * (free / total if total else 1)
+                    patch.shade[i] = 1 - 0.5 * patch.shadow * (1 - (free / total if total else 1))
+                if patch.light is not None:
+                    patch.shade = 1 - (1 - patch.shade) * (1 - patch.light)
                 if limb == "LowerTorso" or limb.endswith("UpperLeg"):  # or the hips would look like shorts
                     patch.shade[:] = 1 - (1 - patch.shade) * 0.3
 

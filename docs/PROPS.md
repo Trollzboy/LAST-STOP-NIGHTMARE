@@ -1,6 +1,6 @@
 # Detailed props
 
-162 models, eight people, three ghosts and three creatures made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in eight files:
+162 models, eight people, twelve customers, three ghosts and three creatures made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in nine files:
 
 | File | What is in it |
 |---|---|
@@ -10,18 +10,19 @@
 | `LastStopNeglect.fbx` (23) | What nobody looks after: bus stop, the last bus, power poles and wires, weeds, creepers, leaves, stains, mould, rust, cracks, dirt on windows, puddles, a broken chair, and the dark shapes far away. See [ATMOSPHERE.md](ATMOSPHERE.md) |
 | `LastStopMotel.fbx` (23) | The motel, its sign, office and walk, the coffee counter, Bay 3 and the tow truck. See [CAST.md](CAST.md) |
 | `LastStopPeople.fbx` (136) | The eight people who live there: 15 limbs each, and two more heads for blinking and talking |
+| `LastStopCustomers.fbx` (204) | The customers who only come by: three truckers, four locals, three travellers, Earl and the Stranger. Made like the eight |
 | `LastStopGhosts.fbx` (45) | The three ghosts, 15 limbs each |
 | `LastStopCreatures.fbx` (48) | The three creatures, 15 limbs each, and a clue to each of them |
 
 They replace the look of the simple blocks. The blocks stay underneath, invisible, and still do everything else: they stop players, block the Attendant's sight, carry prompts, lights and sounds. That is also the cheapest kind of collision there is.
 
-**Until you import the files, the game plays exactly as before.** Each file works without the others. Without the fifth, the motel is plain walls. Without the sixth, its people have plain bodies. Without the seventh, the ghosts are plain dark shapes. Without the eighth, the creatures are plain tall bodies. Without the fourth, there are no stains, cracks, weeds or dirt, and bus stop, bus and poles are plain blocks. Without the third, small things people left behind are missing. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
+**Until you import the files, the game plays exactly as before.** Each file works without the others. Without the fifth, the motel is plain walls. Without the sixth, its people have plain bodies, and without `LastStopCustomers.fbx` so do ordinary customers. Without the seventh, the ghosts are plain dark shapes. Without the eighth, the creatures are plain tall bodies. Without the fourth, there are no stains, cracks, weeds or dirt, and bus stop, bus and poles are plain blocks. Without the third, small things people left behind are missing. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
 
 ## Import them (once, about 5 minutes for each file)
 
 Only you can do this step: meshes and pictures have to be uploaded from your own Roblox account.
 
-If you have already imported a file into an older version of the place, you need not do it again: the first four have not changed. Copy its model, such as `LastStopProps`, from that place (Ctrl+C in the Explorer) and paste it into the new one. Then import only the files that are still missing.
+If you have already imported a file into an older version of the place, you need not do it again, except `LastStopPeople.fbx`: its faces are new. Delete the old one first. Copy its model, such as `LastStopProps`, from that place (Ctrl+C in the Explorer) and paste it into the new one. Then import only the files that are still missing.
 
 1. Build and open the place as usual (`rojo build -o build/LastStop.rbxl`).
 2. In Studio choose **File > Import** and pick the file from `assets/props`.
@@ -49,12 +50,13 @@ If you have already imported a file into an older version of the place, you need
    [Props] LastStopNeglect: 23 of 23 in use
    [Props] LastStopMotel: 23 of 23 in use
    [Props] LastStopPeople: 136 of 136 in use
+   [Props] LastStopCustomers: 204 of 204 in use
    [Props] LastStopGhosts: 45 of 45 in use
    [Props] LastStopCreatures: 48 of 48 in use
    ```
 
    and the rows of props are gone from the world: each one now stands where it belongs.
-6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
+6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopCustomers` as `assets/Customers.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
 
 If a file does not import, use the `.glb` of the same name instead: the same props in the other format Studio accepts. They are not in the repository because of their size. I sent them to you separately, and `build.py --join` writes them too.
 

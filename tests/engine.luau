@@ -1742,7 +1742,11 @@ function Engine:_buildGlobals()
 		warn = function(...)
 			table.insert(engine.warnings, table.concat({ ... }, " "))
 		end,
-		Instance = { new = self.create },
+		Instance = {
+			new = function(class: string)
+				return self.create(if class == "Motor6D" and self.jointClass then self.jointClass else class)
+			end,
+		},
 		RaycastParams = {
 			new = function()
 				return {}

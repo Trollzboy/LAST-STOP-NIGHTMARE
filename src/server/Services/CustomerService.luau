@@ -42,7 +42,7 @@ local function chooseArchetype(behaviour: string): string?
 	local choices, total = {}, 0
 	for name, archetype in Archetypes do
 		local isPossible = archetype.Behaviour == behaviour and not archetype.Case
-		if isPossible and (not archetype.Look or Rig.isReady(name)) then
+		if isPossible and (not archetype.People or Rig.isReady(name)) then
 			table.insert(choices, name)
 			total += archetype.Weight
 		end
@@ -235,7 +235,6 @@ end
 
 function CustomerService.start()
 	Routes.start()
-	Rig.start()
 	for _, module in Server.Behaviours:GetChildren() do
 		behaviours[module.Name] = require(module)
 	end

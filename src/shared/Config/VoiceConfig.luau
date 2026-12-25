@@ -12,7 +12,7 @@ return table.freeze({
 	-- Kinds of people. Each customer keeps one voice for the whole visit. Few voices for each kind, so that a line
 	-- that was made once can be used again.
 	Kinds = table.freeze({
-		Trucker = { Man = { { Id = 5 }, { Id = 3 } } },
+		Trucker = { Man = { { Id = 5 }, { Id = 3 } }, Woman = { { Id = 4 } } },
 		Local = { Man = { { Id = 3 } }, Woman = { { Id = 4 } } },
 		Traveler = { Man = { { Id = 1 } }, Woman = { { Id = 6 } } },
 		Motorist = { Man = { { Id = 3 } }, Woman = { { Id = 4 } } },
@@ -21,6 +21,8 @@ return table.freeze({
 	Differs = { 0.95, 1.06 },
 	-- Whoever wears one of these has a woman's voice. A driver cannot be seen, so it is one or the other.
 	WomansHair = table.freeze({ BunHair = true, LongHair = true }),
+	-- The same for the detailed bodies (People in Customers).
+	Women = table.freeze({ TruckerC = true, LocalA = true, LocalC = true, TravelerA = true }),
 
 	-- Characters of the story, who always sound the same.
 	Characters = table.freeze({

@@ -88,6 +88,7 @@ lune run tests/light     # only the light: can everything be seen, does nothing 
 lune run tests/weather   # only rain, fog, wind and wet ground: the same for all, never under a roof
 lune run tests/unease    # only the quiet scares: rare, never unfair, and nothing left behind
 lune run tests/cast      # only the eight people: who, when, how they sit and talk, what is odd about each
+lune run tests/customers # only the bodies of ordinary customers: whole, no twins, and the right voice
 lune run tests/ghosts    # only the three ghosts: when they come, that nobody sees them move, what sends them away
 lune run tests/coffee    # only the coffee counter: brewing, serving, cheating, whole nights with one and four
 lune run tests/motel     # only the motel: keys, linen, rooms, doors, cheating, whole nights with one and four

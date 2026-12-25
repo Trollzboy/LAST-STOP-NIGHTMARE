@@ -356,6 +356,7 @@ case("import: each file works without the others", function()
 			LastStopStory = 13,
 			LastStopMotel = 30,
 			LastStopPeople = 0,
+			LastStopCustomers = 0,
 			LastStopGhosts = 0,
 			LastStopCreatures = 3,
 		})[file] or 51

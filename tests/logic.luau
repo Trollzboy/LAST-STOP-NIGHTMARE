@@ -284,7 +284,7 @@ case("config: products and customers are complete", function()
 			shoppers += if isGuest then 0 else 1
 			assert(c.WalkSpeed and c.CardChance and #c.Lines.SoldOut > 0, name)
 			if not c.IsRegular then
-				assert(c.Look and c.Items[1] >= 1 and c.Items[2] <= 4, `{name} items`)
+				assert(next(c.People) and c.Items[1] >= 1 and c.Items[2] <= 4, `{name} items`)
 			end
 		end
 	end

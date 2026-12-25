@@ -19,6 +19,7 @@ local Collisions = require(script.Parent.Parent.Collisions)
 local Rig = require(script.Parent.Rig)
 local Routes = require(script.Parent.Routes)
 
+local MARK_HEIGHT = 1 -- studs from the floor to the middle of a waypoint in the map
 local STEP_SECONDS = 0.1
 local ARRIVED = 1.6 -- studs; Humanoid:MoveTo may stop about one stud short
 local CLOSE = 0.3 -- studs: not worth a step
@@ -69,11 +70,11 @@ function Customer:appear(where: string | CFrame)
 	self._humanoid = model:FindFirstChildOfClass("Humanoid")
 	self._root = model:FindFirstChild("HumanoidRootPart")
 	self._humanoid.WalkSpeed = self.archetype.WalkSpeed
-	model:PivotTo(
-		if typeof(where) == "CFrame"
-			then where * CFrame.new(0, self._humanoid.HipHeight + self._root.Size.Y / 2, 0)
-			else CFrame.new(Routes.position(where :: string) + Vector3.new(0, 2, 0))
-	)
+	-- Legs are not equally long. Starting too low or too high, they would jump or drop.
+	local feet = if typeof(where) == "CFrame"
+		then where
+		else CFrame.new(Routes.position(where :: string) - Vector3.new(0, MARK_HEIGHT, 0))
+	model:PivotTo(feet * CFrame.new(0, self._humanoid.HipHeight + self._root.Size.Y / 2, 0))
 	model.Parent = workspace
 	self._root:SetNetworkOwner(nil) -- otherwise the nearest player's device would control it
 

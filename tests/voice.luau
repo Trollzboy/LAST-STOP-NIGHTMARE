@@ -129,6 +129,17 @@ case("everybody who says something has a voice that Roblox has", function()
 	for name in VoiceConfig.WomansHair do
 		assert(OutfitConfig.Pieces[name], name)
 	end
+	local people = {}
+	for style, customer in Customers do
+		for who in customer.People or {} do
+			people[who] = true
+			local voice = VoiceCast.of(VoiceConfig, style, { who }, 6) :: any
+			equal(WOMEN[voice.id] == true, VoiceConfig.Women[who] == true, `{who} sounds like somebody else`)
+		end
+	end
+	for who in VoiceConfig.Women do
+		assert(people[who], `{who} is nobody`)
+	end
 	equal(VoiceCast.of(VoiceConfig, "Nobody", nil, 1), nil)
 	assert(10 ^ (VoiceConfig.Level / 20) <= 3, "Roblox's loudest")
 	assert(VoiceConfig.Far > VoiceConfig.Near)
@@ -154,6 +165,15 @@ case("a voice fits what the customer looks like, and is the same for everybody",
 				end
 				equal(WOMEN[voice.id] == true, hasLongHair, `{name} {seed}`)
 				assert(not (hasBeard and WOMEN[voice.id]), "a beard with a woman's voice")
+			end
+		end
+	end
+	-- With the detailed body the voice follows whose body it is.
+	for name, customer in Customers do
+		for who in ids[name] and customer.People or {} do
+			for seed = 1, 200 do
+				local voice = VoiceCast.of(VoiceConfig, name, { who }, seed) :: any
+				ids[name][voice.id] = true
 			end
 		end
 	end

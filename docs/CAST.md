@@ -177,22 +177,35 @@ After the story all three can come. Each comes once a night at most, stays for a
 
 The server sends only what somebody does ("walks from here to there", "says this", "looks down"), never how limbs move. Each device works out the rest, and only near the camera.
 
-**Sienna is 500 triangles over the limit.** I left it: she stands outside, alone or with one other person near.
+**The people are over the limit you gave**: their heads were made finer, because the coarse ones had crooked mouths. I left it that way. Roblox allows 20,000 triangles for each piece, and nobody's biggest piece has more than 4,200.
+
+## Customers who only come by
+
+Ten people take turns: three truckers, four locals and three travellers. Earl and the Stranger have a body of their own.
+
+- Who comes is chosen on the server, so everybody sees the same person. Nobody comes twice in a row, or while they are still here, unless all others of their kind are here too.
+- A customer has a `Style` (Trucker, Local, Traveler...: how they move, speak and wait) and a `Person` (whose body it is). Both are attributes of the model.
+- None of them looks like one of the eight regulars. That matters: you are meant to know those by sight.
+- Women have a woman's voice: `Women` in `VoiceConfig`.
+- To add one, write them in `tools/props/customers.py`, build the file, and add a line to `People` in `Config/Customers`.
+- **They do not say anything about anomalies.** Every kind of anomaly can be any of the ten.
+- Without the import they have plain bodies with a face and clothes.
 
 ## Import them (once)
 
-As in [PROPS.md](PROPS.md#import-them-once-about-5-minutes-for-each-file), with four files from `assets/props`:
+As in [PROPS.md](PROPS.md#import-them-once-about-5-minutes-for-each-file), with five files from `assets/props`:
 
-1. Import `LastStopMotel.fbx`, `LastStopPeople.fbx`, `LastStopGhosts.fbx` and `LastStopCreatures.fbx` with the same settings.
+1. Import `LastStopMotel.fbx`, `LastStopPeople.fbx`, `LastStopCustomers.fbx`, `LastStopGhosts.fbx` and `LastStopCreatures.fbx` with the same settings. If an older `LastStopPeople` is in the place, delete it first: its faces were worse.
 2. Press **Play**. The Output window should say
 
    ```
    [Props] LastStopPeople: 136 of 136 in use
+   [Props] LastStopCustomers: 204 of 204 in use
    [Props] LastStopMotel: 23 of 23 in use
    [Props] LastStopGhosts: 45 of 45 in use
    [Props] LastStopCreatures: 48 of 48 in use
    ```
-3. Stop. Save them as `assets/People.rbxm`, `assets/Motel.rbxm`, `assets/Ghosts.rbxm` and `assets/Creatures.rbxm`.
+3. Stop. Save them as `assets/People.rbxm`, `assets/Customers.rbxm`, `assets/Motel.rbxm`, `assets/Ghosts.rbxm` and `assets/Creatures.rbxm`.
 
 Without the first file the eight are there with plain bodies, a face and clothes, and everything about them works except blinking, and with it Arthur's stare, and the moving mouth. Without the second, the motel is plain walls, and what hangs or stands on something is missing. Without the third, the ghosts are dark shapes without a face, and everything else about them works. Without the fourth, the creatures are plain tall bodies, and the three clues are missing.
 

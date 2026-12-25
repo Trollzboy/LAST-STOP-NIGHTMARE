@@ -26,6 +26,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | 1. The eight regulars are customers | Done | Approved |
 | 2. The coffee counter as a job | Done | Approved |
 | 3. The motel desk and the rooms as a job | Done | **Waiting for you** ([checklist](MOTEL.md#studio-checklist)) |
+| Your Studio feedback: customers with real bodies, better faces, no walking into shelves, cars you notice | Done | **Waiting for you**: import `LastStopCustomers.fbx`, and `LastStopPeople.fbx` again |
 | 4. The mechanic, choosing a job in the lobby, and uniforms | Not started | |
 | 5. False regulars: someone who only looks like a person you know | Not started | |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |

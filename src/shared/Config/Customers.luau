@@ -5,6 +5,8 @@
 	Behaviour  module name in server/Behaviours
 	Weight     how common, compared with others using the same Behaviour
 	Patience   seconds of waiting before walking out
+	People     who they can be: one of these is picked for each visit. The names are bodies in CastManifest, modelled in
+	           tools/props/customers.py. The colours are those of the plain limbs, for players who see no detailed bodies
 	Lines      one is picked at random. {product} is replaced where noted. Order...: at the coffee counter.
 	           Room...: at the motel; {room} is a number as a word
 
@@ -18,7 +20,7 @@
 	Regulars are guests who live here (IsRegular): each comes once every night they are there, from their own place.
 	What they buy and say there is in ResidentConfig.
 ]]
-local function skin(r, g, b)
+local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
 
@@ -38,13 +40,10 @@ return table.freeze({
 		WalkSpeed = 10,
 		Items = { 2, 4 },
 		CardChance = 0.3,
-		Look = {
-			Skin = { skin(224, 182, 148), skin(158, 110, 78) },
-			Shirt = { skin(134, 60, 48), skin(72, 84, 68) },
-			Pants = skin(54, 62, 84),
-			Height = 1.05,
-			Width = 1.0,
-			Build = 0.25,
+		People = {
+			TruckerA = { Skin = rgb(106, 72, 52), Shirt = rgb(150, 112, 70), Pants = rgb(52, 62, 84) },
+			TruckerB = { Skin = rgb(216, 166, 142), Shirt = rgb(74, 86, 72), Pants = rgb(70, 84, 106) },
+			TruckerC = { Skin = rgb(186, 136, 106), Shirt = rgb(82, 104, 134), Pants = rgb(112, 92, 66) },
 		},
 		Lines = {
 			Greeting = { "Long haul tonight.", "Just these.", "Still nine hours to go." },
@@ -69,13 +68,11 @@ return table.freeze({
 		WalkSpeed = 9,
 		Items = { 1, 3 },
 		CardChance = 0.4,
-		Look = {
-			Skin = { skin(240, 200, 170), skin(120, 82, 58), skin(196, 146, 110) },
-			Shirt = { skin(120, 130, 150), skin(150, 136, 96), skin(96, 120, 104) },
-			Pants = skin(84, 74, 64),
-			Height = 0.97,
-			Width = 0.95,
-			Build = 0.4,
+		People = {
+			LocalA = { Skin = rgb(222, 180, 158), Shirt = rgb(176, 134, 58), Pants = rgb(92, 72, 62) },
+			LocalB = { Skin = rgb(206, 160, 126), Shirt = rgb(122, 126, 132), Pants = rgb(132, 112, 82) },
+			LocalC = { Skin = rgb(124, 84, 62), Shirt = rgb(62, 58, 68), Pants = rgb(62, 116, 118) },
+			LocalD = { Skin = rgb(222, 172, 146), Shirt = rgb(64, 86, 70), Pants = rgb(84, 74, 62) },
 		},
 		Lines = {
 			Greeting = { "Evening.", "You're new here.", "Couldn't sleep." },
@@ -100,13 +97,10 @@ return table.freeze({
 		WalkSpeed = 11,
 		Items = { 2, 3 },
 		CardChance = 0.8,
-		Look = {
-			Skin = { skin(214, 164, 126), skin(98, 66, 48) },
-			Shirt = { skin(206, 196, 172), skin(104, 128, 156) },
-			Pants = skin(120, 110, 96),
-			Height = 1.0,
-			Width = 0.9,
-			Build = 0.5,
+		People = {
+			TravelerA = { Skin = rgb(232, 190, 168), Shirt = rgb(126, 156, 178), Pants = rgb(46, 48, 58) },
+			TravelerB = { Skin = rgb(134, 92, 66), Shirt = rgb(206, 192, 160), Pants = rgb(44, 48, 60) },
+			TravelerC = { Skin = rgb(168, 116, 84), Shirt = rgb(88, 88, 98), Pants = rgb(60, 60, 70) },
 		},
 		Lines = {
 			Greeting = {
@@ -137,13 +131,8 @@ return table.freeze({
 		Items = { 2, 3 },
 		CardChance = 0,
 		Case = { category = "Normal" },
-		Look = {
-			Skin = { skin(226, 190, 164) },
-			Shirt = { skin(112, 96, 70) },
-			Pants = skin(70, 66, 60),
-			Height = 0.96,
-			Width = 0.95,
-			Build = 0.35,
+		People = {
+			Earl = { Skin = rgb(224, 184, 160), Shirt = rgb(112, 94, 66), Pants = rgb(74, 68, 58) },
 		},
 		Story = {
 			"Evening. Walt not in tonight?",
@@ -167,13 +156,8 @@ return table.freeze({
 		Items = { 1, 2 },
 		CardChance = 0,
 		Case = { category = "Anomalous" },
-		Look = {
-			Skin = { skin(206, 186, 172) },
-			Shirt = { skin(86, 92, 104) },
-			Pants = skin(58, 60, 68),
-			Height = 1.0,
-			Width = 0.88,
-			Build = 0.45,
+		People = {
+			Stranger = { Skin = rgb(202, 170, 152), Shirt = rgb(88, 94, 106), Pants = rgb(56, 58, 66) },
 		},
 		Story = {
 			"I am going to put these on the counter.",

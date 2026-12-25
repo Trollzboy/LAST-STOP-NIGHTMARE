@@ -220,54 +220,43 @@ local function use(engine, player, part)
 	behind(player, part)
 	trigger(engine, part, player)
 end
--- Brings somebody in, and waits until they have said what they want.
+-- Brings somebody in, and waits until they have said what they want: `wants`, or whatever comes to their mind.
 local function guest(engine, player, wants: string?): (any, any)
-	for _ = 1, 40 do
-		local known = {}
-		for _, seat in tagged(engine, "CoffeeSeat") do
-			known[seat] = seat:GetAttribute("Wants") ~= nil
-		end
-		Play.command(engine, player, "Coffee:Next")
-		local seat = waitUntil(engine, 60, "somebody who wants something", function()
-			for _, seat in tagged(engine, "CoffeeSeat") do
-				if seat:GetAttribute("Wants") and not known[seat] then
-					return seat
-				end
-			end
-			return nil
-		end)
-		local model
-		for _, other in Play.walkers(engine) do
-			if
-				other:GetAttribute("Seat")
-				and math.abs(other.HumanoidRootPart.Position.X - seat.Position.X) < 0.5
-			then
-				model = other
-			end
-		end
-		assert(model, "nobody sits where somebody ordered")
-		if not wants or seat:GetAttribute("Wants") == wants then
-			return seat, model
-		end
-		-- Not the one this test needs: they are served and go.
-		for name in CoffeeJob.decode(seat:GetAttribute("Wants")) do
-			local machine, pie = parts(engine)
-			if name == "Pie" then
-				use(engine, player, pie)
-			else
-				if machine:GetAttribute("Cups") == 0 then
-					use(engine, player, machine)
-					engine:run(CoffeeConfig.BrewSeconds + 0.5)
-				end
-				use(engine, player, machine)
-			end
-		end
-		use(engine, player, seat)
-		waitUntil(engine, 90, "them to leave", function()
-			return not model.Parent
-		end)
+	local known = {}
+	for _, seat in tagged(engine, "CoffeeSeat") do
+		known[seat] = seat:GetAttribute("Wants") ~= nil
 	end
-	error(`nobody wanted {wants}`)
+	local job = engine:require(engine.game:GetService("ReplicatedStorage").Shared.Logic.CoffeeJob)
+	local choose = job.choose
+	if wants then
+		job.choose = function(config)
+			for _, order in config.Orders do
+				if table.concat(order.Wants, ",") == wants then
+					return order
+				end
+			end
+			error(`nobody ever wants {wants}`)
+		end
+	end
+	Play.command(engine, player, "Coffee:Next")
+	local seat = waitUntil(engine, 60, "somebody who wants something", function()
+		for _, seat in tagged(engine, "CoffeeSeat") do
+			if seat:GetAttribute("Wants") and not known[seat] then
+				return seat
+			end
+		end
+		return nil
+	end)
+	job.choose = choose
+	for _, other in Play.walkers(engine) do
+		if
+			other:GetAttribute("Seat")
+			and math.abs(other.HumanoidRootPart.Position.X - seat.Position.X) < 0.5
+		then
+			return seat, other
+		end
+	end
+	error("nobody sits where somebody ordered")
 end
 local function brewed(engine, player)
 	local machine = parts(engine)

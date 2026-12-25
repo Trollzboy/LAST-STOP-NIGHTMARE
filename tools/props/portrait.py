@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import bake  # noqa: E402
 import creatures  # noqa: E402
+import customers  # noqa: E402
 import ghosts  # noqa: E402
 import people  # noqa: E402
 import tailor  # noqa: E402
@@ -104,7 +105,7 @@ def main():
     o = parser.parse_args()
     os.makedirs(o.folder, exist_ok=True)
     bake.reset()
-    person = (people.PEOPLE | ghosts.GHOSTS | creatures.CREATURES)[o.name]()
+    person = (people.PEOPLE | customers.CUSTOMERS | ghosts.GHOSTS | creatures.CREATURES)[o.name]()
     meshes = person.make(os.path.join(o.folder, "textures"), o.size)
     boxes = tailor.limb_boxes(person.body)
     pose = json.load(open(o.pose)) if o.pose else {}

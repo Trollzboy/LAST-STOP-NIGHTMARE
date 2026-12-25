@@ -14,6 +14,7 @@ local FILES = {
 	"LastStopNeglect",
 	"LastStopMotel",
 	"LastStopPeople",
+	"LastStopCustomers",
 	"LastStopGhosts",
 	"LastStopCreatures",
 }
