@@ -8,7 +8,7 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 70 parts | 459 passed, 0 failed |
+| Whole suite | All systems, in 70 parts | 460 passed, 0 failed |
 | Screens | 29 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | The same 29 on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
 | Touch | What lies under the jump button, and what catches the thumb that walks | 0 faults after two fixes |
