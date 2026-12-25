@@ -67,7 +67,7 @@ def main():
     size = f"{W // 2}x{H // 2}" if o.half else f"{W}x{H}"
     command = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", size, "-r", str(shots.FPS), "-i", "-"]
     command += ["-i", o.sound, "-map", "0:v", "-map", "1:a", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"]
-    command += ["-c:v", "libx264", "-preset", "veryfast" if o.half else "slow", "-crf", "23" if o.half else "16", "-tune", "grain" if not o.half else "film", "-maxrate", "24M", "-bufsize", "40M"]
+    command += ["-c:v", "libx264", "-preset", "veryfast" if o.half else "slow", "-crf", "23" if o.half else "18", "-tune", "grain" if not o.half else "film", "-maxrate", "12M", "-bufsize", "24M"]
     command += ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-t", str(len(jobs) / shots.FPS), o.out]
     run = subprocess.Popen(command, stdin=subprocess.PIPE)
     with Pool(o.jobs) as pool:

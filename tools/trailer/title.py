@@ -165,7 +165,7 @@ STATE = {}
 def card(text, t, seconds):
     key = ("card", text)
     if key not in STATE:
-        STATE[key] = spaced(text, 58, 17)
+        STATE[key] = spaced(text, 78, 21)
         STATE["smoke"] = STATE.get("smoke") or Smoke()
     x = STATE[key]
     light = ease(t, 0, 0.55) * (1 - ease(t, seconds - 0.6, seconds - 0.05))
@@ -177,7 +177,7 @@ def card(text, t, seconds):
 def title(t, seconds, quick=False):
     if "logo" not in STATE:
         STATE["logo"] = Logo()
-        STATE["tag"] = moved(spaced("SOME STOPS SHOULD NEVER BE MADE.", 50, 15), H * 0.3)
+        STATE["tag"] = moved(spaced("SOME STOPS SHOULD NEVER BE MADE.", 70, 19), H * 0.31)
     logo, tag = STATE["logo"], STATE["tag"]
     q = 0.6 if quick else 1.0
     says = (1.5 if quick else 2.6)
