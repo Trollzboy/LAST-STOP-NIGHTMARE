@@ -34,6 +34,17 @@ local function openRearDoor(): BasePart?
 	return nil
 end
 
+-- The first pump where a driver waits for somebody.
+local function waitingPump(): BasePart?
+	for _, pump in CollectionService:GetTagged(MapTags.FuelPump) do
+		local phase = pump:GetAttribute("FuelPhase")
+		if phase == "Waiting" or phase == "Payment" then
+			return pump
+		end
+	end
+	return nil
+end
+
 -- Where to go for an objective, or for the "Crate" with the boxes.
 function Tasks.place(id: string): BasePart?
 	if id == "Power" then
@@ -44,6 +55,8 @@ function Tasks.place(id: string): BasePart?
 		return CollectionService:GetTagged(MapTags.SecurityConsole)[1]
 	elseif id == "Motel" then
 		return CollectionService:GetTagged(MapTags.MotelDesk)[1]
+	elseif id == "Pumps" then
+		return waitingPump()
 	elseif id == "Crate" then
 		return CollectionService:GetTagged(MapTags.SupplyCrate)[1]
 	end

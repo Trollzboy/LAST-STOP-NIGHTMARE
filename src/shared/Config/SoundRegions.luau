@@ -54,4 +54,7 @@ return table.freeze({
 	KnuckleDrag1 = { File = "NightSounds", From = 204.9559, To = 206.0399 },
 	KnuckleDrag2 = { File = "NightSounds", From = 206.4397, To = 207.4797 },
 	KnuckleDrag3 = { File = "NightSounds", From = 207.8797, To = 208.9777 },
+	Engine = { File = "NightSounds", From = 209.7279, To = 217.7279 },
+	EngineStart = { File = "NightSounds", From = 218.4779, To = 220.7029 },
+	Horn = { File = "NightSounds", From = 221.1032, To = 222.1762 },
 })

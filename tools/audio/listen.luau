@@ -4,7 +4,7 @@
 
 	rojo build -o build/LastStop.rbxl && lune run tools/audio/listen [folder] [SCENE ...]
 
-	Scenes: Title, Work, Outside, Blackout, Hunt, End. Each is written to folder/SCENE.json (build/audio).
+	Scenes: Title, Work, Outside, Cars, Blackout, Hunt, End. Each is written to folder/SCENE.json (build/audio).
 	WEATHER=Clearing (a plan of WeatherConfig) before the command plays them in that weather.
 	It is not Roblox: the way loudness falls with distance and the filters are rebuilt from the documentation.
 ]]
@@ -319,6 +319,24 @@ function Scenes.Outside()
 	recorder:walk({ 40, 30 }, { 44, -10 }, { 40, -34 }, { 5, -34 })
 	recorder:run(4)
 	recorder:save("Outside")
+end
+
+-- At the register, while a car comes, waits and goes away again without petrol.
+function Scenes.Cars()
+	local engine, player, recorder = station()
+	local root = player.Character.HumanoidRootPart
+	root.CFrame = cf(26, root.Position.Y, 8) * roblox.CFrame.Angles(0, math.pi / 2, 0)
+	while #Play.tagged(engine, "Vehicle") == 0 do
+		engine:run(FRAME)
+	end
+	recorder = Recorder.new(engine, player)
+	recorder:note("A car comes")
+	local waited = 0
+	while #Play.tagged(engine, "Vehicle") > 0 and waited < 100 do
+		recorder:run(0.5)
+		waited += 0.5
+	end
+	recorder:save("Cars")
 end
 
 function Scenes.Blackout()

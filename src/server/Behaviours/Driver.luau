@@ -37,7 +37,8 @@ function Driver.run(customer)
 		EconomyService.closeVisit(customer, "WalkedOut", 0)
 	end
 	FuelService.cancel(customer)
-	task.wait(1.5)
+	task.wait(0.4)
+	vehicle:startEngine()
 	vehicle:drive("Leaving")
 end
 

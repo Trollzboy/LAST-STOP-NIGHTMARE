@@ -1415,6 +1415,50 @@ def knuckle_drag(rng, i):
     )
 
 
+@sound(loop=True)
+def Engine(rng):
+    """The car of a customer, running. Unlike CarIdle it also has what small speakers can play: the rattle of the
+    valves, the bark of an old exhaust, a belt."""
+    s = 8
+    low = engine(s, 26, rng, 4, 0.16)
+    bark = engine(s, 26, rng, 4, 0.22, ((210, 0, 0.05), (390, -1, 0.04), (640, -3, 0.028), (980, -7, 0.018)))
+    bark = np.tanh(2.2 * bark / np.sqrt(np.mean(bark**2)))
+    valves = engine(s, 52, rng, 8, 0.3, ((1250, 0, 0.012), (1900, -3, 0.009), (2700, -8, 0.006)))
+    belt = hiss(s, shape([(400, -14), (1100, 0), (2600, -8), (6000, -30)]), rng) * wander(s, 6, rng, 0.7, 1)
+    x = 0.32 * low / np.sqrt(np.mean(low**2)) + bark + 0.42 * valves / np.sqrt(np.mean(valves**2)) + 0.2 * belt
+    return x
+
+
+@sound()
+def EngineStart(rng):
+    """The starter turns four times, and the engine catches."""
+    layers = []
+    for k in range(4):
+        whirr = hum(0.17, 118 + 6 * k, [-4, 0, -5, -3, -9, -8, -14], rng, 0.4) * fall(0.17, 0.09)
+        rasp = band(rng.normal(size=len(whirr)), 500, 2600) * fall(0.17, 0.05) * 0.25
+        layers.append((whirr + rasp, 0.19 * k, -5 + k * 0.6))
+    s = 1.5
+    t = clock(s)
+    fires = np.cumsum(np.interp(t, [0, 0.25, 0.7, 1.5], [30, 78, 46, 30])) / SR
+    pulse = np.exp(-7 * (fires % 1))
+    caught = band(np.tanh(2.5 * pulse * (0.7 + 0.5 * rng.normal(size=len(t)))), 90, 1900)
+    caught *= np.interp(t, [0, 0.06, 0.5, 1.5], [0, 1, 0.75, 0])
+    return mix(2.3, *layers, (caught / np.abs(caught).max(), 0.74, 0))
+
+
+@sound()
+def Horn(rng):
+    """Two short, polite taps on the horn. Not a blast: it is night, and somebody only wants petrol."""
+    def tap(s):
+        t = clock(s)
+        x = sum(
+            db(level) * np.sign(np.sin(2 * np.pi * f * t + 0.4 * np.sin(2 * np.pi * f * t)))
+            for f, level in ((349, 0), (440, -2))
+        )
+        return band(x, 300, 2600) * np.interp(t, [0, 0.02, s - 0.05, s], [0, 1, 0.9, 0])
+    return room(mix(0.8, (tap(0.13), 0, -1), (tap(0.2), 0.25, 0)), 0.9, -15, rng, 2200)
+
+
 NIGHT = [
     "Rain", "RainRoof", "RainGlass", "Drips", "WindTrees", "Highway", "Thunder1", "Thunder2", "Groan1", "Groan2",
     "Clang1", "Clang2", "Knock1", "Knock2", "Rattle", "Ajar", "Dying", "DialTone",
@@ -1422,7 +1466,7 @@ NIGHT = [
     "Bedspring1", "Bedspring2", "WrenchTap1", "WrenchTap2", "Wheeze", "Hydraulic", "GhostGone",
     "KeysJingle1", "KeysJingle2", "KeysJingle3", "KeyRing", "LockTry1", "LockTry2", "LegDrag1", "LegDrag2",
     "CopperHum", "GlassTick1", "GlassTick2", "GlassTick3", "MeterTick", "PhoneRing", "PhoneLine", "PhoneStatic1",
-    "PhoneStatic2", "KnuckleDrag1", "KnuckleDrag2", "KnuckleDrag3",
+    "PhoneStatic2", "KnuckleDrag1", "KnuckleDrag2", "KnuckleDrag3", "Engine", "EngineStart", "Horn",
 ]
 TOGETHER = "NightSounds"
 AROUND = 0.35  # seconds of the loop's own other end before and after it, so that its seam is as smooth as its middle

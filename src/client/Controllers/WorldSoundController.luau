@@ -23,7 +23,10 @@ local HAND = 0.35 -- seconds until a hand reaches the counter
 local NEXT_ITEM = 0.17
 local MOST_ITEMS = 3 -- heard, however many are put down
 local FALL = 0.4 -- seconds until a body is on the floor
-local ENGINE_OFF = 1.3 -- seconds after a car has stopped
+local ENGINE_OFF = 2.5 -- seconds after a car has stopped
+local OVER_HOSE = 0.7 -- how much of the way to the pump is behind a car when it rolls over the bell
+local SECOND_RING = 0.21 -- seconds after the first
+local HONKS_AT = 0.5 -- of a driver's patience
 local CRUISE = 26 -- studs a second
 local LAMPS = 5 -- of the lamps that go out in a blackout are heard
 local STATION = 150 -- studs from the generator
@@ -222,6 +225,51 @@ local cars: { [Model]: { idle: any, roll: any, last: Vector3?, speed: number, st
 local breaths: { [Model]: any } = {}
 local cranks: { [BasePart]: any } = {}
 
+local function ringPumpBell()
+	Sounds.play("PumpBell")
+	task.delay(SECOND_RING, Sounds.play, "PumpBell")
+end
+
+-- What makes the crew look up: the bell when a car comes, the horn when nobody does, and the engine before it goes.
+-- The car without lights does none of that.
+local function announce(model: Model)
+	local lamp = model:FindFirstChild("Headlight")
+	if not lamp or not lamp:FindFirstChildOfClass("SpotLight") then
+		return
+	end
+	local function arrive()
+		local startedAt, seconds = model:GetAttribute("LegStartedAt"), model:GetAttribute("LegDuration")
+		local left = startedAt and seconds and startedAt + seconds * OVER_HOSE - workspace:GetServerTimeNow()
+		if left and left > 0 then -- not for somebody who joins while it stands there
+			task.delay(left, function()
+				if model.Parent then
+					ringPumpBell()
+				end
+			end)
+		end
+	end
+	if model:GetAttribute("Leg") == "Arriving" then
+		arrive()
+	end
+	local hasHonked = false
+	model:GetAttributeChangedSignal("Patience"):Connect(function()
+		local patience = model:GetAttribute("Patience")
+		if not hasHonked and patience and patience <= HONKS_AT then
+			hasHonked = true
+			if not Sounds.has("Horn") then
+				ringPumpBell()
+			elseif model.PrimaryPart then
+				Sounds.play("Horn", { at = model.PrimaryPart.Position })
+			end
+		end
+	end)
+	model:GetAttributeChangedSignal("IsStarting"):Connect(function()
+		if model:GetAttribute("IsStarting") and model.PrimaryPart then
+			Sounds.play("CarStart", { at = model.PrimaryPart.Position })
+		end
+	end)
+end
+
 local function addCar(model: Model)
 	while not model.PrimaryPart do
 		task.wait(0.1) -- it is still arriving
@@ -238,6 +286,7 @@ local function addCar(model: Model)
 			speed = 0,
 			stoppedAt = -math.huge,
 		}
+	announce(model)
 end
 
 local function step(dt: number)

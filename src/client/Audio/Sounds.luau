@@ -183,7 +183,7 @@ end
 local function chooseFile(name: string, spec: any): string?
 	local list = spec.Files
 	if #list == 1 then
-		return if idOf(list[1]) then list[1] else nil
+		return if idOf(list[1]) then list[1] elseif spec.Until and idOf(spec.Until) then spec.Until else nil
 	end
 	if not bags[name] then
 		local have = {}
@@ -376,7 +376,9 @@ function Loop:_update(dt: number, now: number)
 			local position = positionOf(parent)
 			self._isNear = (position - Ear.at().Position).Magnitude < spec.Far
 			if self._isNear then
-				self.loss, self.dull = Ear.loss(position)
+				local through = spec.Through or 1
+				local loss, dull = Ear.loss(position)
+				self.loss, self.dull = loss * through, dull * through
 			end
 		end
 		if not self._isNear then

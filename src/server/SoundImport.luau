@@ -23,7 +23,11 @@ end
 local function wantedFiles(): ({ [string]: string }, number)
 	local wanted, count = {}, 0
 	for _, spec in SoundConfig.Sounds do
-		for _, name in spec.Files do
+		local names = table.clone(spec.Files)
+		if spec.Until then
+			table.insert(names, spec.Until)
+		end
+		for _, name in names do
 			local region = SoundConfig.Regions[name]
 			local file = if region then region.File else name
 			if not wanted[file:lower()] then

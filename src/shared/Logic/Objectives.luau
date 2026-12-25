@@ -94,6 +94,7 @@ function Objectives.list(facts: Facts): { Objective }
 			value = `{facts.cars} waiting`,
 			icon = "Cash",
 			isUrgent = true,
+			mark = "Car waiting",
 		})
 	end
 	local calls, used = facts.calls or {}, facts.used or {}

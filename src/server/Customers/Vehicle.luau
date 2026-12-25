@@ -10,6 +10,7 @@ local RuntimeTags = require(Shared.Config.RuntimeTags)
 local VehicleLanes = require(Shared.VehicleLanes)
 
 local AVERAGE_SPEED = 42 -- studs per second
+local START_SECONDS = 1.1
 local PAINT = {
 	Color3.fromRGB(120, 44, 40),
 	Color3.fromRGB(52, 70, 96),
@@ -106,9 +107,9 @@ local function build(isDark: boolean): Model
 		end
 		local beam = Instance.new("SpotLight")
 		beam.Face = Enum.NormalId.Front
-		beam.Angle = 60
-		beam.Range = 45
-		beam.Brightness = 2
+		beam.Angle = 70
+		beam.Range = 60
+		beam.Brightness = 4
 		beam.Shadows = false
 		beam.Color = HEADLIGHT
 		beam.Parent = lamp
@@ -137,6 +138,12 @@ function Vehicle:_setSolid(solid: boolean)
 	for _, name in { "Chassis", "Windows" } do
 		self.model:FindFirstChild(name).CanCollide = solid
 	end
+end
+
+-- The driver turns the key. Yields until the engine runs.
+function Vehicle:startEngine()
+	self.model:SetAttribute("IsStarting", true)
+	task.wait(START_SECONDS)
 end
 
 -- Drives one leg. Yields until the car gets there.

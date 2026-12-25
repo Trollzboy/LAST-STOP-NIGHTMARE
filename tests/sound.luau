@@ -88,6 +88,13 @@ case("every sound has its files, and every file has a use", function()
 		assert(not spec.Near or spec.Far > spec.Near, name)
 		assert(spec.Level <= 1, `{name} is louder than its file`)
 		assert(not spec.Loop or not spec.Near, `{name}: Loop is for what is heard everywhere`)
+		if spec.Until then
+			assert(
+				Hear.Levels[spec.Until] and Hear.Levels[spec.Until].loop == Hear.Levels[spec.Files[1]].loop,
+				name
+			)
+			used[spec.Until] = true
+		end
 		for _, file in spec.Files do
 			assert(Hear.Levels[file], `{name}: assets/audio has no {file}`)
 			used[file] = true
@@ -810,12 +817,73 @@ case("doors are heard when someone uses them, and not when a shift is set up or 
 	assertClean(engine)
 end)
 
+case("a car: a bell rings twice, it is heard at the register, and it honks once", function()
+	for _, isUploaded in { true, false } do
+		local engine, players = bootHearing({ "Ana" }, nil, function(engine)
+			if not isUploaded then
+				for _, sound in engine.workspace.LastStopSounds:GetChildren() do
+					if sound.Name == "NightSounds" then
+						sound:Destroy()
+					end
+				end
+			end
+		end)
+		local p = players[1]
+		local motor = if isUploaded then "Engine" else "CarIdle"
+		place(p, 26, 8)
+		waitUntil(engine, 200, "a car", function()
+			return #tagged(engine, "Vehicle") > 0
+		end)
+		local car, from, loudest = tagged(engine, "Vehicle")[1], engine.time, 0
+		waitUntil(engine, 30, "it to stop", function()
+			loudest = math.max(loudest, goingOn(engine, p)[motor] or 0)
+			return car:GetAttribute("Patience") ~= nil
+		end)
+		assert(loudest > 0.3, `{motor} through the wall: {loudest}`)
+		local rings = heardSince(engine, from, p, "DoorChime")
+		local bells = 0
+		for _, ring in rings do
+			bells += if ring.sound.PlaybackSpeed > 2 then 1 else 0
+		end
+		equal(bells, 2, "the bell")
+		equal(#heardSince(engine, from, p, "Horn"), 0, "too soon")
+		waitUntil(engine, 150, "it to go", function()
+			return car.Parent == nil
+		end)
+		equal(#heardSince(engine, from, p, "Horn"), if isUploaded then 1 else 0)
+		assertClean(engine)
+	end
+end)
+
+case("the dark car: no bell and no horn", function()
+	local engine, players = bootHearing({ "Ana" })
+	local p = players[1]
+	place(p, 26, 8)
+	local from, car = engine.time, nil
+	command(engine, p, "Event:DarkCar")
+	waitUntil(engine, 40, "the dark car", function()
+		car = tagged(engine, "Vehicle")[1]
+		return car ~= nil
+	end)
+	equal(car.Headlight:FindFirstChildOfClass("SpotLight"), nil)
+	waitUntil(engine, 30, "it to stop", function()
+		return car:GetAttribute("Patience") ~= nil
+	end)
+	for _, ring in heardSince(engine, from, p, "DoorChime") do
+		assert(ring.speed < 2, "the bell knows it")
+	end
+	engine:run(25)
+	equal(#heardSince(engine, from, p, "Horn"), 0)
+	assert(#heardSince(engine, from, p, "Engine") > 0, "it can be heard")
+	assertClean(engine)
+end)
+
 case("nothing goes on sounding after a shift, for a leaver, or for what is gone", function()
 	local engine, players = bootHearing({ "Ana" })
 	local p = players[1]
 	place(p, 6, 44)
 	engine:run(120)
-	assert(#heardSince(engine, 0, p, "CarIdle") > 0, "no car came")
+	assert(#heardSince(engine, 0, p, "Engine") > 0, "no car came")
 	-- Every car stands still for as long as this takes: the way in is much shorter.
 	local lastMove, last = engine.time, {}
 	waitUntil(engine, 240, "all cars to stand still", function()
@@ -827,7 +895,7 @@ case("nothing goes on sounding after a shift, for a leaver, or for what is gone"
 		end
 		return #tagged(engine, "Vehicle") > 0 and engine.time - lastMove > 3
 	end)
-	equal(goingOn(engine, p).CarIdle, nil, "the engine is off at the pump")
+	equal(goingOn(engine, p).Engine, nil, "the engine is off at the pump")
 	command(engine, p, "Event:Attendant")
 	engine:run(15)
 	command(engine, p, "Dawn")
@@ -836,7 +904,7 @@ case("nothing goes on sounding after a shift, for a leaver, or for what is gone"
 	end)
 	engine:run(20)
 	local left = goingOn(engine, p)
-	for _, name in { "CarIdle", "CarRoll", "PumpFlow", "Breath", "Crank", "BedHunt", "BedDread" } do
+	for _, name in { "Engine", "CarRoll", "PumpFlow", "Breath", "Crank", "BedHunt", "BedDread" } do
 		equal(left[name], nil, name)
 	end
 	-- The copies are used again, not made anew.

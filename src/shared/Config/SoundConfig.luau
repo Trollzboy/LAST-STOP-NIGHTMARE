@@ -3,6 +3,7 @@
 	Until then the game is silent and works the same: everything a sound tells the player is also shown on screen.
 
 	  Files    one or more files. With several, a different one is heard each time
+	  Until    the file that is played for as long as none of these has been uploaded
 	  Group    one of Groups below
 	  Level    loudness in dB. 0 is as in the file, -6 is clearly softer, -20 is very soft. All files are equally
 	           loud to begin with, so these numbers are the whole mix
@@ -484,15 +485,52 @@ SoundConfig.Sounds = {
 	Neon = { Files = files("Neon", 1), Group = "Machines", Level = -14, Near = 9, Far = 60 },
 	Monitors = { Files = files("Monitors", 1), Group = "Machines", Level = -10, Near = 7, Far = 45 },
 	Generator = { Files = files("Generator", 1), Group = "Machines", Level = -10, Near = 8, Far = 75 },
+	-- Cars have to be heard at the register, or nobody goes out to them
 	CarIdle = {
-		Files = files("CarIdle", 1),
+		Files = files("Engine", 1),
+		Until = "CarIdle", -- mostly too deep for the speakers of a phone or a laptop
 		Group = "World",
-		Level = -7,
-		Near = 16,
-		Far = 190,
+		Level = -5,
+		Near = 34,
+		Far = 210,
+		Through = 0.4,
 		Caption = "A car",
 	},
-	CarRoll = { Files = files("CarRoll", 1), Group = "World", Level = -9, Near = 16, Far = 170 },
+	CarRoll = {
+		Files = files("CarRoll", 1),
+		Group = "World",
+		Level = -5,
+		Near = 30,
+		Far = 200,
+		Through = 0.4,
+	},
+	CarStart = {
+		Files = files("EngineStart", 1),
+		Group = "World",
+		Level = -5,
+		Near = 30,
+		Far = 190,
+		Through = 0.4,
+	},
+	-- A driver who has waited for half of their patience
+	Horn = {
+		Files = files("Horn", 1),
+		Group = "World",
+		Level = -6,
+		Near = 40,
+		Far = 240,
+		Through = 0.35,
+		Caption = "Somebody honks at the pumps",
+	},
+	-- The hose across the forecourt of old gas stations: a car rolls over it, and a bell rings twice indoors
+	PumpBell = {
+		Files = files("DoorChime", 1),
+		Group = "Alerts",
+		Level = -2,
+		Ducks = -5,
+		Speed = 2.2,
+		Caption = "The bell: a car at the pumps",
+	},
 	PumpFlow = { Files = files("PumpFlow", 1), Group = "World", Level = -7, Near = 12, Far = 90 },
 	Crank = { Files = files("Crank", 1), Group = "World", Level = -5, Near = 12, Far = 100 },
 	Breath = {
