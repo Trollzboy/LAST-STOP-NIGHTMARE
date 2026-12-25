@@ -17,6 +17,9 @@ local ENOUGH = { Level = 0.1, Decay = 0.01, Density = 0.01 } -- smaller changes 
 
 local Echo = {}
 
+local effects: { any } = {}
+local now = table.clone(SoundConfig.Rooms.Outside)
+
 local function wanted(name: string): number
 	if Players.LocalPlayer:GetAttribute("Hiding") then
 		return SoundConfig.Rooms.Hidden[name]
@@ -32,18 +35,22 @@ local function wanted(name: string): number
 	return sum + SoundConfig.Rooms.Outside[name] * math.max(1 - all, 0)
 end
 
+-- Makes an effect follow the room: a ReverbSoundEffect, or an AudioReverb for what Roblox plays in the new way.
+function Echo.add(effect: any)
+	effect.Name = "Room"
+	effect.DryLevel = 0
+	effect.WetLevel = now.Level
+	effect.DecayTime, effect.Density = now.Decay, now.Density
+	effect.Diffusion = 1
+	table.insert(effects, effect)
+end
+
 function Echo.start(groups: { [string]: SoundGroup })
-	local effects: { ReverbSoundEffect } = {}
 	for _, name in SoundConfig.RoomGroups do
 		local effect = Instance.new("ReverbSoundEffect")
-		effect.Name = "Room"
-		effect.DryLevel = 0
-		effect.WetLevel = SoundConfig.Rooms.Outside.Level
-		effect.Diffusion = 1
+		Echo.add(effect)
 		effect.Parent = groups[name]
-		table.insert(effects, effect)
 	end
-	local now = table.clone(SoundConfig.Rooms.Outside)
 	local waited = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		waited += dt

@@ -8,7 +8,7 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 70 parts | 460 passed, 0 failed |
+| Whole suite | All systems, in 74 parts | 485 passed, 0 failed |
 | Screens | 29 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | The same 29 on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
 | Touch | What lies under the jump button, and what catches the thumb that walks | 0 faults after two fixes |
@@ -84,7 +84,7 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 | Collision test | It does not try running jumps over gaps |
 | Only four players at once were tested | That is the most the game allows |
 | Simple blocks | Until the three prop files are saved in this folder |
-| Sounds never heard in Studio | All 99 are uploaded. The tests check that the game uses their numbers, but nobody has listened to them in Roblox yet |
+| Voices of customers never heard | The tests use an imitation of Roblox's service. How the voices sound, how fast they arrive and whether they work in Studio is unknown. Without them the speech bubbles work as before |
 
 ## Run it yourself
 

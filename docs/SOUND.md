@@ -2,7 +2,7 @@
 
 What the game sounds like, why, how to bring the sounds in, and how to change them.
 
-**Nobody has listened to this yet.** I cannot hear. I made the sounds by calculation, looked at pictures of them, and measured loudness, seams, clicks and how clearly each warning stands out. Whether they are *good* is for your ears: the [checklist](#studio-checklist) says what to listen for. Nothing was tested in Roblox Studio.
+**You have listened to the sounds in Studio and found them good overall.** The [voices](#voices) of customers came after that and have not been heard by anybody yet. I cannot hear: I made the sounds by calculation, looked at pictures of them, and measured loudness, seams, clicks and how clearly each warning stands out. The [checklist](#studio-checklist) says what to listen for.
 
 **All 99 sounds are uploaded, and the game knows their numbers** (`src/shared/Config/SoundIds.luau`). They play in games that belong to the account that uploaded them. If a sound does not play in Studio, and the Output window says that you have no permission, publish the place once from that account (it can stay private).
 
@@ -48,6 +48,8 @@ No car ever passes on the highway. It was moved in 1989.
 **Nothing gives an anomaly away.** All customers sound the same. One of the rules in the Handbook is about somebody who slides instead of walking: that one makes no steps, just as the eyes can see. A test plays a customer of every kind and compares.
 
 **Nothing is told by sound alone.** Whatever matters is also on the screen in words.
+
+**Customers speak.** What their speech bubble shows, they also say aloud: see [Voices](#voices).
 
 ## How loud it is
 
@@ -110,6 +112,32 @@ The 99 sounds were uploaded with this tool on 25 December 2026.
 3. Press Play. The Output window says how many are in use. Missing ones are simply not heard; everything else works.
 4. To keep them for places built from this folder, right-click the folder, choose **Save to File**, and save it as `assets/Sounds.rbxm`.
 
+## Voices
+
+Customers say what is in their speech bubbles, from their own mouth, and the mouth moves with it. Roblox makes the voices itself while the game runs ([text-to-speech](https://create.roblox.com/docs/audio/objects#text-to-speech)). There is nothing to upload, no plugin and no cost. If you change a line in `src/shared/Config/Customers.luau`, the voice says the new words.
+
+| Who | How they sound |
+|---|---|
+| Truckers, locals, travelers, drivers | A man's or a woman's voice that fits their hair and beard, and stays the same for the whole visit. The same voice is a little faster and higher for one person than for the next |
+| Earl | An old man, slow |
+| The Stranger | Slow and polite |
+| The last guest | Very low and slow. Once he is free, the same voice becomes a normal man's |
+
+**Nothing gives an anomaly away.** An impostor has exactly the voice that a person with the same clothes would have. One of them says your name, as the Handbook warns, and now you hear it. When an anomaly is refused it still only stares: "..." has no voice.
+
+**The limit.** Each minute Roblox makes 6 new lines for every player in the game, and one more. So the game keeps every line and uses it again, makes the common ones ready while nobody speaks, and makes the lines of tonight's special guests first. A line that does not get a voice is only shown in its bubble, as before. In nights played by simulated players, those who stood close to a customer (16 studs) heard:
+
+| Crew | Lines heard close by | All lines within hearing | Refused by Roblox's limit |
+|---|---|---|---|
+| 1 | 33 of 33 | 96% | 0 |
+| 2 | 74 of 79 | 89% | 0 |
+| 3 | 148 of 152 | 90% | 0 |
+| 4 | 233 of 247 | 84% | 0 |
+
+**What I do not know.** I tested this with an imitation of Roblox's service, never with the real one. I cannot say how good the voices sound or how fast they arrive. Developers report that they sometimes do not work in Studio and do work in the published game. The Output window says `[Voices] Customers can speak` when they work, and shows one yellow line that begins with `[Voices]` after about a minute when they do not.
+
+**To change a voice:** `src/shared/Config/VoiceConfig.luau`. `Id` is a number in [Roblox's list](https://create.roblox.com/docs/audio/objects#list-of-artificial-voices), where you can listen to each. `Pitch` and `Speed` change it, and `Level` makes all of them louder or softer. Give each kind of customer few voices: every further voice needs its own lines from Roblox.
+
 ## Changing things
 
 | What | Where |
@@ -135,6 +163,7 @@ It marks what is too loud, what gets lost, and what repeats.
 
 - **Background sound:** Off, Quiet, Full. Warnings, steps and doors stay.
 - **Sudden sounds:** Full, Softer. Softer is 9 dB less, about half as loud.
+- **Voices:** Off, Quiet, Full. The speech bubbles stay.
 - **Sound captions:** Off, On. Says what is heard and from where: "Heavy footsteps, behind you". They leave the screen first when there is no room, so they never push out a warning.
 
 The volume of everything together is in Roblox's own menu.
@@ -143,6 +172,7 @@ The volume of everything together is in Roblox's own menu.
 
 - `Audio/Ear` is where the player hears from: the character's head, turned like the camera. It knows the rooms and the doors between them. A shut door takes 11 dB and makes the sound dull, a wall 19 dB.
 - `Audio/Sounds` plays everything in `SoundConfig`. It keeps copies of each sound for later instead of making new ones, never plays what nobody could hear, and lets the background step back for warnings.
+- `Audio/Voices` makes customers speak, and `CustomerController` tells it when. Who has which voice is in `Logic/VoiceCast`, and `Logic/Allowance` counts what was asked for in the last minute. Voices go through Roblox's newer audio objects, with the same walls, doors and echo as everything else. Each player's device asks for its own.
 - `AmbienceController` is the background, `StepsController` all feet, `WorldSoundController` doors, work, cars and power, `SoundController` events, clock, heart and captions.
 - The server sends nothing extra. Everything is worked out from what the clients know already, so sound costs no traffic and no exploiter can make others hear things.
 - At most 32 sounds run at the same time.
@@ -174,14 +204,23 @@ Put on headphones first, then try your phone's speaker. Start with a low volume.
 - [ ] Is being caught too loud, or not enough?
 - [ ] `Event:UnlockedDoor`, `Event:MissingStock`, `Event:CameraInterference`: do they sound like what the message says?
 
+**Voices**
+- [ ] The Output window says `[Voices] Customers can speak`. If it does not, try the published game.
+- [ ] Serve five customers. Can you understand them? Are they loud enough, and not too loud?
+- [ ] Does the voice begin soon enough after the bubble?
+- [ ] Do voice and looks fit together? Is there one you do not like?
+- [ ] `Guest:Earl` and `Guest:Stranger`: do they sound like somebody special?
+- [ ] `Tell:KnowsName`: how does it feel to hear your name? Is it said right?
+
 **Options and phone**
-- [ ] Try all three new options. The Options window has five rows now and scrolls on small screens.
+- [ ] Try the sound options: background, voices, sudden sounds, captions.
 - [ ] On a phone: are the warnings clear? Does the game still run smoothly?
 
 Tell me about a sound by its name in `SoundConfig` and what bothers you: too loud, too sharp, too long, "sounds like a toy". I can change one without touching the others.
 
 ## Not done
 
-- **No voices.** The special customers speak in text only.
+- **No recorded voices.** Customers speak with Roblox's artificial ones. Recordings by actors or from a voice service would sound better, but each line would be one more upload.
+- **Only English.** The bubbles are English too.
 - **No echo of large rooms** beyond what is in the files. Roblox's new acoustic simulation could add it, but only for its newer audio objects, and I could not try what it costs on a phone.
 - **Steps of other players** follow their legs when you can see them and the distance they walk when you cannot, so behind a wall they may be a little off the beat.

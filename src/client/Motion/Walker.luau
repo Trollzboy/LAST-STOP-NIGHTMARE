@@ -191,6 +191,11 @@ function Walker:update(dt: number, weight: number)
 	self._clothes:update(now)
 end
 
+-- Its voice is heard from now on, for so long. Without a voice the mouth goes by the length of the text.
+function Walker:talkFor(seconds: number)
+	self._clothes:talkFor(seconds)
+end
+
 -- Where its feet are in their two steps, from 0 to 1, or nil if it is not drawn now or does not walk.
 function Walker:stepPhase(): number?
 	local gait = self._wasSeen and self.figure and self.figure.gait

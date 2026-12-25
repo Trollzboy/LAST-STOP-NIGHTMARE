@@ -37,6 +37,7 @@ local EVENTS = {
 	GuiObject = { "InputBegan", "InputEnded" },
 	TweenBase = { "Completed" },
 	Sound = { "Ended" },
+	AudioTextToSpeech = { "Ended" },
 	DataModel = { "Loaded" },
 }
 
@@ -71,6 +72,12 @@ local DEFAULTS = {
 	["Sound.IsPlaying"] = false,
 	["Sound.TimeLength"] = 0,
 	["Sound.TimePosition"] = 0,
+	["AudioTextToSpeech.IsPlaying"] = false,
+	["AudioTextToSpeech.IsLoaded"] = false,
+	["AudioTextToSpeech.TimeLength"] = 0,
+	["AudioTextToSpeech.TimePosition"] = 0,
+	["AudioTextToSpeech.PlaybackSpeed"] = 1,
+	["AudioTextToSpeech.Volume"] = 1,
 }
 
 --[[
@@ -172,7 +179,10 @@ function Engine.new(placePath: string)
 		collisions = {},
 		heard = {}, -- every sound that was started. See Methods.Sound
 		soundSeconds = {}, -- [SoundId] = how long it is
+		spoken = {}, -- every line that a voice said. See Methods.AudioTextToSpeech
+		voices = { delay = 0.8, status = "Success", asked = {}, refused = 0 }, -- Roblox's service that makes them; dislikes: a text it never makes
 		hasUploads = false, -- set to true to let the game know the ids of the uploaded sounds
+		early = 0, -- seconds that task.delay wakes up too soon, as real timers may
 		frame = 0.1, -- seconds between two frames
 		animate = nil, -- a function that plays the avatars' own animations, called when Roblox would: after drawing
 		draws = false, -- set to true to move the limbs of bodies as well, which takes time
@@ -965,6 +975,97 @@ function Engine:_buildInstanceApi()
 			data.values.IsPlaying = false
 		end,
 	}
+	--[[
+		Voices. `engine.voices` is Roblox's service: it answers after `delay` seconds with `status`, or never if that
+		is nil, and refuses what is over the limit in Roblox's documentation. `asked` lists every request and
+		`engine.spoken` every line that was started.
+	]]
+	Methods.AudioTextToSpeech = {
+		LoadAsync = function(self)
+			local service, values = engine.voices, dataOf[self].values
+			assert(#self.Text > 0 and #self.Text <= 300, "a text of 1 to 300 characters")
+			assert(tonumber(self.VoiceId) and math.abs(self.Pitch) <= 12, "a voice")
+			assert(self.Speed >= 0.5 and self.Speed <= 2, "a speed")
+			local inMinute = 0
+			for _, request in service.asked do
+				if engine.time - request.at < 60 then
+					inMinute += 1
+				end
+			end
+			local players = #engine.game:GetService("Players"):GetPlayers()
+			local isTooMuch = inMinute >= 1 + 6 * players
+			table.insert(
+				service.asked,
+				{ at = engine.time, owner = engine.owner, text = self.Text, id = self.VoiceId }
+			)
+			if not service.status then
+				coroutine.yield()
+			end
+			engine.globals.task.wait(service.delay)
+			if isTooMuch then
+				service.refused += 1
+			end
+			if isTooMuch or self.Text == service.dislikes then
+				return roblox.Enum.AssetFetchStatus.Failure
+			end
+			if service.status == "Success" then
+				values.IsLoaded = true
+				values.TimeLength = math.max(#self.Text / 15, 0.4) / self.Speed
+			end
+			return roblox.Enum.AssetFetchStatus[service.status]
+		end,
+		Play = function(self)
+			local data = dataOf[self]
+			assert(data.values.IsLoaded, "a voice that is not ready was played")
+			-- What it is wired to, up to the emitter: that must be somewhere, or nobody hears it.
+			local wire = self:FindFirstChildOfClass("Wire")
+			assert(wire.SourceInstance == self, "the voice is not wired")
+			local emitter = wire.TargetInstance.Parent
+			assert(
+				emitter.ClassName == "AudioEmitter" and emitter.Parent:IsA("BasePart"),
+				"the voice comes from nowhere"
+			)
+			data.run = (data.run or 0) + 1
+			data.values.IsPlaying = true
+			table.insert(engine.spoken, {
+				at = engine.time,
+				owner = engine.owner,
+				text = self.Text,
+				id = self.VoiceId,
+				pitch = self.Pitch,
+				speed = self.PlaybackSpeed,
+				volume = self.Volume,
+				seconds = data.values.TimeLength / self.PlaybackSpeed,
+				mouth = emitter.Parent,
+				model = emitter.Parent.Parent,
+				filter = wire.TargetInstance,
+				speech = self,
+			})
+			local run = data.run
+			engine.globals.task.delay(data.values.TimeLength / self.PlaybackSpeed, function()
+				if data.run == run and data.values.IsPlaying then
+					data.values.IsPlaying = false
+					signal(self, "Ended"):fire()
+				end
+			end)
+		end,
+		Pause = function(self)
+			local data = dataOf[self]
+			data.run = (data.run or 0) + 1
+			data.values.IsPlaying = false
+		end,
+	}
+	Methods.AudioEmitter = {
+		SetDistanceAttenuation = function(self, curve)
+			for distance, volume in curve do
+				assert(distance >= 0 and volume >= 0 and volume <= 1, "a curve from distances to volumes")
+			end
+			dataOf[self].curve = curve
+		end,
+		GetDistanceAttenuation = function(self)
+			return dataOf[self].curve or {}
+		end,
+	}
 	Methods.SoundService = {
 		SetListener = function(_, kind, value)
 			assert(kind ~= roblox.Enum.ListenerType.CFrame or typeof(value) == "CFrame")
@@ -1555,7 +1656,7 @@ function Engine:_buildGlobals()
 		end,
 		delay = function(seconds, fn, ...)
 			local thread = start(fn, engine.owner)
-			engine:_push(math.max(seconds, 1 / 60), thread, ...)
+			engine:_push(math.max(seconds - engine.early, 1 / 60), thread, ...)
 			return thread
 		end,
 		cancel = function(thread)

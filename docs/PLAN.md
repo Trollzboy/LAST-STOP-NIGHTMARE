@@ -17,6 +17,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | Second lighting pass, fog and effects | Done | **Waiting for you** ([checklist](LIGHTING.md)) |
 | Characters and movement | Done | **Waiting for you** ([checklist](ANIMATION.md)) |
 | Sound | Done | **Waiting for you**: all sounds are uploaded, now listen ([checklist](SOUND.md#studio-checklist)) |
+| Customers speak their lines, with Roblox's own voices | Done | **Waiting for you**: do they work in your game, and how do they sound ([checklist](SOUND.md#studio-checklist)) |
 | First person: camera, arms, moving, flashlight, screen, sound | Done | **Waiting for you**: how it feels ([checklist](FIRST_PERSON.md#studio-checklist)) |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
@@ -531,3 +532,16 @@ How it works, what it costs and what to test is in [FIRST_PERSON.md](FIRST_PERSO
 | Prompts have one place on the screen instead of hanging in the world | Close to a thing they were too large, far away too small, and they covered what they were about. |
 | The crew list shrinks to what is urgent | It covered the best part of the view all night. |
 | No key animation | The game has no keys and no locks. New locks would be a new rule. |
+
+### Voices (after the sounds were uploaded)
+
+How they work, their limit and how to change them is in [SOUND.md](SOUND.md#voices).
+
+| Choice | Reason |
+|---|---|
+| Roblox's own text-to-speech, not a voice service such as ElevenLabs | It is free, needs no upload and follows every change of a text by itself. Recordings of all lines would need more uploads than are left this month, a paid plan, and could not say a player's name. |
+| A voice is an extra, and the bubble is what counts | Roblox may refuse or be late, and some players cannot hear. |
+| The voice comes from what a customer wears and the number of their visit | Those are the same for people and impostors, so it cannot give anybody away. |
+| Few voices for each kind of customer | More lines can be used again, so fewer customers stay silent. |
+| The lines of the story are made first | A silent last guest would spoil the end. |
+| Not translated | The bubbles are English, and a voice should say what is written. |

@@ -26,6 +26,13 @@ return table.freeze({
 		Default = 3,
 	},
 	{
+		Id = "Voices",
+		Name = "Voices",
+		Detail = "Customers speak aloud",
+		Choices = { "Off", "Quiet", "Full" },
+		Default = 3,
+	},
+	{
 		Id = "Sudden",
 		Name = "Sudden sounds",
 		Detail = "How loud the scares are",

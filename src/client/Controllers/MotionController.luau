@@ -106,6 +106,14 @@ function MotionController.hold(name: string?)
 	end
 end
 
+-- Somebody's voice is heard from now on, for so long: their mouth moves with it.
+function MotionController.talk(model: Model, seconds: number)
+	local walker = walkers[model]
+	if walker then
+		walker:talkFor(seconds)
+	end
+end
+
 -- Everybody who moves: customers and the Attendant by model, and players. For their footsteps.
 function MotionController.movers(): ({ [Model]: any }, { [Player]: any })
 	return walkers, persons

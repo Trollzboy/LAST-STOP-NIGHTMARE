@@ -13,12 +13,14 @@ local PageConfig = require("../src/shared/Config/PageConfig")
 local ProgressConfig = require("../src/shared/Config/ProgressConfig")
 local ShiftConfig = require("../src/shared/Config/ShiftConfig")
 local StoryConfig = require("../src/shared/Config/StoryConfig")
+local VoiceConfig = require("../src/shared/Config/VoiceConfig")
 local Director = require("../src/shared/Logic/Director")
 local Profile = require("../src/shared/Logic/Profile")
 local Story = require("../src/shared/Logic/Story")
 local Bot = require("./bot")
 local Check = require("./check")
 local Engine = require("./engine")
+local Hear = require("./hear")
 local Play = require("./play")
 local Customers = require("./load")("src/shared/Config/Customers")
 local case, equal = Check.case, Check.equal
@@ -960,6 +962,7 @@ case("the truth: with enough pages between them, he clocks out and the lights st
 		-- One of them let everything through. This ending is for the whole crew all the same.
 		Play.given(engine.cloud, i, { story = { Unlocked = 7, Met1 = 5, Let1 = (i - 1) * 5 }, pages = pages })
 	end
+	Hear.import(engine)
 	engine:startServer()
 	local p, q = engine:join("Casey", 1), engine:join("Robin", 2)
 	engine:run(1)
@@ -982,6 +985,18 @@ case("the truth: with enough pages between them, he clocks out and the lights st
 		return state(engine, "Power") == false
 	end)
 	assert(him.HumanoidRootPart.Position.Z > 20, "he is outside by then")
+	-- All of it aloud, and with another voice once he is free.
+	local voice = {}
+	for _, line in engine.spoken do
+		if line.model == him and line.owner == p then
+			voice[line.text] = line
+		end
+	end
+	for _, text in FINALE.Lines do
+		assert(voice[text], `"{text}" was not heard`)
+		equal(voice[text].pitch, VoiceConfig.Characters.Attendant.Pitch)
+	end
+	equal(voice[FINALE.Thanks[1]].pitch, VoiceConfig.Characters.Freed.Pitch, "a man's own voice")
 	untilResults(engine)
 	for _, player in { p, q } do
 		equal(ending(player), "The truth")

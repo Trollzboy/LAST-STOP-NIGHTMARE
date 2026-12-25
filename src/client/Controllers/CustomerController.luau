@@ -1,13 +1,17 @@
--- Speech and a patience bar above customers and their cars. See RuntimeTags for the attributes used.
+-- What customers say, aloud and in a bubble, and a patience bar above them and their cars. See RuntimeTags.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RuntimeTags = require(ReplicatedStorage.Shared.Config.RuntimeTags)
-local UI = script.Parent.Parent.UI
-local Create = require(UI.Create)
-local Theme = require(UI.Theme)
+local Client = script.Parent.Parent
+local Voices = require(Client.Audio.Voices)
+local Create = require(Client.UI.Create)
+local Theme = require(Client.UI.Theme)
+local MotionController = require(script.Parent.MotionController)
 
 local SPEECH_SECONDS = 4
+local AFTER_VOICE = 0.6 -- the bubble stays so much longer than the voice
+local NEARLY = 0.1 -- seconds. A timer may wake up a little early, and there is no other one after it
 local PART_TIMEOUT = 10
 
 local CustomerController = {}
@@ -77,23 +81,34 @@ local function decorate(model: Model)
 				else Theme.Good
 		end
 	end
-	local function refreshSpeech()
-		local serial = model:GetAttribute("SpeechSerial")
-		if not serial then
-			return
-		end
-		speech.Text = model:GetAttribute("Speech") or ""
-		speech.Visible = true
-		task.delay(SPEECH_SECONDS, function()
-			if model:GetAttribute("SpeechSerial") == serial then
+	local voice = Voices.speaker(model, part)
+	local hidesAt = 0
+	local function hideAfter(seconds: number)
+		hidesAt = math.max(hidesAt, os.clock() + seconds)
+		task.delay(seconds, function()
+			if os.clock() >= hidesAt - NEARLY then
 				speech.Visible = false
 			end
 		end)
 	end
+	local function showSpeech()
+		speech.Text = model:GetAttribute("Speech") or ""
+		speech.Visible = true
+		hidesAt = 0
+		hideAfter(SPEECH_SECONDS)
+	end
 	model:GetAttributeChangedSignal("Patience"):Connect(refreshPatience)
-	model:GetAttributeChangedSignal("SpeechSerial"):Connect(refreshSpeech)
+	model:GetAttributeChangedSignal("SpeechSerial"):Connect(function()
+		showSpeech()
+		voice:say(speech.Text, function(seconds)
+			MotionController.talk(model, seconds)
+			hideAfter(seconds + AFTER_VOICE)
+		end)
+	end)
 	refreshPatience()
-	refreshSpeech()
+	if model:GetAttribute("SpeechSerial") then
+		showSpeech() -- said before we came: too late to hear it
+	end
 end
 
 function CustomerController.start()

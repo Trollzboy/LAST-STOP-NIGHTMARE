@@ -5,7 +5,9 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local OutfitConfig = require(ReplicatedStorage.Shared.Config.OutfitConfig)
+local Shared = ReplicatedStorage.Shared
+local OutfitConfig = require(Shared.Config.OutfitConfig)
+local Outfit = require(Shared.Logic.Outfit)
 local Props = require(script.Parent.Parent.Props)
 local Settings = require(script.Parent.Parent.Settings)
 
@@ -109,22 +111,6 @@ function Wardrobe.new(model: Model): any
 	}, Wardrobe)
 end
 
--- Every name in a list of pieces and choices. The same number always chooses the same.
-local function choose(wears: { any }, seed: number): { string }
-	local names = {}
-	for i, item in wears do
-		if type(item) == "string" then
-			table.insert(names, item)
-		else
-			local number = (seed * 7 + i * 5 + seed // #item) % #item + 1
-			for _, name in item[number] do
-				table.insert(names, name)
-			end
-		end
-	end
-	return names
-end
-
 -- Puts on the outfit of the body's Style, instead of what it wears now.
 function Wardrobe:dress()
 	self._serial += 1
@@ -165,7 +151,7 @@ function Wardrobe:dress()
 		local folder = Instance.new("Folder")
 		folder.Name = "Outfit"
 		local hasFace = false
-		local names = choose(outfit.Wears, seed)
+		local names = Outfit.pieces(outfit.Wears, seed)
 		for prop, name in outfit.Without or {} do
 			if not Props.has(prop) then
 				table.insert(names, name)
@@ -218,6 +204,11 @@ function Wardrobe:talk(text: string?)
 	if text and text ~= "..." then
 		self._talksUntil = os.clock() + #text * OutfitConfig.SecondsPerLetter
 	end
+end
+
+-- Their voice is heard from now on, for so long.
+function Wardrobe:talkFor(seconds: number)
+	self._talksUntil = os.clock() + seconds
 end
 
 function Wardrobe:_open(isOpen: boolean)

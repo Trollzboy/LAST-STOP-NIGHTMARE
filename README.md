@@ -2,7 +2,7 @@
 
 A 1-4 player co-op horror simulation for Roblox: work the night shift at a roadside store, and work out which customers are not people.
 
-**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, sound, a station that tells its own story, clearer answers to everything a player does, and a first-person view with arms, a flashlight, sprinting and crouching. All of it waits for testing in Studio and on real devices: see the [QA report](docs/QA.md).** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/FIRST_PERSON.md](docs/FIRST_PERSON.md) for the first-person view and the controls, [docs/SOUND.md](docs/SOUND.md) for the sound, [docs/STORY.md](docs/STORY.md) for the story and [docs/CLUES.md](docs/CLUES.md) for the clues in the world (both give everything away).
+**Status: Phase 5 (Progression) built, including the campaign, and the interface redesigned, with a loading and a title screen, the light and fog redone, new characters and movement, sound, customers who speak, a station that tells its own story, clearer answers to everything a player does, and a first-person view with arms, a flashlight, sprinting and crouching. All of it waits for testing in Studio and on real devices: see the [QA report](docs/QA.md).** See [docs/PLAN.md](docs/PLAN.md) for the design and task list, [docs/CAMPAIGN_TESTING.md](docs/CAMPAIGN_TESTING.md) and [docs/UI_TESTING.md](docs/UI_TESTING.md) for what to test, [docs/UI.md](docs/UI.md) for the design system, [docs/LIGHTING.md](docs/LIGHTING.md) for light, fog and effects and how to test them, [docs/ANIMATION.md](docs/ANIMATION.md) for the same about characters and movement, [docs/FIRST_PERSON.md](docs/FIRST_PERSON.md) for the first-person view and the controls, [docs/SOUND.md](docs/SOUND.md) for the sound, [docs/STORY.md](docs/STORY.md) for the story and [docs/CLUES.md](docs/CLUES.md) for the clues in the world (both give everything away).
 
 **All 99 sounds are uploaded.** They play in games that belong to the account that uploaded them. For another owner: see [docs/SOUND.md](docs/SOUND.md#bringing-the-sounds-in).
 
@@ -76,6 +76,7 @@ lune run tests/title     # only the loading screen, the title screen and the cur
 lune run tests/ui        # only the interface: every screen on every device, windows, keys, prompts
 lune run tests/motion    # only how bodies move, what they wear and hold, and that it changes nothing else
 lune run tests/sound     # only the sounds: that they fit place and moment, repeat nothing and give nothing away
+lune run tests/voice     # only the voices of customers: who has which, Roblox's limit, and what happens without them
 lune run tests/light     # only the light: can everything be seen, does nothing flash, what does it cost
 stylua --check src tests tools
 selene src
