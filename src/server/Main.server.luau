@@ -1,12 +1,34 @@
 -- Server entry point. Order matters: shared objects, then services, then players.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local RunService = game:GetService("RunService")
+
+if RunService:IsStudio() then
+	-- The loading screen says it, if the game does not start because of it.
+	game:GetService("ScriptContext").Error:Once(function(message: string)
+		ReplicatedStorage:SetAttribute("StartProblem", message)
+	end)
+end
+
 local Net = require(ReplicatedStorage.Shared.Net)
 local SharedState = require(ReplicatedStorage.Shared.SharedState)
 local Services = script.Parent.Services
 
-require(script.Parent.PropImport).start()
-require(script.Parent.SoundImport).start()
+-- A mistake in what was imported costs the detailed models or the sounds, never the game. The rest goes on without.
+for name, folder in { PropImport = "Props", SoundImport = "Sounds" } do
+	local isFine, message = pcall(function()
+		require(script.Parent[name]).start()
+	end)
+	if not isFine then
+		warn(`[{folder}] The game goes on without them, because of an error: {message}`)
+		if not ReplicatedStorage:FindFirstChild(folder) then
+			local empty = Instance.new("Folder")
+			empty.Name = folder
+			empty:SetAttribute("Count", if folder == "Props" then 0 else nil)
+			empty.Parent = ReplicatedStorage
+		end
+	end
+end
 SharedState.create()
 Net.createRemotes()
 

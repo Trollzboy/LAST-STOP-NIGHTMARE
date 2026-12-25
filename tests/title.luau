@@ -121,6 +121,27 @@ case("loading: says so when it is slow, and goes away even if the client never s
 	Play.assertClean(engine)
 end)
 
+case("loading: in Studio it says why the game could not start", function()
+	for _, isStudio in { true, false } do
+		local engine = boot(function(engine)
+			engine.studio = isStudio
+		end)
+		for _, script in service(engine, "StarterPlayer"):GetDescendants() do
+			if script.ClassName == "LocalScript" then
+				script.Parent = nil
+			end
+		end
+		engine.signal(service(engine, "ScriptContext"), "Error"):fire(nil, "Main:12: a mistake")
+		local p = engine:join("Casey", 1)
+		engine:run(28)
+		equal(gui(p, "Loading") ~= nil, isStudio, "players never see it")
+		if isStudio then
+			equal(item(p, "Loading", "Line").Text, "Main:12: a mistake")
+			equal(item(p, "Loading", "Time").Text, "The game could not start")
+		end
+	end
+end)
+
 case("loading: ends at midnight, and the logo stops exactly where the title has it", function()
 	for _, size in { { 667, 375 }, { 1024, 768 }, { 1920, 1080 } } do
 		local engine = boot(function(engine)

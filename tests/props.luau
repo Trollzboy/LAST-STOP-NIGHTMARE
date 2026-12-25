@@ -376,6 +376,40 @@ case("import: all files in one model, and one of them a second time in another",
 	equal(engine.game:GetService("ReplicatedStorage").Props:GetAttribute("Count"), total)
 end)
 
+case("import: put into the map or into somebody's own model, it takes only itself out again", function()
+	for _, isTwice in { false, true } do
+		local before, hat
+		local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
+			before = #engine.workspace.Map:GetDescendants()
+			import(engine, { files = { "LastStopCreatures", "LastStopProps" }, into = engine.workspace.Map })
+			local own = engine.create("Model")
+			own.Name = "Mine"
+			hat = engine.create("Part")
+			hat.Parent = own
+			own.Parent = engine.workspace
+			import(engine, { files = { if isTwice then "LastStopProps" else "LastStopGhosts" }, into = own })
+		end)
+		assert(hat.Parent and hat.Parent.Parent == engine.workspace, "somebody's own part is gone")
+		equal(#hat.Parent:GetChildren(), 1)
+		equal(engine.workspace.Map:FindFirstChild("LastStopProps"), nil)
+		equal(engine.workspace.Map:FindFirstChild("LastStopCreatures"), nil)
+		assert(#engine.workspace.Map:GetDescendants() >= before, "a piece of the map is gone")
+		if not isTwice then -- it warns about the second one
+			Play.assertClean(engine)
+		end
+	end
+end)
+
+case("import: a mistake in it never keeps the game from starting", function()
+	local engine, players = Play.boot({ "Ann" }, nil, nil, function(engine)
+		local script = engine.game:GetService("ServerScriptService").Server.PropImport
+		script.Source = "return { start = function() error('broken') end }"
+	end)
+	equal(engine.game:GetService("ReplicatedStorage").Props:GetAttribute("Count"), 0)
+	equal(Play.state(engine, "State"), "Shift")
+	assert(players[1].Character, "nobody is there")
+end)
+
 ---------------------------------------------------------------- the second file
 
 local function detailsOf(engine): any

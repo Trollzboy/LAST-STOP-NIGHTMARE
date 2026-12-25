@@ -3,11 +3,15 @@
 	this folder.
 
 	It never makes anyone wait. It goes as soon as the client says it is ready (finish), and by itself if that
-	never happens, so a mistake elsewhere cannot leave a player here.
+	never happens, so a mistake elsewhere cannot leave a player here. Only in Studio it stays then, and says which
+	mistake it was: the first one of this device, or of the server (see server/Main).
 ]]
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ScriptContext = game:GetService("ScriptContext")
 local TweenService = game:GetService("TweenService")
 
 local Identity = require(script.Parent.Identity)
@@ -37,6 +41,7 @@ local Loading = {}
 Loading.LogoWidth = LOGO_WIDTH
 
 local current: any = nil
+local problem: string? = nil
 
 -- Puts it on the screen. Only the first call does anything.
 function Loading.show()
@@ -113,6 +118,7 @@ function Loading.show()
 		line = line,
 		goal = 0.15,
 		isFinishing = false,
+		hasFailed = false,
 		resized = camera and camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize),
 	}
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -127,8 +133,10 @@ function Loading.show()
 			-- Always a little further, so that it never looks stuck, but never past what is really done.
 			local share = this.logo.share + (this.goal - this.logo.share) * math.min(1, dt * SPEED)
 			this.logo:setShare(if share > 0.995 then 1 else share)
-			clock.Text = logo:timeText()
-			if waited > SLOW_SECONDS and not this.isFinishing then
+			if not this.hasFailed then
+				clock.Text = logo:timeText()
+			end
+			if waited > SLOW_SECONDS and not this.isFinishing and not this.hasFailed then
 				line.Text = "Still loading. A slow connection can take a little longer."
 			end
 		end
@@ -139,8 +147,23 @@ function Loading.show()
 		end
 		Loading.reach(0.55)
 	end)
+	if RunService:IsStudio() then
+		ScriptContext.Error:Once(function(message: string)
+			problem = message
+		end)
+	end
 	task.delay(GIVE_UP_SECONDS, function()
-		Loading.finish(nil)
+		local reason = ReplicatedStorage:GetAttribute("StartProblem") or problem
+		if RunService:IsStudio() and reason and not current.isFinishing then
+			clock.Text = "The game could not start"
+			line.Text = reason
+			line.TextWrapped = true
+			line.TextYAlignment = Enum.TextYAlignment.Top
+			line.Size = UDim2.fromOffset(600, 120)
+			current.hasFailed = true
+		else
+			Loading.finish(nil)
+		end
 	end)
 end
 

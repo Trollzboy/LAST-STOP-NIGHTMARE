@@ -8,6 +8,8 @@ local Shared = ReplicatedStorage.Shared
 local PropManifest = require(Shared.Config.PropManifest)
 local PropFit = require(Shared.Logic.PropFit)
 
+local NOTHING_MORE = 10 -- seconds without a further one: then the game goes on with those that are here
+
 local Props = {}
 
 local meshes: { [string]: MeshPart } = {}
@@ -15,8 +17,12 @@ local meshes: { [string]: MeshPart } = {}
 -- Waits for the server to say which props there are. Without any, everything below says "no".
 function Props.start()
 	local folder = ReplicatedStorage:WaitForChild("Props")
-	while #folder:GetChildren() < folder:GetAttribute("Count") do
-		folder.ChildAdded:Wait()
+	local before, since = 0, os.clock()
+	while before < folder:GetAttribute("Count") and os.clock() - since < NOTHING_MORE do
+		task.wait()
+		if #folder:GetChildren() > before then
+			before, since = #folder:GetChildren(), os.clock()
+		end
 	end
 	for _, mesh in folder:GetChildren() do
 		meshes[mesh.Name] = mesh

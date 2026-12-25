@@ -32,6 +32,7 @@ local EVENTS = {
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	Humanoid = { "Died" },
 	Players = { "PlayerAdded", "PlayerRemoving" },
+	ScriptContext = { "Error" },
 	Player = { "CharacterAdded" },
 	GuiButton = { "Activated" },
 	GuiObject = { "InputBegan", "InputEnded" },
@@ -223,6 +224,13 @@ function Engine:_resume(thread, ...)
 	self.owner = previous
 	if not ok then
 		table.insert(self.errors, tostring(message) .. "\n" .. debug.traceback(thread))
+		if self.game then
+			local owner = self._owners[thread]
+			local signal = self.signal(self.game:GetService("ScriptContext"), "Error")
+			signal:fire(function(listener)
+				return listener == owner
+			end, tostring(message))
+		end
 	end
 end
 
@@ -744,8 +752,8 @@ function Engine:_buildInstanceApi()
 			visit(self)
 			return found
 		end,
-		FindFirstChildWhichIsA = function(self, className)
-			for _, child in dataOf[self].children do
+		FindFirstChildWhichIsA = function(self, className, isDeep)
+			for _, child in if isDeep then self:GetDescendants() else dataOf[self].children do
 				if child:IsA(className) then
 					return child
 				end

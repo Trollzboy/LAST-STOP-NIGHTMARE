@@ -39,7 +39,7 @@ If you have already imported a file into an older version of the place, you need
 
    White or grey around the pine branches, in the fence, and around weeds and stains is normal in the preview. The game makes it see-through.
 
-4. Press **Import** and wait. A model with everything laid out in rows appears in Workspace. Leave it there and do not rename the pieces. It does not matter if the models overlap.
+4. Press **Import** and wait. A model with everything laid out in rows appears in Workspace. Leave it there and do not rename the pieces. It does not matter if the models overlap. They may also lie inside `Map` or another model: the game takes out only the imported pieces.
 5. Press **Play**. The Output window should say
 
    ```

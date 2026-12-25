@@ -18,7 +18,49 @@ local SIZE_CLOSE = 0.1
 
 local PropImport = {}
 
-type Import = { file: string, model: Instance, parts: { [string]: MeshPart }, count: number }
+type Import = {
+	file: string,
+	model: Instance,
+	parts: { [string]: MeshPart },
+	all: { MeshPart },
+	holders: { Instance },
+	count: number,
+}
+
+local function isEmpty(holder: Instance): boolean
+	for _, instance in holder:GetDescendants() do
+		if instance:IsA("BasePart") or instance:IsA("LuaSourceContainer") then
+			return false
+		end
+	end
+	return true
+end
+
+--[[
+	Takes what is left of an import out of the world, and the models that are empty without it. Nothing else, ever:
+	it may have been put into the map, or into a model of somebody's own.
+]]
+local function takeOut(import: Import, kept: Instance?)
+	for _, part in import.all do
+		if not kept or part.Parent ~= kept then
+			part:Destroy()
+		end
+	end
+	for _, start in import.holders do
+		local holder: Instance? = start
+		while
+			holder
+			and holder ~= workspace
+			and holder.Parent
+			and (holder:IsA("Model") or holder:IsA("Folder"))
+			and isEmpty(holder)
+		do
+			local above = holder.Parent
+			holder:Destroy()
+			holder = above
+		end
+	end
+end
 
 -- The fullest import of each file. Any others are taken out of the world.
 local function find(): { [string]: Import }
@@ -38,9 +80,13 @@ local function find(): { [string]: Import }
 			known[model] = known[model] or {}
 			local import = known[model][file]
 			if not import then
-				import = { file = file, model = model, parts = {}, count = 0 }
+				import = { file = file, model = model, parts = {}, all = {}, holders = {}, count = 0 }
 				known[model][file] = import
 				table.insert(imports, import)
+			end
+			table.insert(import.all, instance)
+			if not table.find(import.holders, instance.Parent :: Instance) then
+				table.insert(import.holders, instance.Parent :: Instance)
 			end
 			if not import.parts[name] then
 				import.parts[name] = instance
@@ -60,7 +106,7 @@ local function find(): { [string]: Import }
 	for _, import in imports do
 		if import.count >= FEWEST and import ~= best[import.file] then
 			warn(`[Props] {import.file} was imported more than once. Ignoring "{import.model.Name}".`)
-			import.model.Parent = nil
+			takeOut(import)
 		end
 	end
 	return best
@@ -134,7 +180,7 @@ function PropImport.start()
 		end
 	end
 	for _, import in imports do -- last, because several files may be in the same model
-		import.model:Destroy()
+		takeOut(import, folder)
 	end
 	folder:SetAttribute("Count", ready) -- clients wait until they have this many
 	folder.Parent = ReplicatedStorage
