@@ -39,6 +39,7 @@ person's, not a blocky avatar's), a light that fails once at Room 13, and the lu
 `numpy scipy`.
 
 ```bash
+python3 tools/props/get_fonts.py && python3 tools/trailer/get_fonts.py
 # 1. The .blend files of tools/props/build.py, with their textures folder, go to WORK/models
 NIGHT=5 lune run tools/trailer/map assets/Map.rbxm WORK/map.json
 python3 tools/trailer/shots.py WORK/takes.json
@@ -68,4 +69,4 @@ GRADE tools/trailer/cut.py main WORK/graded WORK/main.wav trailer.mp4
 - Drawn 1280 pixels wide (fast shots 1080) and enlarged to 1920; fog, rain, grain and texts are made at full size.
 - Hair and cloth do not move by themselves, as in the game.
 - The shelves of the store are empty: the shift has just begun.
-- Fonts in `tools/trailer/fonts` are from Google Fonts (Oswald, Kalam, Patrick Hand, Indie Flower: OFL; Permanent Marker: Apache 2.0).
+- Fonts are downloaded from Google Fonts, free for commercial use, and not kept in this repository.
