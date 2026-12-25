@@ -5,6 +5,9 @@
 
 	The map is drawn as its plain blocks. The body is the standard blocky one, the largest that is usual, so arms that
 	do not get in the way here never do. Roblox's own walk animation is played by a simple stand-in.
+
+	SCENES=file.luau  more scenes, from a file that returns a function (key) -> scenes: tools/trailer has some
+	FPS=24            frames a second, if not 30
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -13,7 +16,7 @@ local serde = require("@lune/serde")
 local Play = require("../../tests/play")
 
 local v, cf = roblox.Vector3.new, roblox.CFrame.new
-local FPS = 30
+local FPS = tonumber(process.env.FPS or "30") :: number
 local SEEN = 90 -- studs
 local COLORS = { -- of a body, by the part's name
 	Hand = { 0.78, 0.6, 0.48 },
@@ -228,6 +231,13 @@ local Scenes: { [string]: any } = {
 	},
 }
 
+if process.env.SCENES then
+	local source = fs.readFile(process.env.SCENES)
+	for name, scene in require("@lune/luau").load(source)()(key) do
+		Scenes[name] = scene
+	end
+end
+
 local args = process.args
 if #args < 2 then
 	local names = {}
@@ -378,6 +388,8 @@ local function shoot(name: string)
 			color = color,
 			glows = part.Material == roblox.Enum.Material.Neon,
 			isBody = part:IsDescendantOf(player.Character),
+			prop = part:GetAttribute("Prop"),
+			propTurn = part:GetAttribute("PropTurn"),
 		})
 		index[part] = #parts
 		return #parts
