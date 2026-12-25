@@ -7,6 +7,7 @@ local AnomalyConfig = require(Shared.Config.AnomalyConfig)
 local Customers = require(Shared.Config.Customers)
 local NightConfig = require(Shared.Config.NightConfig)
 local PageConfig = require(Shared.Config.PageConfig)
+local WeatherConfig = require(Shared.Config.WeatherConfig)
 local Story = require(Shared.Logic.Story)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
@@ -23,7 +24,7 @@ local DAWN_IN_SECONDS = 5
 
 local DebugService = {}
 
--- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Down", "Coins", "Nights", "Pages" or "Dawn"
+-- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Weather:Storm", "Down", "Coins", "Nights", "Pages" or "Dawn"
 local function execute(player: Player, command: string)
 	local kind, name = command:match("^(%a+):?(%a*)$")
 	if kind == "Event" then
@@ -41,6 +42,14 @@ local function execute(player: Player, command: string)
 			CustomerService.invite(name)
 			Notify.player(player, `Test: {name} is coming`, "Info")
 		end
+	elseif kind == "Weather" then
+		-- Every client looks at it. The night's own weather is back with "Weather:Own".
+		SharedState.set("TestWeather", if WeatherConfig.Plans[name] then name else nil)
+		Notify.player(
+			player,
+			if WeatherConfig.Plans[name] then `Test: {name}` else "The night's own weather",
+			"Info"
+		)
 	elseif kind == "Nights" then
 		DataService.change(player, function(profile)
 			profile.story.Unlocked = #NightConfig

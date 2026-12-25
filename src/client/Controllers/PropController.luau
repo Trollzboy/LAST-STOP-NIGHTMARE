@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
 local PropGlow = require(Shared.Config.PropGlow)
+local WeatherConfig = require(Shared.Config.WeatherConfig)
 local Props = require(script.Parent.Parent.Props)
 
 local GLOW_TRANSPARENCY = 0.92 -- fainter than it sounds: more would wash out the picture behind it
@@ -25,6 +26,7 @@ local PropController = {}
 type Piece = { mesh: BasePart, offset: CFrame }
 local dressed: { [BasePart]: { Piece } } = {}
 local moving: { [BasePart]: { Piece } } = {} -- doors, and boxes in someone's hands
+local swaying: { [BasePart]: { Piece } } = {} -- trees and weeds: WindController moves them
 
 local function glow(spec): Part
 	local sheet = Instance.new("Part")
@@ -80,6 +82,9 @@ local function dress(part: BasePart)
 		Props.hide(part)
 	end
 	dressed[part] = pieces
+	if WeatherConfig.Wind.Sway[name] then
+		swaying[part] = pieces
+	end
 	if not part.Anchored or part:HasTag(MapTags.Door) or part:HasTag(MapTags.AutoDoor) then
 		moving[part] = pieces
 	end
@@ -90,7 +95,7 @@ local function undress(part: BasePart)
 	for _, piece in dressed[part] or {} do
 		piece.mesh:Destroy()
 	end
-	dressed[part], moving[part] = nil, nil
+	dressed[part], moving[part], swaying[part] = nil, nil, nil
 end
 
 local function follow(part: BasePart)
@@ -118,6 +123,11 @@ local function step()
 			piece.mesh.CFrame = part.CFrame * piece.offset
 		end
 	end
+end
+
+-- The copies of everything in WeatherConfig.Wind.Sway, by the part they stand on.
+function PropController.swaying(): { [BasePart]: { Piece } }
+	return swaying
 end
 
 function PropController.start()

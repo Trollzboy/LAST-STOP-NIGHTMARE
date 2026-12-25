@@ -22,7 +22,7 @@ local function fade(peak: number): NumberSequence -- comes and goes softly; `pea
 end
 
 return table.freeze({
-	Budget = 420, -- particles at once, in all
+	Budget = 560, -- particles at once, in all. Raindrops are thin and cost far less than fog
 	PhoneShare = 0.5,
 	Near = 170, -- studs. What is farther from the camera does not run
 
@@ -35,6 +35,11 @@ return table.freeze({
 		{ Hour = 3, Share = 1 },
 		{ Hour = 6, Share = 0.45 },
 	},
+
+	-- What the weather does to it: the share at Fog 1, and what is left in the heaviest rain.
+	MistInFog = 1.25,
+	MistInClear = 0.6,
+	MistInRain = 0.5,
 
 	-- Rate is for a whole AirZone box or lamp. The rest are properties of a ParticleEmitter.
 	Emitters = {
@@ -52,6 +57,84 @@ return table.freeze({
 			EmissionDirection = Enum.NormalId.Right,
 			Rotation = NumberRange.new(0, 360),
 			RotSpeed = NumberRange.new(-4, 4),
+		},
+		-- Flat sheets that lie low over the ground and slide along with the wind.
+		Bank = {
+			Texture = PUFF,
+			Rate = 0.6,
+			Lifetime = NumberRange.new(13, 19),
+			Size = NumberSequence.new(20, 30),
+			Transparency = fade(0.88),
+			Color = ColorSequence.new(Color3.fromRGB(170, 188, 204)),
+			LightInfluence = 1,
+			LightEmission = 0,
+			Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+			EmissionDirection = Enum.NormalId.Top,
+			Speed = NumberRange.new(0.04, 0.08), -- up, so slowly that nobody sees it: this is what keeps it flat
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-2, 2),
+		},
+		-- RainController sets the rate of the next four.
+		Rain = {
+			Texture = SPECK,
+			Rate = 0,
+			Lifetime = NumberRange.new(0.37, 0.4), -- from WeatherConfig.Rain.Top to the ground
+			Size = NumberSequence.new(0.62),
+			Squash = NumberSequence.new(-2.2), -- a streak along the way it falls
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Transparency = NumberSequence.new(0.5),
+			Color = ColorSequence.new(Color3.fromRGB(186, 200, 216)),
+			LightInfluence = 1, -- seen under the lamps and in the flashlight, and hardly in the dark
+			LightEmission = 0.1,
+			Speed = NumberRange.new(60, 66),
+			EmissionDirection = Enum.NormalId.Bottom,
+		},
+		Splash = {
+			Texture = SPECK,
+			Rate = 0,
+			Lifetime = NumberRange.new(0.12, 0.2),
+			Size = NumberSequence.new(0.1, 0.42),
+			Squash = NumberSequence.new(-0.8), -- flat
+			Transparency = NumberSequence.new(0.55, 1),
+			Color = ColorSequence.new(Color3.fromRGB(196, 208, 222)),
+			LightInfluence = 1,
+			LightEmission = 0.1,
+			Speed = NumberRange.new(0.5, 1.5),
+			EmissionDirection = Enum.NormalId.Top,
+		},
+		Drip = {
+			Texture = SPECK,
+			Rate = 0,
+			Lifetime = NumberRange.new(0.65), -- by the height of its roof
+			Size = NumberSequence.new(0.22),
+			Squash = NumberSequence.new(0, -1.2),
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Transparency = NumberSequence.new(0.35),
+			Color = ColorSequence.new(Color3.fromRGB(196, 208, 222)),
+			LightInfluence = 1,
+			LightEmission = 0.15,
+			Speed = NumberRange.new(0.1),
+			Acceleration = Vector3.new(0, -70, 0),
+			EmissionDirection = Enum.NormalId.Bottom,
+		},
+		OnGlass = {
+			Texture = SPECK,
+			Rate = 0,
+			Lifetime = NumberRange.new(1.2, 2.6),
+			Size = NumberSequence.new(0.16, 0.12),
+			Squash = NumberSequence.new(-0.9),
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.3),
+				NumberSequenceKeypoint.new(0.75, 0.45),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Color = ColorSequence.new(Color3.fromRGB(206, 218, 230)),
+			LightInfluence = 0.8,
+			LightEmission = 0.15,
+			Speed = NumberRange.new(0.1, 0.9),
+			Acceleration = Vector3.new(0, -0.8, 0),
+			EmissionDirection = Enum.NormalId.Bottom,
 		},
 		Dust = {
 			Texture = SPECK,

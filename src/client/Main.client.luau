@@ -12,6 +12,8 @@ require(Client.Settings).start()
 require(Client.Tasks).start() -- before what shows them
 require(Client.Props).start() -- before anything that draws the world
 require(Client.Place).start() -- before anything that looks or sounds different in another place
+require(Client.Roofs).start()
+require(Client.Weather).start() -- before anything that looks or sounds different in it
 require(Client.Audio.Sounds).start() -- before anything that is heard
 require(Client.Audio.Voices).start()
 for _, name in
@@ -51,6 +53,9 @@ for _, name in
 		"AutoDoorController",
 		"LightsController",
 		"EffectsController",
+		"RainController",
+		"GroundController",
+		"WindController",
 		"ViewPoint",
 		"SoundController",
 		"AmbienceController",

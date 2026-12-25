@@ -38,14 +38,15 @@ end
 
 ---------------------------------------------------------------- the look, by itself
 
--- The look at an hour in a place while these events are going on, as AtmosphereController adds it up.
+-- The look at an hour in a place while these events are going on and this weather is at its worst, as
+-- AtmosphereController adds it up.
 local function lookAt(hour: number, place: string?, ...)
 	local look = Look.at(Mood, hour)
 	if place and LookConfig.Places[place] then
 		Look.add(look, LookConfig.Places[place], 1)
 	end
 	for _, name in { ... } do
-		Look.add(look, LookConfig.Moments[name], 1)
+		Look.add(look, LookConfig.Moments[name] or LookConfig.Weather[name], 1)
 	end
 	return look
 end
@@ -66,6 +67,7 @@ end
 
 local HOURS = { 0, 0.75, 1.5, 2.25, 3, 3.9, 4.75, 5.4, 6 }
 local EVENTS = { "Blackout", "Hunted", "Down", "Hiding", "Camera" }
+local WEATHERS = { {}, { "Fog" }, { "Rain" }, { "Rain", "Fog" } }
 local PLACES = { "Outside" }
 for place in LookConfig.Places do
 	table.insert(PLACES, place)
@@ -103,6 +105,9 @@ case("look: every hour, place and event has only things that exist, in the right
 	for name, change in LookConfig.Places do
 		checkChange(name, change)
 	end
+	for name, change in LookConfig.Weather do
+		checkChange(name, change)
+	end
 	for name, change in LookConfig.Moments do
 		checkChange(name, change)
 		assert(change.In and change.Out, name)
@@ -112,20 +117,30 @@ case("look: every hour, place and event has only things that exist, in the right
 	end
 end)
 
-case("visible: a lit lamp's floor reads clearly at every hour, in every place, whatever happens", function()
-	for _, hour in HOURS do
-		for _, place in PLACES do
-			for _, event in { false, table.unpack(EVENTS) } :: { any } do
-				local look = if event then lookAt(hour, place, event) else lookAt(hour, place)
-				local where = `{place} at {hour}, {event or "nothing"}`
-				local dim, bright = shown(look, 0.3, 0.25), shown(look, 1.6, 0.5)
-				assert(dim > 0.12, `{where}: a dim floor is {dim}`)
-				assert(bright > dim + 0.2, `{where}: too flat, {dim} to {bright}`)
-				assert(shown(look, 1, 0.8) < 0.985, `{where}: a white wall burns out`)
+case(
+	"visible: a lit lamp's floor reads clearly at every hour, in every place and weather, whatever happens",
+	function()
+		local cases = {}
+		for _, weather in WEATHERS do
+			table.insert(cases, weather)
+			for _, event in EVENTS do
+				table.insert(cases, { event, table.unpack(weather) })
+			end
+		end
+		for _, hour in HOURS do
+			for _, place in PLACES do
+				for _, events in cases do
+					local look = lookAt(hour, place, table.unpack(events))
+					local where = `{place} at {hour}, {table.concat(events, " and ")}`
+					local dim, bright = shown(look, 0.3, 0.25), shown(look, 1.6, 0.5)
+					assert(dim > 0.12, `{where}: a dim floor is {dim}`)
+					assert(bright > dim + 0.2, `{where}: too flat, {dim} to {bright}`)
+					assert(shown(look, 1, 0.8) < 0.985, `{where}: a white wall burns out`)
+				end
 			end
 		end
 	end
-end)
+)
 
 case("visible: no event makes the picture darker, and a blackout opens the eyes", function()
 	for _, hour in HOURS do
@@ -146,10 +161,13 @@ end)
 case("visible: outside, dark shapes stand out against the fog", function()
 	for _, hour in HOURS do
 		for _, place in { "Outside", "Yard" } do
-			local look = lookAt(hour, place)
-			local fog, shape =
-				brightnessOf(look.Atmosphere.Color), 0.05 * brightnessOf(look.Lighting.OutdoorAmbient)
-			assert(fog > shape * 6, `{place} at {hour}: fog {fog}, shape {shape}`)
+			for _, weather in WEATHERS do
+				local look = lookAt(hour, place, table.unpack(weather))
+				local fog, shape =
+					brightnessOf(look.Atmosphere.Color), 0.05 * brightnessOf(look.Lighting.OutdoorAmbient)
+				assert(fog > shape * 6, `{place} at {hour}: fog {fog}, shape {shape}`)
+				assert(look.Atmosphere.Density <= 0.62, `{place} at {hour}: nobody finds the way in this fog`)
+			end
 		end
 	end
 	assert(lookAt(3).Atmosphere.Density > lookAt(0).Atmosphere.Density + 0.08, "the fog comes in")
@@ -492,6 +510,11 @@ local function inTheLobby()
 	engine:run(1)
 	return engine, player
 end
+-- These look at the hour, the places and the events alone. tests/weather has the weather.
+local function noWeather(engine)
+	engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("TestWeather", "None")
+	engine:run(0.2)
+end
 local function setPower(engine, isOn: boolean)
 	engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("Power", isOn)
 end
@@ -502,6 +525,7 @@ case("look: saved as midnight; the lobby has its own; the night thickens; dawn i
 	local lighting = engine.game:GetService("Lighting")
 	equal(lighting.LightingStyle, roblox.Enum.LightingStyle.Realistic)
 	local shift, players = boot({ "Casey" }, 60)
+	noWeather(shift)
 	lighting = shift.game:GetService("Lighting")
 	Play.place(players[1], -60, 60)
 	waitUntil(shift, 60, "3 o'clock", function()
@@ -524,6 +548,7 @@ end)
 
 case("look: each place, a blackout, being hunted, being down, hiding and the cameras", function()
 	local engine, players = boot({ "Casey" })
+	noWeather(engine)
 	local p = players[1]
 	local lighting = engine.game:GetService("Lighting")
 	local function hour(): number
@@ -597,6 +622,7 @@ case("look: only the title has the soft background of a film camera", function()
 	engine.workspace:SetAttribute("SkipTitle", false)
 	engine:startServer()
 	local p = engine:join("Casey", 1)
+	noWeather(engine)
 	engine:run(4)
 	local focus = engine.game:GetService("Lighting").Focus
 	assert(gui(p, "TitleScreen"))
@@ -776,37 +802,52 @@ local function runsAny(engine, name: string): boolean
 	return false
 end
 
-case("effects: the most there can be is within the budget, and a phone gets half", function()
-	local engine, players = boot({ "Casey" }, 60)
-	Play.place(players[1], 12, 40)
-	local most = 0
-	for _ = 1, 110 do -- through the thickest fog, with cars coming and going
-		engine:run(0.5)
-		if state(engine, "State") == "Shift" then
-			most = math.max(most, particles(engine))
+case(
+	"effects: the most there can be is within the budget, whatever the weather, and a phone gets half",
+	function()
+		local WeatherConfig = load("src/shared/Config/WeatherConfig")
+		local engine, players = boot({ "Casey" }, 200)
+		local most, worst = 0, ""
+		for name in WeatherConfig.Plans do -- in the thickest fog and the heaviest rain, with cars coming and going
+			engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("TestWeather", name)
+			for place, at in { Lot = v(12, 0, 40), Road = v(20, 0, 80), Yard = v(10, 0, -40) } do
+				Play.place(players[1], at.X, at.Z)
+				engine:run(2)
+				local count = particles(engine)
+				if count > most then
+					most, worst = count, `{name}, {place}`
+				end
+			end
 		end
-	end
-	assert(most > 100, `only {most}: is anything there?`)
-	-- What did not happen on this night: two cars leaving, a blackout and the Attendant at once.
-	local extra = 0
-	for name, count in { Exhaust = 2, Smoke = 1, Dread = 1 } do
-		extra += EffectConfig.Emitters[name].Rate * EffectConfig.Emitters[name].Lifetime.Max * count
-	end
-	print(`        ({math.round(most)} particles, {math.round(most + extra)} at worst)`)
-	assert(most + extra <= EffectConfig.Budget, `{most + extra} particles`)
+		assert(most > 200, `only {most}: is anything there?`)
+		-- What did not happen on this night: two cars leaving, a blackout and the Attendant at once.
+		local extra = 0
+		for name, count in { Exhaust = 2, Smoke = 1, Dread = 1 } do
+			extra += EffectConfig.Emitters[name].Rate * EffectConfig.Emitters[name].Lifetime.Max * count
+		end
+		print(`        ({math.round(most)} particles in {worst}, {math.round(most + extra)} at worst)`)
+		assert(most + extra <= EffectConfig.Budget, `{most + extra} particles`)
 
-	local phone = Engine.new("build/LastStop.rbxl")
-	local input = phone.game:GetService("UserInputService")
-	input.TouchEnabled, input.KeyboardEnabled = true, false
-	phone:startServer()
-	phone:join("Robin", 1)
-	phone:run(1)
-	for _, emitter in emitters(phone) do
-		local share = if emitter.Name == "Mist" then EffectConfig.MistByHour[1].Share else 1
-		near(emitter.Rate, EffectConfig.Emitters[emitter.Name].Rate * share * EffectConfig.PhoneShare, 0.01)
+		local phone = Engine.new("build/LastStop.rbxl")
+		local input = phone.game:GetService("UserInputService")
+		input.TouchEnabled, input.KeyboardEnabled = true, false
+		phone:startServer()
+		phone:join("Robin", 1)
+		noWeather(phone)
+		phone:run(1)
+		for _, emitter in emitters(phone) do
+			local spec = EffectConfig.Emitters[emitter.Name]
+			if spec.Rate > 0 then
+				local isMist = emitter.Name == "Mist" or emitter.Name == "Bank"
+				local share = if isMist
+					then EffectConfig.MistByHour[1].Share * EffectConfig.MistInClear
+					else 1
+				near(emitter.Rate, spec.Rate * share * EffectConfig.PhoneShare, 0.01, emitter.Name)
+			end
+		end
+		assertClean(engine)
 	end
-	assertClean(engine)
-end)
+)
 
 case("effects: only near ones run; Fewer and Reduced Motion stop all that moves, the beams stay", function()
 	local engine, players = boot({ "Casey" })

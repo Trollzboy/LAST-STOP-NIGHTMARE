@@ -23,6 +23,7 @@ for _, file in
 		"tests/title",
 		"tests/ui",
 		"tests/voice",
+		"tests/weather",
 	}
 do
 	for i = 1, SHARDS do

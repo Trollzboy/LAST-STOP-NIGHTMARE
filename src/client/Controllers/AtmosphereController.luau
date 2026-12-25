@@ -1,6 +1,6 @@
 --[[
 	The look of the picture: light, fog and colour. It adds up the hour (MoodConfig), the places the camera is
-	in and what is going on (LookConfig), and the player's own brightness.
+	in, the weather and what is going on (LookConfig), and the player's own brightness.
 ]]
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -16,6 +16,7 @@ local ShiftClock = require(script.Parent.ShiftClock)
 local Client = script.Parent.Parent
 local Place = require(Client.Place)
 local Settings = require(Client.Settings)
+local Weather = require(Client.Weather)
 local Focus = require(Client.UI.Focus)
 
 local NORMAL_BRIGHTNESS = 2
@@ -83,6 +84,10 @@ local function draw()
 		if LookConfig.Places[place] then
 			Look.add(look, LookConfig.Places[place], weight)
 		end
+	end
+	local weather = Weather.now() :: any
+	for name, change in LookConfig.Weather do
+		Look.add(look, change, weather[name])
 	end
 	for name, change in LookConfig.Moments do
 		Look.add(look, change, felt[name] or 0)

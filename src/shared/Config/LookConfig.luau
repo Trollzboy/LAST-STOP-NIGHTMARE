@@ -47,6 +47,23 @@ return table.freeze({
 	},
 
 	--[[
+		The weather, from 0 to 1. See WeatherConfig. Fog gives the picture depth and hides the far away; what is
+		within 60 studs stays easy to see, which tests/light.luau checks as well.
+	]]
+	Weather = {
+		Fog = {
+			Atmosphere = { Density = 0.045, Haze = 0.5, Color = multiply(1.06, 1.06, 1.06) },
+			Glow = { Intensity = 0.12, Size = 4 },
+			Grade = { Saturation = -0.05 },
+		},
+		Rain = { -- the moon is gone, and everything far away turns grey
+			Lighting = { Brightness = -0.7, ExposureCompensation = 0.1 },
+			Atmosphere = { Density = 0.03, Haze = 0.35, Color = multiply(0.96, 1, 1.04) },
+			Grade = { Contrast = 0.02, Saturation = -0.07 },
+		},
+	},
+
+	--[[
 		Events. In and Out are the seconds it takes to come and to go.
 		None of them may darken the picture much: a scare must never hide what the player has to do.
 	]]

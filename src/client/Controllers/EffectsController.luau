@@ -14,19 +14,24 @@ local RuntimeTags = require(Shared.Config.RuntimeTags)
 local Keyframes = require(Shared.Logic.Keyframes)
 local SharedState = require(Shared.SharedState)
 local ShiftClock = require(script.Parent.ShiftClock)
+local WeatherConfig = require(Shared.Config.WeatherConfig)
 local Settings = require(script.Parent.Parent.Settings)
+local Weather = require(script.Parent.Parent.Weather)
 
 local FULL = 1 -- the first choice of Effects in SettingConfig
 local UPDATE_SECONDS = 0.5
 local ENGINE_RUNS_ON = 1 -- seconds after the car has stopped
+local BANK_LIES = 0.7 -- studs above the bottom of its box
 
 local EffectsController = {}
 
 -- Everything that moves by itself, with what decides whether it runs.
 type Running = { emitter: ParticleEmitter, rate: number, isWanted: () -> boolean, share: (() -> number)? }
 local running: { [ParticleEmitter]: Running } = {}
+local drifting: { [ParticleEmitter]: Vector3 } = {} -- which way the wind pushes them
 
-local function isMoving(): boolean
+-- Whether things in the air may move at all on this screen.
+function EffectsController.isMoving(): boolean
 	return Settings.get("Effects") == FULL and not GuiService.ReducedMotionEnabled
 end
 
@@ -40,13 +45,18 @@ local function refresh(entry: Running)
 	if entry.emitter.Rate ~= rate then
 		entry.emitter.Rate = rate
 	end
-	local isOn = isMoving() and entry.isWanted()
+	local isOn = EffectsController.isMoving() and entry.isWanted()
 	if entry.emitter.Enabled ~= isOn then
 		entry.emitter.Enabled = isOn
 	end
 end
 
-local function emit(kind: string, parent: Instance, isWanted: () -> boolean, share: (() -> number)?)
+local function emit(
+	kind: string,
+	parent: Instance,
+	isWanted: () -> boolean,
+	share: (() -> number)?
+): ParticleEmitter
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = kind
 	emitter.Enabled = false
@@ -58,8 +68,9 @@ local function emit(kind: string, parent: Instance, isWanted: () -> boolean, sha
 	refresh(entry)
 	emitter.Parent = parent
 	emitter.Destroying:Connect(function()
-		running[emitter] = nil
+		running[emitter], drifting[emitter] = nil, nil
 	end)
+	return emitter
 end
 
 local function isNear(part: BasePart): boolean
@@ -75,7 +86,24 @@ end
 
 local function mistShare(): number
 	local from, to, alpha = Keyframes.at(EffectConfig.MistByHour, ShiftClock.hour() or 0)
-	return from.Share + (to.Share - from.Share) * alpha
+	local weather = Weather.now()
+	local fog = EffectConfig.MistInClear + (EffectConfig.MistInFog - EffectConfig.MistInClear) * weather.Fog
+	local rain = 1 - (1 - EffectConfig.MistInRain) * weather.Rain
+	return (from.Share + (to.Share - from.Share) * alpha) * fog * rain
+end
+
+-- The wind pushes fog along the longer side of its box, so that it never drifts through a wall.
+local function drift(emitter: ParticleEmitter, zone: BasePart)
+	local along = if zone.Size.X > zone.Size.Z then zone.CFrame.RightVector else zone.CFrame.LookVector
+	local toward = WeatherConfig.Wind.Toward
+	drifting[emitter] = if along:Dot(toward) < 0 then -along else along
+end
+
+local function blow()
+	local push = Weather.gust() * WeatherConfig.Wind.Mist
+	for emitter, along in drifting do
+		emitter.Acceleration = along * push
+	end
 end
 
 local function shine(spec, parent: BasePart, from: Vector3, to: Vector3, widths: { number }, color: Color3)
@@ -109,9 +137,24 @@ local function addAir(zone: BasePart)
 	if not EffectConfig.Emitters[kind] or zone:FindFirstChild(kind) then
 		return
 	end
-	emit(kind, zone, function()
+	local function isWanted(): boolean
 		return isNear(zone)
-	end, if kind == "Mist" then mistShare else nil)
+	end
+	if kind ~= "Mist" then
+		emit(kind, zone, isWanted)
+		return
+	end
+	drift(emit("Mist", zone, isWanted, mistShare), zone)
+	local floor = Instance.new("Part")
+	floor.Name = "BankFloor"
+	floor.Anchored = true
+	floor.CanCollide, floor.CanQuery, floor.CanTouch = false, false, false
+	floor.CastShadow = false
+	floor.Transparency = 1
+	floor.Size = Vector3.new(zone.Size.X, 0.1, zone.Size.Z)
+	floor.CFrame = zone.CFrame * CFrame.new(0, BANK_LIES - zone.Size.Y / 2, 0)
+	floor.Parent = zone
+	drift(emit("Bank", floor, isWanted, mistShare), zone)
 end
 
 -- The part's own size is the lamp's, so everything hangs under its middle.
@@ -130,6 +173,8 @@ local function addLamp(lamp: BasePart)
 		mount.Parent = lamp
 		emit("Moths", mount, function()
 			return light ~= nil and light.Enabled and isNear(lamp)
+		end, function()
+			return 1 - Weather.now().Rain -- they do not fly in the rain
 		end)
 	end
 end
@@ -204,6 +249,7 @@ function EffectsController.start()
 		while true do
 			task.wait(UPDATE_SECONDS)
 			refreshAll()
+			blow()
 		end
 	end)
 end

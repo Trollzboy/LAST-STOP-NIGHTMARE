@@ -18,6 +18,7 @@
 	Goals          the crew's goals as JSON, or nil. See Logic/Goals list()
 	Upgrades       the station's upgrades tonight as JSON, or nil. See UpgradeService
 	Danger         nil, or what the Attendant is doing: "Watching" | "Hunting" | "Chasing"
+	TestWeather    only in Studio: the plan in WeatherConfig that the test menu asked for, "None" for no weather
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

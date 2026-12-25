@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local AnomalyConfig = require(Shared.Config.AnomalyConfig)
 local Customers = require(Shared.Config.Customers)
 local EventConfig = require(Shared.Config.EventConfig)
+local WeatherConfig = require(Shared.Config.WeatherConfig)
 local Net = require(Shared.Net)
 local UI = script.Parent.Parent.UI
 local Chat = require(UI.Chat)
@@ -36,6 +37,11 @@ function DebugController.start()
 		if archetype.Case then
 			table.insert(commands, `Guest:{name}`)
 		end
+	end
+	table.insert(commands, "Weather:Own")
+	table.insert(commands, "Weather:None")
+	for name in WeatherConfig.Plans do
+		table.insert(commands, `Weather:{name}`)
 	end
 	table.sort(commands)
 

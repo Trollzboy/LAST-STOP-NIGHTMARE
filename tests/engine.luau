@@ -95,6 +95,16 @@ local OWN = {
 	CFrame = function(data)
 		return data.class == "Camera" or data.tags.Door ~= nil
 	end,
+	-- The weather is only on the screen: the server never sees wet ground.
+	Color = function(data)
+		return data.tags.Wet ~= nil
+	end,
+	Reflectance = function(data)
+		return data.tags.Wet ~= nil
+	end,
+	Size = function(data)
+		return data.tags.Puddle ~= nil
+	end,
 	CameraType = function()
 		return true
 	end,
@@ -1242,6 +1252,12 @@ function Engine:_buildInstanceApi()
 		GetServerTimeNow = function()
 			return engine.time + 1.7e9
 		end,
+		BulkMoveTo = function(_, parts, places)
+			assert(#parts == #places, "As many places as parts")
+			for i, part in parts do
+				part.CFrame = places[i]
+			end
+		end,
 		-- Finds the first of the listed parts on the line. Every part counts as a block. With Exclude, only the
 		-- solid parts of the map count.
 		Raycast = function(_, origin, direction, params)
@@ -1250,8 +1266,14 @@ function Engine:_buildInstanceApi()
 				assert(params.RespectCanCollide, "Not supported")
 				list = engine:_solidsOn(origin, direction)
 			end
+			local left = if params.FilterType == roblox.Enum.RaycastFilterType.Exclude
+				then params.FilterDescendantsInstances
+				else {}
 			local best, bestPart = 1, nil
 			for _, part in list do
+				if table.find(left, part) then
+					continue
+				end
 				local at = engine:_rayHit(part, origin, direction)
 				if at and at <= best then
 					best, bestPart = at, part
