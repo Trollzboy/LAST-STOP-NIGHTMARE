@@ -10,7 +10,8 @@ folder  where the textures and working files go (default: build/props)
 --shapes  no textures and no export: only the sizes for the game. Takes seconds
 
 Writes assets/props/<file>.fbx (and .glb next to the working files), <file>.json with the sizes, and from those
-src/shared/Config/PropManifest.luau, which tells the game how big each prop is and where it lay in its file.
+src/shared/Config/PropManifest.luau, which tells the game how big each prop is and where it lay in its file. People also
+get assets/props/cast.json and src/shared/Config/CastManifest.luau: where their joints are and how big each limb is.
 """
 
 import argparse
@@ -44,6 +45,9 @@ FILES = {
     "LastStopNeglect": {
         "neglect": ("Shelter", "Bus", "Growth", "Stains", "Shapes"),
     },
+    "LastStopPeople": {
+        "people": ("Arthur", "Tomasz", "Maren", "Ray", "Elena", "Briggs", "Sienna", "Dale"),
+    },
 }
 SETS = {module: names for sets in FILES.values() for module, names in sets.items()}
 OUT = os.path.join(ROOT, "assets", "props")
@@ -60,11 +64,56 @@ def bake_one(folder, atlas, size):
     spec = module.ATLASES[atlas]
     bake.reset()
     textures, size = os.path.join(folder, "textures"), min(size, spec["size"])
-    if spec.get("paint"):
+    if spec.get("person"):
+        person = spec["person"]()
+        person.make(textures, size=size)
+        with open(os.path.join(folder, atlas + ".cast.json"), "w") as f:
+            json.dump(bones(person), f)
+    elif spec.get("paint"):
         bake.printed(atlas, spec["make"](), textures, size=size)
     else:
         bake.bake(atlas, spec["make"](), textures, size=size, cutout=spec.get("cutout", False))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, atlas + ".blend"))
+
+
+def bones(person):
+    """Joints and limbs of a person in studs, from the floor between their feet. -Z is ahead."""
+    import tailor
+
+    short = lambda v: [round(float(c), 4) for c in v]
+    joints = {n: short(p) for n, p in person.body.joints.items() if not n.startswith("Eye")}
+    limbs = {n: [short(middle), short(size)] for n, (middle, size) in tailor.limb_boxes(person.body).items()}
+    return dict(joints=joints, limbs=limbs)
+
+
+def write_cast(new):
+    """Keeps what is known of the others."""
+    path = os.path.join(OUT, "cast.json")
+    cast = json.load(open(path)) if os.path.exists(path) else {}
+    cast.update(new)
+    with open(path, "w") as f:
+        f.write("{\n" + ",\n".join(f"  {json.dumps(n)}: {json.dumps(cast[n], sort_keys=True)}" for n in sorted(cast)) + "\n}\n")
+    number = lambda v: f"{v:.4f}".rstrip("0").rstrip(".") if abs(v) > 5e-5 else "0"
+    vector = lambda v: f"Vector3.new({', '.join(number(c) for c in v)})"
+    lines = [
+        "-- Written by tools/props/build.py. Do not edit: build the people again instead.",
+        "-- Studs from the floor between the feet, looking along -Z. Joints: where limbs turn. Limbs: middle and size of the",
+        "-- plain block that carries each piece of the body.",
+        "-- stylua: ignore",
+        "return table.freeze({",
+    ]
+    for name in sorted(cast):
+        lines.append(f"\t{name} = {{")
+        lines.append("\t\tJoints = {")
+        lines += [f"\t\t\t{n} = {vector(v)}," for n, v in sorted(cast[name]["joints"].items())]
+        lines.append("\t\t},")
+        lines.append("\t\tLimbs = {")
+        lines += [f"\t\t\t{n} = {{ Middle = {vector(m)}, Size = {vector(z)} }}," for n, (m, z) in sorted(cast[name]["limbs"].items())]
+        lines.append("\t\t},")
+        lines.append("\t},")
+    lines.append("})")
+    with open(os.path.join(ROOT, "src", "shared", "Config", "CastManifest.luau"), "w") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def bake_all(folder, names, size, at_once=2):
@@ -220,6 +269,9 @@ def join(folder, file):
     glb = os.path.join(folder, file + ".glb")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_yup=True, export_animations=False, export_extras=False)
     record(file, info, at, home)
+    people = {a: json.load(open(os.path.join(folder, a + ".cast.json"))) for a in set(home.values()) if os.path.exists(os.path.join(folder, a + ".cast.json"))}
+    if people:
+        write_cast(people)
     verify(fbx, info, at)
     verify(glb, info, at)
     for path in (fbx, glb):
@@ -231,10 +283,17 @@ def shapes(file):
     import bake
 
     bake.reset()
-    props, home = [], {}
+    props, home, people = [], {}, {}
     for module, names in FILES[file].items():
         for atlas in names:
-            for ob in bake.shapes(importlib.import_module(module).ATLASES[atlas]["make"]()):
+            spec = importlib.import_module(module).ATLASES[atlas]
+            if spec.get("person"):
+                person = spec["person"]()
+                people[atlas] = bones(person)
+                made = person.meshes(None)
+            else:
+                made = bake.shapes(spec["make"]())
+            for ob in made:
                 props.append(ob)
                 home[ob.name] = atlas
     info = {ob.name: bake.measure(ob) for ob in props}
@@ -242,6 +301,8 @@ def shapes(file):
         if ob.name in LETTERS and hides_letters(ob):
             sys.exit(f"{ob.name} stands in front of its letters.")
     record(file, info, lay_out(props), home)
+    if people:
+        write_cast(people)
     return props
 
 

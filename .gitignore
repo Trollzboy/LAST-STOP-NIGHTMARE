@@ -8,4 +8,7 @@ sourcemap.json
 
 # Downloaded by tools/props/get_fonts.py
 tools/props/fonts/
+
+# Downloaded by tools/props/get_base.py
+tools/props/base/
 __pycache__/
