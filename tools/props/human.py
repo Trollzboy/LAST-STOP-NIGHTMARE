@@ -71,10 +71,11 @@ class Human:
     face     {shape: amount}: anything of the base except its size. "both/" stands for the left and right one
     tall     in studs, from the soles to the top of the head
     head     how much larger the head is than life: people are smaller on a phone than in life
+    arms     how many studs longer they are than life, from the shoulder to the wrist
     curl     how bent the fingers are, in degrees for each joint: {"Left": 20, "Right": 20}
     """
 
-    def __init__(self, man, age, race=None, muscle=0.5, weight=0.5, height=0.5, proportions=0.5, face=None, tall=5.4, head=1.1, curl=None, thumb=10):
+    def __init__(self, man, age, race=None, muscle=0.5, weight=0.5, height=0.5, proportions=0.5, face=None, tall=5.4, head=1.1, curl=None, thumb=10, arms=0.0):
         b = base()
         self.points = b["points"].astype(np.float64).copy()
         self._macro(man, age, race or {"caucasian": 1}, muscle, weight, height, proportions)
@@ -85,7 +86,7 @@ class Human:
         self._mood("Blink", {"face/eyeBlinkLeft": 1.0, "face/eyeBlinkRight": 1.0})
         self._mood("Talk", {"face/jawOpen": 0.34, "face/mouthFunnel": 0.12, "face/mouthLowerDownLeft": 0.25, "face/mouthLowerDownRight": 0.25})
         self._stand(curl or {}, thumb)
-        self._scale(tall, head)
+        self._scale(tall, head, arms)
 
     # ------------------------------------------------------------- shapes
 
@@ -200,7 +201,7 @@ class Human:
         for name, by in self.moods.items():
             self.moods[name] = np.einsum("pij,pj->pi", blended[:, :3, :3], by)
 
-    def _scale(self, tall, head):
+    def _scale(self, tall, head, arms):
         b = base()
         body = np.unique(b["faces"][self._group("body")])
         low, high = self.points[body, 1].min(), self.points[body, 1].max()
@@ -218,6 +219,10 @@ class Human:
         self.points = (self.points - middle) * k * flip
         for name in self.moods:
             self.moods[name] = self.moods[name] * k * flip
+        for side in "lr" if arms else "":
+            share = self.part_weight(*(f"{bone}_{side}" for bone in ("upperarm", "lowerarm", "hand")), *(f"{f}_0{i}_{side}" for f in ("thumb", "index", "middle", "ring", "pinky") for i in (1, 2, 3)))
+            top, wrist = self._spot(f"joint-{side}-shoulder")[1], self._spot(f"joint-{side}-hand")[1]
+            self.points[:, 1] -= arms * share * np.clip((top - self.points[:, 1]) / (top - wrist), 0, 1)
         self.unit = k  # studs for each of the base's units (a tenth of a metre)
         self.joints = {}
         for name, spot in JOINTS.items():

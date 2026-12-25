@@ -387,6 +387,23 @@ case("they come with the shift, to their own places, and go with it", function()
 	end
 end)
 
+case("whoever stands does so on the ground, not over it", function()
+	local engine, player = visit(3, "Everyone")
+	local at = spots()
+	for _, name in { "Arthur", "Dale", "Maren", "Sienna" } do
+		local model = resident(engine, name)
+		stand(player, model, 6)
+		engine:run(3)
+		local floor = at[name].CFrame.Position.Y
+		for _, side in { "Left", "Right" } do
+			local foot = model:FindFirstChild(side .. "Foot")
+			local sole = (foot.CFrame * v(0, -foot.Size.Y / 2, 0)).Y - floor
+			near(sole, 0, 0.035, `{name}'s {side} foot over the ground`)
+		end
+	end
+	assertClean(engine)
+end)
+
 case("talking: each press asks the next thing, and nobody interrupts an answer", function()
 	local engine, player = visit(1)
 	local arthur = resident(engine, "Arthur")

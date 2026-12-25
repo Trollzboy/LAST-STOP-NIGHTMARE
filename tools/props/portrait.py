@@ -16,6 +16,7 @@ import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import bake  # noqa: E402
+import ghosts  # noqa: E402
 import people  # noqa: E402
 import tailor  # noqa: E402
 
@@ -28,6 +29,10 @@ VIEWS = {  # from where, how high the middle is (share of the height), how much 
     "face3": (38, 0.925, 1.35, 620, 700),
     "chest": (12, 0.78, 2.4, 620, 700),
     "mouth": (0, 0.885, 0.5, 700, 500),
+    "tall": (0, 0.5, 6.9, 420, 900),
+    "tall3": (35, 0.5, 6.9, 420, 900),
+    "bust": (28, 0.84, 2.6, 620, 700),
+    "low": (20, 0.3, 3.4, 620, 700),
 }
 
 
@@ -87,7 +92,7 @@ def main():
     o = parser.parse_args()
     os.makedirs(o.folder, exist_ok=True)
     bake.reset()
-    person = people.PEOPLE[o.name]()
+    person = (people.PEOPLE | ghosts.GHOSTS)[o.name]()
     meshes = person.make(os.path.join(o.folder, "textures"), o.size)
     boxes = tailor.limb_boxes(person.body)
     total = 0

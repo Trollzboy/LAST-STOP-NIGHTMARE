@@ -119,6 +119,15 @@ function CCTVService.isWatching(player: Player): boolean
 	return viewers[player] ~= nil
 end
 
+-- What is on a screen that somebody looks at now: where each of those cameras is and looks.
+function CCTVService.watched(): { CFrame }
+	local list = {}
+	for _, viewer in viewers do
+		table.insert(list, cameras[viewer.camera].CFrame)
+	end
+	return list
+end
+
 local function refreshPrompt()
 	local isDown = SharedState.get("CamerasDown")
 	InteractionService.update(console, {

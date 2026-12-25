@@ -25,6 +25,14 @@ return table.freeze({
 			},
 		},
 		{
+			Title = "If nobody else sees them",
+			FromNight = 2,
+			Lines = {
+				"Some out there have waited since the night nobody was at the counter. They will not hurt you.",
+				"They only come closer while you look away. Light sends them off. So does walking up to them.",
+			},
+		},
+		{
 			Title = "Getting around",
 			Keys = {
 				Keyboard = "Shift runs, Ctrl crouches, F is your flashlight. Tab frees the mouse.",

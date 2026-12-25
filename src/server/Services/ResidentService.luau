@@ -242,7 +242,7 @@ local function appear(name: string)
 	if not spot or residents[name] then
 		return
 	end
-	local model = Cast.build(name, spot.CFrame)
+	local model = Cast.build(name, person.Paint, spot.CFrame)
 	model:SetAttribute("Style", name)
 	model:SetAttribute("BubblePart", "Head")
 	model:SetAttribute("Seat", spot:GetAttribute("Seat"))

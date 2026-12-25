@@ -1,7 +1,7 @@
 --[[
-	Builds the body of one of the eight people from CastManifest: fifteen plain limbs on the joints of their
-	detailed model, so that clients can hang the real meshes on them (client/Motion/Skin). Without those meshes
-	the limbs are what players see, in the colours of ResidentConfig.
+	Builds the body of one of the eight people, or of a ghost, from CastManifest: fifteen plain limbs on the joints
+	of their detailed model, so that clients can hang the real meshes on them (client/Motion/Skin). Without those
+	meshes the limbs are what players see, in the colours of `paint`: { Skin, Shirt, Pants }.
 
 	The body stands on its root, which is anchored: nothing can push it, and it costs no physics. The joints have
 	the names of a Roblox body, so it moves like everybody else (client/Motion).
@@ -10,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local CastManifest = require(Shared.Config.CastManifest)
-local ResidentConfig = require(Shared.Config.ResidentConfig)
 
 local ROOT = Vector3.new(1.4, 2, 1)
 local SHOE = Color3.fromRGB(44, 40, 38)
@@ -61,9 +60,8 @@ end
 	`feet` is where they stand and which way they look. How high the root is over the floor does not matter to
 	anybody else: Humanoid.HipHeight says it, as for every Roblox body.
 ]]
-function Cast.build(name: string, feet: CFrame): Model
+function Cast.build(name: string, paint: any, feet: CFrame): Model
 	local manifest = CastManifest[name]
-	local paint = ResidentConfig.People[name].Paint
 	local hips = manifest.Joints.Root.Y
 
 	local model = Instance.new("Model")

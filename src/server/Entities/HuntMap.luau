@@ -12,6 +12,7 @@ local WaypointGraph = require(Shared.Logic.WaypointGraph)
 
 local LONGEST_LINK = 45
 local HALF_WIDTH = 1.1 -- of the body, for walking past things
+local KNEES = Vector3.new(0, -2, 0) -- below the height it walks at. A pile of pallets is lower than that
 local SEE_THROUGH = 0.3 -- parts more transparent than this do not block sight
 
 local HuntMap = {}
@@ -39,7 +40,10 @@ local function isClear(from: Vector3, to: Vector3): boolean
 	end
 	local side = Vector3.new(-line.Z, 0, line.X).Unit * HALF_WIDTH
 	for _, offset in { Vector3.zero, side, -side } do
-		if workspace:Raycast(from + offset, line, walls) then
+		if
+			workspace:Raycast(from + offset, line, walls)
+			or workspace:Raycast(from + offset + KNEES, line, walls)
+		then
 			return false
 		end
 	end

@@ -24,6 +24,8 @@ Some of what stops there only looks like people. **A sale is permission.** Whate
 | The time clock in the lobby | The one thing he cannot use, until someone lets him |
 | The rear exit opening by itself | He still does his rounds |
 
+**The three who were never served.** On the night the first clerk was gone, three people waited at an empty counter: a salesman, the guest of Room 14, and the mechanic of Bay 3. Nobody served them, so none of them found the way home. They are still outside: see [CAST.md](CAST.md#the-three-ghosts).
+
 ## The nights
 
 Each night adds one new thing to play with and one piece of the story. Players find **documents**: two or three a night, short enough to read while scared.

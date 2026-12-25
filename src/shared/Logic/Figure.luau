@@ -33,6 +33,7 @@ export type Input = {
 	patience: number?,
 	isBusy: boolean?, -- its hands have something to do, so no resting poses
 	seat: number?, -- it sits: how high the seat is over the floor
+	isFrozen: boolean?, -- it stops in the middle of whatever it does, and does not breathe
 	-- A carried box: its middle in the space of the root, half its width, and where on its sides the hands are
 	box: { at: Vector3, half: number, grip: Vector3? }?,
 	-- For players only
@@ -100,6 +101,8 @@ function Figure.new(skeleton: Skeleton, style: any, config: any, seed: number)
 		_swing = 0,
 		_swingSpeed = 0,
 		_breath = 0, -- how many breaths it has taken
+		_holdAt = 0, -- when it holds its breath next, and until when
+		_holdTill = 0,
 		_turned = 0, -- how far the chest has turned along with the head
 		_turnedSpeed = 0,
 		_moving = 0,
@@ -351,6 +354,7 @@ function Figure:_idle(input: Input, dt: number)
 		self._isLooking = self:_dice() < style.LookUp
 		local reach = if self._still > 0 then 0.55 else 0.2
 		self._glance = Vector3.new((self:_dice() - 0.6) * 0.3, (self:_dice() * 2 - 1) * reach, 0)
+			* style.Glance
 	end
 end
 
@@ -374,7 +378,7 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 	end
 	gait:update(spot, yaw, input.mode or "Stand", dt)
 	self:_idle(input, dt)
-	self.layers:update(dt)
+	self.layers:update(dt, input.isFrozen)
 	local crouch, chestMore, headMore, watched = self:_effort(shown)
 
 	local speed = if input.mode == "Slide" then 0 else gait.speed
@@ -408,7 +412,7 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 		if not foot.swing or foot.swing > 0.85 then
 			local hip = bones[side.name .. "Hip"]
 			local across = Vector3.new(ankle.X - hip.X, 0, ankle.Z - hip.Z).Magnitude
-			local reach = leg * 0.985
+			local reach = leg * style.Reach
 			local up = math.sqrt(math.max(reach * reach - across * across, 0.2 * reach * reach))
 			highest = math.min(highest, ankle.Y + up - hip.Y)
 		end
@@ -425,7 +429,13 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 	end
 
 	-- Hips
-	self._breath += dt / style.Breath * (1 + style.Slip * math.sin(0.9 * self._time))
+	if style.Holds and self._time >= self._holdAt then
+		self._holdTill = self._holdAt + self:_between(style.Holds)
+		self._holdAt = self._holdTill + style.Breath * (1.5 + 2 * self:_dice())
+	end
+	if not input.isFrozen and self._time >= self._holdTill then
+		self._breath += dt / style.Breath * (1 + style.Slip * math.sin(0.9 * self._time))
+	end
 	local breath = math.sin(2 * math.pi * self._breath)
 	local straight = bones.Root.Y
 	local drop = math.max((style.Bend + crouch + 0.03 * running) * leg, straight - highest)
@@ -465,7 +475,8 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 			self.lowerLeg,
 			bones[name .. "Knee"].X,
 			toes.XVector,
-			1
+			1,
+			style.LegEase
 		)
 		pose[name .. "Hip"] = hipTurn:Inverse() * thigh
 		pose[name .. "Knee"] = thigh:Inverse() * shin

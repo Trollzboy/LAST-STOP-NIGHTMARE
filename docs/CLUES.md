@@ -6,6 +6,8 @@ Every object in this pass had to answer one question: *which fact of the story d
 
 Most of them mean one thing on Night 1 and another once you know who the man in the red uniform is. That second meaning is the point.
 
+The [three ghosts](CAST.md#the-three-ghosts) are part of the same story: they were at the counter the night nobody was behind it.
+
 ## The places
 
 | Where | What you see | What it turns out to mean |

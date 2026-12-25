@@ -29,7 +29,7 @@ local persons: { [Player]: any } = {}
 
 --[[
 	How much of our movement a body gets: all when near, none when far away or behind the camera. `isAlone` is for
-	bodies without a simple animation for far away: residents would stand up from their stools.
+	bodies without a simple animation for far away: residents would stand up from their stools, and ghosts too.
 ]]
 local function weightOf(root: BasePart?, eye: CFrame, isAlone: boolean?): number
 	if not root then
@@ -60,7 +60,7 @@ local function step(dt: number)
 	-- Whom players look at: each other, customers and the Attendant.
 	local heads: { BasePart } = {}
 	for _, mover in walkers do
-		if mover.body then
+		if mover.body and not mover.isGhost then -- whoever sees one has to say so
 			table.insert(heads, mover.body.head)
 		end
 	end
@@ -70,7 +70,7 @@ local function step(dt: number)
 		end
 	end
 	for _, mover in walkers do
-		mover:update(dt, weightOf(rootOf(mover), eye, mover.isResident))
+		mover:update(dt, weightOf(rootOf(mover), eye, mover.isResident or mover.isGhost))
 	end
 	for _, mover in persons do
 		mover:update(dt, weightOf(rootOf(mover), eye), heads)
@@ -91,7 +91,8 @@ function MotionController.callOut(player: Player, number: number)
 	if callOut.Marks then
 		local best = TeamConfig.MarkRange
 		for _, mover in walkers do
-			local head = mover.body and not mover.isResident and mover.body.head
+			local isCustomer = not mover.isResident and not mover.isGhost
+			local head = mover.body and isCustomer and mover.body.head
 			local distance = head and (head.Position - person.body.root.Position).Magnitude or math.huge
 			if distance < best then
 				best, at = distance, head.Position
@@ -125,7 +126,7 @@ function MotionController.movers(): ({ [Model]: any }, { [Player]: any })
 end
 
 function MotionController.start()
-	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant, RuntimeTags.Resident } do
+	for _, tag in { RuntimeTags.Customer, RuntimeTags.Attendant, RuntimeTags.Resident, RuntimeTags.Ghost } do
 		local function add(model: Instance)
 			-- A car is a customer too, but it has no Style.
 			if model:IsA("Model") and model:GetAttribute("Style") and not walkers[model] then

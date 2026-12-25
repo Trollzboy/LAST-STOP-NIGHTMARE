@@ -31,6 +31,7 @@ end
 	aside   how far the upper bone starts beside its joint, along the hinge. Shoulders have this, hips do not
 	right   roughly which way the hinge should point: to the right of the body
 	bend    1 to bend forward, like a knee; -1 to bend back, like an elbow
+	ease    how much of its length is given out slowly, if not EASE. Little of it: stiff, and straight
 	Returns how both bones are turned. If the place is out of reach, the limb points at it.
 ]]
 function Limb.solve(
@@ -40,7 +41,8 @@ function Limb.solve(
 	lower: number,
 	aside: number,
 	right: Vector3,
-	bend: number
+	bend: number,
+	ease: number?
 ): (CFrame, CFrame)
 	local gap = to - from
 	local far = gap.Magnitude
@@ -56,9 +58,10 @@ function Limb.solve(
 		along = if distance > 1e-4 then rest / distance else hingeFor(hinge, -UP)
 	end
 	local length = upper + lower
-	local free = length * (1 - EASE)
+	local slow = ease or EASE
+	local free = length * (1 - slow)
 	if distance > free then
-		distance = free + length * EASE * (1 - math.exp((free - distance) / (length * EASE)))
+		distance = free + length * slow * (1 - math.exp((free - distance) / (length * slow)))
 	end
 	distance = math.clamp(distance, math.abs(upper - lower) + 0.01, length * STRAIGHTEST)
 	local cosine = (upper * upper + distance * distance - lower * lower) / (2 * upper * distance)

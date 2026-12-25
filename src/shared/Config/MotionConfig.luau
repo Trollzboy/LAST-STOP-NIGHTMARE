@@ -39,7 +39,9 @@ local Styles = {
 		WalkWidth = 0.62, -- narrower while walking
 		Splay = 9, -- toes point outward
 		Stagger = 0.05, -- one foot in front while standing
+		Near = 0.1, -- how far from its place a foot may stand, in leg lengths
 		Bend = 0.035, -- how soft the knees are
+		Reach = 0.985, -- how straight a leg can get, as a share of its length. LegEase: see ease in Logic/Limb
 		-- Hips and chest
 		Sway = 0.3, -- how much the weight goes over the standing foot
 		HipTurn = 9,
@@ -49,6 +51,7 @@ local Styles = {
 		Lean = 5, -- forward, at full speed
 		Breath = 4.2, -- seconds
 		BreathSize = 1.4,
+		-- Holds: seconds it holds its breath now and then, if it does. Lit: the pose it takes in a flashlight's beam
 		Slip = 0, -- how uneven it is: from 0 to 0.9
 		Torso = 0.22, -- how much of a look to the side the chest turns along. Follow: how fast, if not with the head
 		Shift = { 5, 11 }, -- seconds between leaning on one leg and on the other
@@ -61,6 +64,7 @@ local Styles = {
 		Head = { 0, 0, 0 },
 		LookRange = 16, -- studs. Closer people are looked at
 		LookUp = 0.75, -- how much of the time someone near is looked at
+		Glance = 1, -- how far it looks around when there is nobody to look at
 		LookSpeed = 7,
 		MostLook = 72, -- degrees to the side. Nobody turns their head round
 		-- What they do while they wait
@@ -321,6 +325,104 @@ local Styles = {
 		Fidgets = {},
 		Talks = { "TalkRight" },
 	},
+
+	-- The three ghosts. See GhostConfig. They hold still far too well, and each is wrong in its own way.
+	-- Straight up, head back, and it tilts from one side to the other as slowly as a clock.
+	LateCheckout = {
+		Stride = 0.8,
+		StepHeight = 0.03,
+		Stance = 0.95,
+		WalkWidth = 0.7,
+		Stagger = 0.012,
+		Near = 0.025,
+		Bend = 0.002, -- knees would come through the cloth
+		Reach = 0.996,
+		LegEase = 0.004,
+		Splay = 6,
+		Hunch = -2,
+		Lean = 0,
+		Sway = 0.1,
+		HipRoll = 1,
+		ArmSwing = 3,
+		ArmOut = 7,
+		Head = { 9, 0, 0 },
+		Breath = 5.5,
+		BreathSize = 1.1,
+		Holds = { 1.8, 3.2 },
+		Torso = 0.3,
+		Follow = 2.2,
+		ShiftSize = 0,
+		LookRange = 90,
+		LookUp = 1,
+		LookSpeed = 1.1,
+		MostLook = 40,
+		Glance = 0,
+		Rests = { "Tilting" },
+		Fidgets = {},
+		Talks = {},
+	},
+	-- Her head hangs, and her hair with it. It was modelled for 34 degrees: then it falls straight down.
+	Vacancy = {
+		Stride = 0.6,
+		StepHeight = 0.02,
+		Stance = 0.78,
+		WalkWidth = 0.4,
+		Stagger = 0.012,
+		Near = 0.025,
+		Bend = 0.002, -- knees would come through the cloth
+		Reach = 0.996,
+		LegEase = 0.004,
+		Splay = -4,
+		Hunch = 9,
+		Lean = 0,
+		Sway = 0.36,
+		HipRoll = 6,
+		ArmSwing = 4,
+		ArmOut = 7,
+		Elbow = 4,
+		Head = { -34, 0, 0 },
+		Breath = 6.5,
+		BreathSize = 1.8,
+		Slip = 0.5,
+		Holds = { 1.8, 3.2 },
+		Shift = { 11, 19 },
+		ShiftSize = 0.3,
+		LookUp = 0,
+		LookSpeed = 5,
+		Glance = 0,
+		Lit = "Snap",
+		Rests = { "Hang" },
+		Fidgets = {},
+		Talks = {},
+	},
+	-- Low on his heels beside a pillar, hands between his knees. He goes on working.
+	BayThree = {
+		Stride = 0.5,
+		StepHeight = 0.08,
+		Stance = 1.5,
+		WalkWidth = 1.35,
+		Splay = 24,
+		Hunch = 14,
+		Lean = 0,
+		Sway = 0.3,
+		HipRoll = 5,
+		ArmSwing = 4,
+		Head = { 16, 0, 0 },
+		Breath = 2.6,
+		BreathSize = 3,
+		Slip = 0.4,
+		Holds = { 1.8, 3.2 },
+		ShiftSize = 0.12,
+		LookRange = 60,
+		LookUp = 0.7,
+		LookSpeed = 1.6,
+		MostLook = 58,
+		Glance = 0.4,
+		Lit = "Floor",
+		Rests = { "Crouched" },
+		Fidgets = {},
+		Talks = {},
+	},
 }
 
 local Poses = {
@@ -491,6 +593,41 @@ local Poses = {
 		Out = 1.8,
 		Chest = { -4, 0, 0 },
 		Head = { -27, 0, 0 },
+	},
+
+	-- The ghosts
+	Tilting = {
+		Order = 1,
+		In = 2,
+		Out = 2,
+		Low = true,
+		Sway = { What = "Head", By = { 0, 0, 13 }, Every = 11 },
+	},
+	Snap = { -- all at once, and only sideways
+		Order = 6,
+		In = 0.09,
+		Out = 1.6,
+		Head = { 0, 18, 0 },
+	},
+	Crouched = {
+		Order = 1,
+		In = 0.5,
+		Out = 0.8,
+		Low = true,
+		Right = { -0.2, -0.66, 0.66 },
+		Left = { -0.16, -0.72, 0.58 },
+		RightOut = 20,
+		LeftOut = 20,
+		Crouch = 0.5,
+		Chest = { -24, 0, 0 },
+		Head = { 8, 0, 0 },
+	},
+	Floor = { -- he cannot bear the light
+		Order = 6,
+		In = 0.7,
+		Out = 1.8,
+		Chest = { -7, 0, 0 },
+		Head = { -76, 0, 0 },
 	},
 
 	-- Now and then

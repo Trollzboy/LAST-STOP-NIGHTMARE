@@ -259,6 +259,7 @@ case("import: also found when Rojo brings them in from assets", function()
 		"ImportedNeglect",
 		"ImportedMotel",
 		"ImportedPeople",
+		"ImportedGhosts",
 	}
 	local project = require("@lune/fs").readFile("default.project.json")
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
@@ -349,8 +350,9 @@ case("import: each file works without the others", function()
 			end
 			shown += if isThere then 1 else 0
 		end
-		-- The people are not part of the map: tests/cast
-		local least = ({ LastStopStory = 13, LastStopMotel = 30, LastStopPeople = 0 })[file] or 51
+		-- People and ghosts are not part of the map: tests/cast and tests/ghosts
+		local least = ({ LastStopStory = 13, LastStopMotel = 30, LastStopPeople = 0, LastStopGhosts = 0 })[file]
+			or 51
 		assert(shown >= least, `{file}: {shown}`)
 	end
 end)

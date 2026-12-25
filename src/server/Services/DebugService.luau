@@ -5,9 +5,11 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local AnomalyConfig = require(Shared.Config.AnomalyConfig)
 local Customers = require(Shared.Config.Customers)
+local GhostConfig = require(Shared.Config.GhostConfig)
 local NightConfig = require(Shared.Config.NightConfig)
 local PageConfig = require(Shared.Config.PageConfig)
 local WeatherConfig = require(Shared.Config.WeatherConfig)
+local GhostBrain = require(Shared.Logic.GhostBrain)
 local Story = require(Shared.Logic.Story)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
@@ -17,6 +19,7 @@ local AnomalyService = require(script.Parent.AnomalyService)
 local CrewService = require(script.Parent.CrewService)
 local CustomerService = require(script.Parent.CustomerService)
 local DataService = require(script.Parent.DataService)
+local GhostService = require(script.Parent.GhostService)
 local NightDirectorService = require(script.Parent.NightDirectorService)
 local ResidentService = require(script.Parent.ResidentService)
 local ShiftService = require(script.Parent.ShiftService)
@@ -25,8 +28,10 @@ local DAWN_IN_SECONDS = 5
 
 local DebugService = {}
 
--- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Resident:Maren", "Weather:Storm", "Down", "Coins", "Nights",
--- "Pages" or "Dawn"
+local ghost = 0 -- the last one "Ghost:Next" brought
+
+-- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Resident:Maren", "Ghost:Vacancy", "Weather:Storm", "Down",
+-- "Coins", "Nights", "Pages" or "Dawn"
 local function execute(player: Player, command: string)
 	local kind, name = command:match("^(%a+):?(%a*)$")
 	if kind == "Event" then
@@ -46,6 +51,16 @@ local function execute(player: Player, command: string)
 		end
 	elseif kind == "Resident" then
 		ResidentService.show(name)
+	elseif kind == "Ghost" then
+		-- "Ghost:Next" brings the three by turns.
+		local names = GhostBrain.tonight(GhostConfig, math.huge)
+		if name == "Next" then
+			ghost = ghost % #names + 1
+			name = names[ghost]
+		end
+		if GhostService.show(name, player) then
+			Notify.player(player, `Test: {name} comes when nobody looks`, "Info")
+		end
 	elseif kind == "Weather" then
 		-- Every client looks at it. The night's own weather is back with "Weather:Own".
 		SharedState.set("TestWeather", if WeatherConfig.Plans[name] then name else nil)

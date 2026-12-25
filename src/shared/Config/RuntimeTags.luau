@@ -25,6 +25,16 @@ return table.freeze({
 		                                          themselves, so it is smooth
 	]]
 	Resident = "Resident",
+	--[[
+		One of the three ghosts. See GhostConfig. Attributes:
+		  Style     which of them, as for a resident
+		  At        where its feet are and which way it looks. Clients move the body there, but not while they look
+		  Moving    true while it walks
+		  Lit       true while a flashlight shines on it
+		  Follows   the UserId of the player it follows
+		  Leaves    how it goes: a name in GhostConfig.Fades. LeavesAt: since when; LeavesTo: the way it backs off
+	]]
+	Ghost = "Ghost",
 	-- The Attendant's body.
 	Attendant = "Attendant",
 	--[[

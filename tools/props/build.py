@@ -51,6 +51,9 @@ FILES = {
     "LastStopPeople": {
         "people": ("Arthur", "Tomasz", "Maren", "Ray", "Elena", "Briggs", "Sienna", "Dale"),
     },
+    "LastStopGhosts": {
+        "ghosts": ("LateCheckout", "Vacancy", "BayThree"),
+    },
 }
 SETS = {module: names for sets in FILES.values() for module, names in sets.items()}
 OUT = os.path.join(ROOT, "assets", "props")

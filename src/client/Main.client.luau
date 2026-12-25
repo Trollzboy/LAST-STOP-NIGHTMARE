@@ -63,6 +63,7 @@ for _, name in
 		"BodySoundController",
 		"WorldSoundController",
 		"ResidentController",
+		"GhostController",
 		"DangerController",
 		"HidingController",
 		"CameraController",

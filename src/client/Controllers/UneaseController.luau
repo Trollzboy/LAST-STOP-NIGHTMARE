@@ -21,6 +21,7 @@ local Focus = require(Client.UI.Focus)
 local Modal = require(Client.UI.Modal)
 local Kinds = require(Client.Unease.Kinds)
 local Sight = require(Client.Unease.Sight)
+local GhostController = require(script.Parent.GhostController)
 local PropController = require(script.Parent.PropController)
 local ShiftClock = require(script.Parent.ShiftClock)
 
@@ -41,6 +42,7 @@ local function isBusy(): boolean
 		or SharedState.get("Danger") ~= nil
 		or SharedState.get("Power") == false
 		or SharedState.get("CamerasDown") == true
+		or GhostController.isAnyThere()
 		or player:GetAttribute("Downed") ~= nil
 		or player:GetAttribute("Hiding") ~= nil
 		or os.clock() - hushedAt < HUSH_SECONDS

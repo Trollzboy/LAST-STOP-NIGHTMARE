@@ -1120,10 +1120,143 @@ def DialTone(rng):
     return x * 0.4 + hiss(s, shape([(300, -12), (1200, 0), (3000, -6), (3600, -40)]), rng) * 0.02
 
 
+# ---------------------------------------------------------------- the three ghosts. See docs/CAST.md
+
+
+@sound(loop=True)
+def GhostHum(rng):
+    """The Late Checkout: 58 hertz, like a fridge in an empty room. Small speakers only play what is above it."""
+    s = 6
+    t = clock(s)
+    x = sum(db(level) * np.sin(2 * np.pi * 58 * k * t + k) for k, level in ((1, 0), (2, -5), (3, -9), (4, -15), (6, -21)))
+    beat = 0.72 + 0.28 * np.sin(2 * np.pi * t / 3)
+    return x * beat * 0.5 + hiss(s, shape([(80, -10), (180, 0), (420, -12), (1500, -40)]), rng) * 0.05
+
+
+@variants(["CoatDrag1", "CoatDrag2"])
+def coat_drag(rng, i):
+    """Wet wool over asphalt, one step long."""
+    s = 1.3
+    t = clock(s)
+    pull = np.interp(t, [0, 0.16, 0.5, 0.86, 1.3], [0, 1, 0.55, 0.8, 0]) ** 1.3
+    wool = hiss(s, shape([(120, -14), (320, -2), (700, 0), (1600, -8), (4200, -26)]), rng) * pull * wander(s, 14, rng, 0.45, 1)
+    grit = hiss(s, shape([(1200, -20), (2600, 0), (5200, -8), (9000, -30)]), rng) * pull**2 * wander(s, 30, rng, 0, 1) ** 2
+    drip = np.zeros(len(t))
+    for at in rng.uniform(0.3, 1.1, 3 + i):
+        d = clock(0.07)
+        one = sweep(rng.uniform(700, 1200) * (1 + 0.7 * d / 0.07)) * np.exp(-d / 0.014)
+        k = count(at)
+        drip[k : k + len(one)] += one[: len(drip) - k] * rng.uniform(0.2, 0.5)
+    return room(wool / np.abs(wool).max() + 0.16 * grit / np.abs(grit).max() + 0.12 * drip, 0.6, -14, rng, 2200)
+
+
+@sound()
+def CaseLatch(rng):
+    """The latch of a sample case: open, and shut again. Recording: metalLatch."""
+    click = band(speed(recording("metalLatch"), 1.25), 500, 7000)
+    tone = ring(0.3, [(2140, 0, 0.12), (3380, -5, 0.08), (930, -8, 0.1)], rng)
+    return room(mix(1.1, (click, 0, 0), (tone, 0.004, -17), (click, 0.46, -5), (tone, 0.463, -20)), 0.9, -10, rng, 3000)
+
+
+@sound()
+def CoatHiss(rng):
+    """The Late Checkout in the light: his coat stirs, low and without wind."""
+    s = 2.1
+    t = clock(s)
+    swell = np.interp(t, [0, 0.5, 1.3, 2.1], [0, 0.7, 1, 0]) ** 1.5
+    low = hiss(s, shape([(90, -12), (240, 0), (520, -6), (1100, -20)]), rng) * swell
+    high = hiss(s, shape([(1500, -20), (3200, 0), (6200, -5), (11000, -30)]), rng) * swell**2 * wander(s, 9, rng, 0.3, 1)
+    return room(low / np.abs(low).max() * 0.7 + high / np.abs(high).max() * 0.35, 0.7, -12, rng, 2600)
+
+
+@variants(["BareStep1", "BareStep2", "BareStep3"])
+def bare_step(rng, i):
+    """A wet bare foot, put down flat. Recording: impactSoft_heavy."""
+    weight = band(speed(recording(f"impactSoft_heavy_00{i}"), 0.95), 70, 700)
+    t = clock(0.16)
+    slap = band(rng.normal(size=len(t)), 700, 4600) * np.minimum(t / 0.0012, 1) * np.exp(-t / (0.016 + 0.004 * i))
+    peel = band(rng.normal(size=len(t)), 1500, 6500) * np.exp(-(((t - 0.09) / 0.02) ** 2)) * 0.22
+    return room(mix(0.5, (weight, 0, -5), ((slap + peel) / np.abs(slap).max(), 0.003, 0)), 0.45, -13, rng, 2600)
+
+
+@sound()
+def NearBreath(rng):
+    """The Vacancy breathes out, dry, close to an ear. No voice in it."""
+    s = 1.9
+    t = clock(s)
+    swell = np.interp(t, [0, 0.12, 0.45, 1.2, 1.9], [0, 0.75, 1, 0.45, 0]) ** 1.4
+    mouth = hiss(s, shape([(250, -22), (600, -7), (1150, 0), (1900, -7), (2700, -2), (4200, -14), (8000, -24), (13000, -44)]), rng)
+    dry = 0.75 + 0.25 * np.clip(wander(s, 26, rng, -0.5, 1.4), 0, 1)
+    return mouth * swell * dry
+
+
+@variants(["Bedspring1", "Bedspring2"])
+def bedspring(rng, i):
+    """Somebody sits up in a bed nobody has slept in. Recordings: creak1, creak3."""
+    s = 1.7
+    frame = band(speed(recording(("creak1", "creak3")[i]), (0.72, 0.8)[i]), 200, 2400)
+    layers = [(frame, 0, -4)]
+    for k, at in enumerate((0.05, 0.31, 0.44, 0.9)[: 3 + i]):
+        t = clock(0.55)
+        base = rng.uniform(560, 900)
+        wobble = base * (1 + 0.05 * np.sin(2 * np.pi * rng.uniform(7, 11) * t) * np.exp(-t / 0.2))
+        coil = sum(db(level) * sweep(wobble * r) for r, level in ((1, 0), (2.32, -7), (3.87, -13))) * np.exp(-t / 0.13) * np.minimum(t / 0.006, 1)
+        layers.append((coil, at, -9 - 2 * k))
+    return room(mix(s, *layers), 0.5, -9, rng, 1500)
+
+
+@variants(["WrenchTap1", "WrenchTap2"])
+def wrench_tap(rng, i):
+    """Bay Three at work: twice on a pipe, not hard. Recording: impactMetal_light."""
+    hit = band(speed(recording(f"impactMetal_light_00{i}"), 1.1), 300, 6000)
+    base = (873, 861)[i]
+    tone = ring(0.9, [(base, 0, 0.5), (base * 2.32, -6, 0.32), (base * 4.25, -13, 0.18)], rng)
+    return room(mix(1.2, (hit, 0, 0), (tone, 0.002, -9), (hit, 0.27, -6), (tone, 0.272, -14)), 1.2, -9, rng, 2600, early=0.03)
+
+
+@sound()
+def Wheeze(rng):
+    """Bay Three breathes: in, too short, and out, through something that rattles."""
+    s = 2.6
+    t = clock(s)
+    into = np.interp(t, [0, 0.1, 0.55, 0.75], [0, 0.7, 1, 0], right=0)
+    out = np.interp(t, [0.95, 1.1, 1.6, 2.6], [0, 1, 0.6, 0], left=0)
+    air = hiss(s, shape([(180, -18), (420, -3), (800, 0), (1500, -8), (3000, -14), (6500, -34)]), rng)
+    thin = sweep(612 + 34 * np.sin(2 * np.pi * 1.7 * t)) + 0.5 * sweep(1010 + 40 * np.sin(2 * np.pi * 2.3 * t))
+    rattle = 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * (24 - 3 * t) * t))
+    x = air / np.abs(air).max() * (0.7 * into + out * rattle) + 0.035 * thin * (into**2 + 0.8 * out**2) * wander(s, 12, rng, 0.2, 1)
+    return room(x, 0.7, -14, rng, 1900)
+
+
+@sound()
+def Hydraulic(rng):
+    """A lift in a closed bay lets its air go."""
+    s = 2.2
+    t = clock(s)
+    burst = np.minimum(t / 0.02, 1) * np.exp(-t / 0.55)
+    air = hiss(s, shape([(300, -26), (1100, -8), (2800, 0), (5600, -4), (10000, -20)]), rng) * burst
+    sink = sweep(96 - 26 * t / s) * np.exp(-t / 0.8) * np.minimum(t / 0.1, 1)
+    knock_ = band(speed(recording("impactMetal_heavy_001"), 0.6), 60, 900)
+    return room(mix(s, (air / np.abs(air).max(), 0, 0), (sink * 0.4, 0, -6), (knock_, 1.35, -14)), 1.3, -8, rng, 2400)
+
+
+@sound()
+def GhostGone(rng):
+    """Fog closes where somebody stood. Air that comes back, and nothing after it."""
+    s = 2.4
+    t = clock(s)
+    draw = np.interp(t, [0, 0.42, 0.5, 2.4], [0, 1, 0.5, 0]) ** 1.7
+    air = hiss(s, shape([(70, -10), (190, 0), (480, -4), (1300, -15), (4000, -32)]), rng) * draw
+    low = sweep(88 - 22 * np.clip(t / 0.6, 0, 1)) * np.interp(t, [0, 0.4, 1.4, 2.4], [0, 1, 0.3, 0]) ** 2
+    return room(air / np.abs(air).max() + 0.35 * low, 1.2, -9, rng, 1300)
+
+
 # New ones go at the end, so that the others stay at the seconds they are at: somebody may have uploaded the file.
 NIGHT = [
     "Rain", "RainRoof", "RainGlass", "Drips", "WindTrees", "Highway", "Thunder1", "Thunder2", "Groan1", "Groan2",
     "Clang1", "Clang2", "Knock1", "Knock2", "Rattle", "Ajar", "Dying", "DialTone",
+    "GhostHum", "CoatDrag1", "CoatDrag2", "CaseLatch", "CoatHiss", "BareStep1", "BareStep2", "BareStep3", "NearBreath",
+    "Bedspring1", "Bedspring2", "WrenchTap1", "WrenchTap2", "Wheeze", "Hydraulic", "GhostGone",
 ]
 TOGETHER = "NightSounds"
 AROUND = 0.35  # seconds of the loop's own other end before and after it, so that its seam is as smooth as its middle

@@ -30,7 +30,7 @@ local PITCH_SPEED = 16 -- radians a second
 local LIFT_SPEED = 3 -- leg lengths a second
 local TOE_UP, HEEL_UP = math.rad(20), math.rad(48)
 local STEP_SECONDS = 0.3 -- of a small step while standing
-local NEAR, NEAR_YAW = 0.1, math.rad(16) -- how far from its place a foot may stand
+local NEAR_YAW = math.rad(16) -- how far a foot may be turned from how it should stand
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
@@ -44,7 +44,7 @@ local function angleTo(from: number, to: number): number
 	return (to - from + math.pi) % (2 * math.pi) - math.pi
 end
 
--- style: Stride, StepHeight, Stance, Splay. See MotionConfig.
+-- style: Stride, StepHeight, Stance, Splay, Stagger, Near. See MotionConfig.
 function Gait.new(leg: number, hipWidth: number, style: any)
 	return setmetatable({
 		leg = leg,
@@ -175,7 +175,7 @@ function Gait:_settle(dt: number)
 		if foot.swing then
 			swinging = foot
 		else
-			local gap = (foot.at - self:_neutral(foot)).Magnitude / (NEAR * self.leg)
+			local gap = (foot.at - self:_neutral(foot)).Magnitude / (self.style.Near * self.leg)
 			local turn = math.abs(angleTo(foot.yaw, self.yaw - foot.side * self.style.Splay)) / NEAR_YAW
 			if math.max(gap, turn) > most then
 				worst, most = foot, math.max(gap, turn)

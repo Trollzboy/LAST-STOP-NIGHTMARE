@@ -31,6 +31,7 @@ return table.freeze({
 	PropCover = "PropCover", -- hidden once the prop named in its CoveredBy attribute is there
 	TitleShot = "TitleShot", -- a camera shot for the title screen; see Controllers/TitleScreenController
 	ResidentSpot = "ResidentSpot", -- where one of the regulars is; Who, To, Seat. See ResidentConfig
+	GhostSpot = "GhostSpot", -- where a ghost can stand; Who says which. See GhostConfig
 	LightZone = "LightZone", -- a box; Place says which look in LookConfig it has inside
 	AirZone = "AirZone", -- a box; Effect ("Mist" or "Dust") says what drifts there; see EffectConfig
 	LampBeam = "LampBeam", -- a lamp with light in the air under it: BeamLength, BeamWidth, Moths

@@ -12,7 +12,6 @@ local SharedState = require(Shared.SharedState)
 local ShiftClock = require(script.Parent.Controllers.ShiftClock)
 
 local UPDATE_SECONDS = 0.1
-local TEST_HOUR = 3
 local TEST_FASTER = 6
 local NONE: Logic.Now = { Rain = 0, Fog = 0, Wind = 0, Wet = 0 } -- to compare with, and for the tests
 
@@ -29,7 +28,7 @@ local function read(): boolean
 		goal, shown = NONE, table.clone(NONE)
 		return true
 	elseif test and WeatherConfig.Plans[test] then
-		goal = Logic.at(test, 0, TEST_HOUR)
+		goal = Logic.at(test, 0, WeatherConfig.TestHour)
 		return true
 	end
 	local hour = ShiftClock.hour()

@@ -20,6 +20,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | Customers speak their lines, with Roblox's own voices | Done | **Waiting for you**: do they work in your game, and how do they sound ([checklist](SOUND.md#studio-checklist)) |
 | First person: camera, arms, moving, flashlight, screen, sound | Done | **Waiting for you**: how it feels ([checklist](FIRST_PERSON.md#studio-checklist)) |
 | The motel and its eight people (part 1 of 3 of your entity bible) | Done | **Waiting for you**: import `LastStopMotel.fbx` and `LastStopPeople.fbx`, then meet them ([checklist](CAST.md#studio-checklist)) |
+| The three ghosts (part 2 of 3) | Done | **Waiting for you**: import `LastStopGhosts.fbx`, then find them ([checklist](CAST.md#studio-checklist)) |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
 ## 1. Concept analysis
@@ -83,7 +84,8 @@ src/
     Presence.luau           who is playing, and who has stopped without leaving
     Services/               one module per service
     Customers/              customer bodies, cars, walking and speech
-    Residents/              bodies of the eight people of the motel
+    Residents/              bodies of the eight people of the motel, and of the ghosts
+    Ghosts/                 what the ghosts know: who looks where
     Behaviours/             what each kind of customer does, step by step (Shopper, Driver)
     Events/                 one module per Night Director event
     Entities/               the Attendant and the markers it walks along
@@ -111,6 +113,7 @@ docs/
 | MoveService *(added)* | Who may sprint or crouch, their breath and their speed | First person |
 | FlashlightService *(added)* | Who has their flashlight on | First person |
 | ResidentService *(added)* | The people of the motel: who is there, what they say, where they walk | Entity bible |
+| GhostService *(added)* | The three ghosts: when they come, where they stand, how they walk while nobody looks | Entity bible |
 | CustomerService | Spawning, queues, movement, patience | Phase 2 |
 | StockService *(added)* | Shelf stock, supply boxes, restocking | Phase 2 |
 | RegisterService *(added)* | The queue, scanning and payment | Phase 2 |
@@ -584,3 +587,17 @@ Part 1 of your entity bible. Who they are, what is odd about each and what to te
 | Two more heads instead of a face that moves | Roblox can move faces only of heads made in Studio by hand. Shut eyes and an open mouth are enough at this distance. |
 | Lamps far from the camera go out | With the motel the station has all the lamps it may have. The lobby is far away and nobody sees both. |
 | Regulars leave voices for the guests of the story | Roblox makes few new lines a minute, and the story comes first. |
+
+### The three ghosts (after the motel)
+
+Part 2 of your entity bible. What each does and how to test it is in [CAST.md](CAST.md#the-three-ghosts).
+
+| Choice | Reason |
+|---|---|
+| They are the travellers whom nobody served | It ties them to the story's one rule, instead of three legends that have nothing to do with it. |
+| They only move while nobody looks | One rule for all three, which players find out by themselves and can tell each other. |
+| They cannot hurt anybody | The Attendant is the danger. A second one would make his warnings mean less, and a scare that costs money feels unfair. |
+| Each needs a reason: rain, a question about Room 14, a blackout | Players can cause two of the three, and will dare each other to. |
+| The server decides where they are, each device holds them still | A slow connection would otherwise show the one thing nobody may see. |
+| They vanish when the Attendant is about | Nobody has to guess which of two figures is the one to run from. |
+| They back away without moving their legs | It is seen for two seconds, and it is the only thing in the game that moves like that and is not a customer. |

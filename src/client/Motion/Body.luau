@@ -74,10 +74,13 @@ function Body.find(model: Model): any
 		end
 	end
 	local foot, hand = joints.LeftAnkle.Part1, joints.LeftWrist.Part1
+	-- How high the ankle is over the middle of the foot. It is also behind it, and that must not count.
+	local ankle = joints.LeftAnkle.C1
+	local overFoot = (turns.LeftAnkle * ankle.Rotation:Inverse() * ankle.Position).Y
 	local skeleton: Figure.Skeleton = {
 		bones = bones,
 		ground = -(root.Size.Y / 2 + humanoid.HipHeight),
-		sole = joints.LeftAnkle.C1.Position.Magnitude + foot.Size.Y / 2,
+		sole = overFoot + foot.Size.Y / 2,
 		foot = foot.Size.Z * 0.35,
 		palm = joints.LeftWrist.C1.Position.Magnitude + hand.Size.Y * 0.3,
 	}

@@ -76,6 +76,8 @@ return table.freeze({
 	},
 	EarlierOrLater = 0.35, -- hours. No two nights change at the same minute
 
+	TestHour = 3, -- the hour of a plan that the test menu shows
+
 	-- On the title screen and in the lobby.
 	Idle = { Rain = 0, Fog = 0.35, Wind = 0.3, Wet = 0.6 },
 	-- How fast it may change on a screen, for every second: a night may begin in another weather than the last.

@@ -15,6 +15,33 @@
   "loudness": -17.0,
   "peak": -10.9
  },
+ "BareStep1": {
+  "seconds": 0.447,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -2.1,
+  "file": "NightSounds",
+  "from": 145.0845
+ },
+ "BareStep2": {
+  "seconds": 0.48,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.7,
+  "file": "NightSounds",
+  "from": 145.932
+ },
+ "BareStep3": {
+  "seconds": 0.507,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -3.5,
+  "file": "NightSounds",
+  "from": 146.8117
+ },
  "BedBack": {
   "seconds": 32.0,
   "loop": true,
@@ -56,6 +83,24 @@
   "stereo": true,
   "loudness": -23.0,
   "peak": -11.6
+ },
+ "Bedspring1": {
+  "seconds": 1.089,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -8.6,
+  "file": "NightSounds",
+  "from": 149.9996
+ },
+ "Bedspring2": {
+  "seconds": 1.54,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.8,
+  "file": "NightSounds",
+  "from": 151.4883
  },
  "BoxDown": {
   "seconds": 0.44,
@@ -127,6 +172,15 @@
   "loudness": -17.0,
   "peak": -15.2
  },
+ "CaseLatch": {
+  "seconds": 0.921,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.7,
+  "peak": -3.0,
+  "file": "NightSounds",
+  "from": 141.0776
+ },
  "Caught": {
   "seconds": 2.85,
   "loop": false,
@@ -158,6 +212,33 @@
   "stereo": false,
   "loudness": -17.0,
   "peak": -3.4
+ },
+ "CoatDrag1": {
+  "seconds": 1.526,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.0,
+  "file": "NightSounds",
+  "from": 137.186
+ },
+ "CoatDrag2": {
+  "seconds": 1.566,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.5,
+  "file": "NightSounds",
+  "from": 139.1121
+ },
+ "CoatHiss": {
+  "seconds": 2.285,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -8.9,
+  "file": "NightSounds",
+  "from": 142.399
  },
  "Compressor": {
   "seconds": 1.747,
@@ -298,6 +379,24 @@
   "loudness": -23.0,
   "peak": -10.8
  },
+ "GhostGone": {
+  "seconds": 2.534,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.7,
+  "file": "NightSounds",
+  "from": 162.6353
+ },
+ "GhostHum": {
+  "seconds": 6.0,
+  "loop": true,
+  "stereo": false,
+  "loudness": -23.0,
+  "peak": -14.4,
+  "file": "NightSounds",
+  "from": 130.436
+ },
  "Good": {
   "seconds": 0.527,
   "loop": false,
@@ -374,6 +473,15 @@
   "loudness": -17.0,
   "peak": -11.4
  },
+ "Hydraulic": {
+  "seconds": 2.558,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -9.3,
+  "file": "NightSounds",
+  "from": 159.677
+ },
  "Knock1": {
   "seconds": 1.422,
   "loop": false,
@@ -413,6 +521,15 @@
   "loudness": -23.0,
   "peak": -12.5
  },
+ "NearBreath": {
+  "seconds": 1.881,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -10.4,
+  "file": "NightSounds",
+  "from": 147.7183
+ },
  "Neon": {
   "seconds": 8.0,
   "loop": true,
@@ -428,11 +545,11 @@
   "peak": -7.4
  },
  "NightSounds": {
-  "seconds": 130.086,
+  "seconds": 165.569,
   "loop": false,
   "stereo": false,
   "loudness": -14.4,
-  "peak": -2.4
+  "peak": -2.1
  },
  "Nozzle": {
   "seconds": 0.491,
@@ -838,6 +955,15 @@
   "loudness": -17.0,
   "peak": -11.7
  },
+ "Wheeze": {
+  "seconds": 2.81,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.8,
+  "file": "NightSounds",
+  "from": 156.4666
+ },
  "WindTrees": {
   "seconds": 20.0,
   "loop": true,
@@ -853,6 +979,24 @@
   "stereo": false,
   "loudness": -23.0,
   "peak": -8.7
+ },
+ "WrenchTap1": {
+  "seconds": 1.123,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -6.1,
+  "file": "NightSounds",
+  "from": 153.4286
+ },
+ "WrenchTap2": {
+  "seconds": 1.116,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -7.1,
+  "file": "NightSounds",
+  "from": 154.9511
  },
  "Wrong": {
   "seconds": 1.53,

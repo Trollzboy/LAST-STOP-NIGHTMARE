@@ -2,7 +2,7 @@
 	World prompts that work with keyboard, touch and gamepad. Every use passes the request gate.
 
 	A prompt can come from the map: a part tagged "Interactable" with these attributes
-	  Kind (required), ActionText, ObjectText, HoldSeconds, Range
+	  Kind (required), ActionText, ObjectText, HoldSeconds, Range, SecondKey
 	or from code: InteractionService.attach(part, { Kind = ..., ... }).
 
 	Services call register(kind, ...) first, then attach() or update().
@@ -186,6 +186,7 @@ local function attachFromMap(part: Instance)
 		ObjectText = part:GetAttribute("ObjectText"),
 		HoldSeconds = part:GetAttribute("HoldSeconds"),
 		Range = part:GetAttribute("Range"),
+		SecondKey = part:GetAttribute("SecondKey"),
 	})
 end
 

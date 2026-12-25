@@ -78,11 +78,14 @@ function Layers:clear()
 	table.clear(self.list)
 end
 
-function Layers:update(dt: number)
+-- `isFrozen`: poses still come and go, but nothing in them moves.
+function Layers:update(dt: number, isFrozen: boolean?)
 	for i = #self.list, 1, -1 do
 		local layer = self.list[i]
 		local pose = layer.pose
-		layer.age += dt
+		if not isFrozen or pose.Seconds then
+			layer.age += dt
+		end
 		local isOn = layer.isHeld or (pose.Seconds ~= nil and layer.age < pose.Seconds - pose.Out)
 		if isOn then
 			layer._through = math.min(layer._through + dt / pose.In, 1)

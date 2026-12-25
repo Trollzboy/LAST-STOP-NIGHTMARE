@@ -1,5 +1,5 @@
 --[[
-	Moves the body of a customer, of the Attendant or of a resident. What it does comes from attributes the server sets
+	Moves the body of a customer, of the Attendant, of a resident or of a ghost. What it does comes from attributes the server sets
 	(see RuntimeTags); how it does it is in MotionConfig.
 
 	One rule of the game is about legs: "Customers walk. Nobody slides across the floor." So the legs move only
@@ -28,6 +28,8 @@ function Walker.new(model: Model): any
 	local self = setmetatable({
 		model = model,
 		isResident = model:HasTag(RuntimeTags.Resident),
+		isGhost = model:HasTag(RuntimeTags.Ghost), -- GhostController puts it where it is
+		isFrozen = false, -- stops in the middle of whatever it does. Set by whoever moves the body
 		body = nil :: any,
 		figure = nil :: any,
 		_goods = Goods.new(model),
@@ -157,6 +159,9 @@ function Walker:_mode(now: number): string
 	local position = self.body.root.Position
 	local moved = if self._last then (position - self._last) * Vector3.new(1, 0, 1) else Vector3.zero
 	self._last = position
+	if self.isGhost and self.model:GetAttribute("Leaves") then
+		return "Slide" -- it backs away without a step
+	end
 	if self.model:GetAttribute("Moving") then
 		self._slid, self._slides = 0, false
 		return "Step"
@@ -187,6 +192,10 @@ function Walker:update(dt: number, weight: number)
 	end
 	local mode = self:_mode(now)
 	self.mode = mode
+	if self.isGhost and not self._isDressed then
+		self._isDressed = true -- it is seen by turning round, and has to be all there at once
+		self._clothes:dress()
+	end
 	if weight <= 0 then
 		self._wasSeen = false
 		return
@@ -213,6 +222,9 @@ function Walker:update(dt: number, weight: number)
 	figure.layers:set("Cradle", hasGoods)
 	local isHushed = model:GetAttribute("Hushed") == true
 	figure.layers:set("Bowed", isHushed)
+	if figure.style.Lit then
+		figure.layers:set(figure.style.Lit, model:GetAttribute("Lit") == true)
+	end
 	local mustLook = at ~= nil
 		or patience ~= nil
 		or model:GetAttribute("Listens") == true
@@ -234,6 +246,7 @@ function Walker:update(dt: number, weight: number)
 			seat = model:GetAttribute("Seat"),
 			patience = patience,
 			isBusy = doing ~= nil or hasGoods,
+			isFrozen = self.isFrozen,
 		}, dt),
 		weight
 	)

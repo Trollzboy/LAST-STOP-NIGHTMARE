@@ -371,8 +371,8 @@ def name_tag(c):
 # --------------------------------------------------------------------------------------------- shared by the others
 
 
-def trousers_and_boots(p, s, paint, boots, grow=0.03, wide=0.05, length=0.12, seat=None, top=None, muddy=0.4, mud=(84, 70, 54), seed=100, shoe=None):
-    """paint(c, knee height or None) is the cloth."""
+def trousers_and_boots(p, s, paint, boots, grow=0.03, wide=0.05, length=0.12, seat=None, top=None, muddy=0.4, mud=(84, 70, 54), seed=100, shoe=None, hidden=0.0):
+    """paint(c, knee height or None) is the cloth. hidden: how much thinner the legs are above the hem of a long coat."""
     j = s.body.joints
 
     def pelvis(c):
@@ -396,8 +396,8 @@ def trousers_and_boots(p, s, paint, boots, grow=0.03, wide=0.05, length=0.12, se
             c.dirt(0.35 + 0.5 * muddy, rgb(*mud), 3, seed + 9 + k, 1 - smooth(c.y, 0.25, 0.5 + 0.9 * muddy))
             c.dirt(0.5 * muddy, rgb(*mud) * 0.7, 9, seed + 11 + k, 1 - smooth(c.y, 0.3, 1.4))
 
-        p.add(side + "UpperLeg", s.upper_leg(side, thigh, grow))
-        p.add(side + "LowerLeg", s.lower_leg(side, shin, lambda t: grow + wide * (1 - t), low=length, extra=turn_under()))
+        p.add(side + "UpperLeg", s.upper_leg(side, thigh, grow - hidden))
+        p.add(side + "LowerLeg", s.lower_leg(side, shin, lambda t: grow + wide * (1 - t) - hidden * (1 - smooth(t, 0.1, 0.5)), low=length, extra=turn_under()))
         p.add(side + "Foot", s.shoe(side, boots, **(shoe or {})))
 
 

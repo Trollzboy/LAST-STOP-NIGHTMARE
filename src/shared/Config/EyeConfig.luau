@@ -52,6 +52,7 @@ return table.freeze({
 		Seen = { Turn = { 1.0, 0.5 }, View = -5 }, -- it has seen you: the world narrows for a moment
 		Caught = { Turn = { -2.6, 2.2 }, View = -3 },
 		Glimpse = { Turn = { 0.12, 0 }, View = -1.4 }, -- somebody stands out there
+		Ghost = { Turn = { -0.3, 0.9 }, View = -6 }, -- somebody stands there, and near
 		HeavyStep = { Turn = { -0.16, 0.05 }, View = 0 }, -- his steps, close by
 		Door = { Turn = { -0.35, 0.3 }, View = 0 },
 		Lift = { Turn = { -0.6, 0.2 }, View = 0 },

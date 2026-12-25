@@ -86,7 +86,8 @@ local function step(dt: number)
 	local walkers, persons = MotionController.movers()
 	for model, walker in walkers do
 		local body, figure = walker.body, walker.figure
-		if not body or not isInEarshot(body.root) then
+		-- Ghosts have sounds of their own. See GhostController
+		if not body or walker.isGhost or not isInEarshot(body.root) then
 			continue
 		end
 		local track = trackOf(walker)

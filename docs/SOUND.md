@@ -6,7 +6,7 @@ What the game sounds like, why, how to bring the sounds in, and how to change th
 
 **The first 99 sounds are uploaded, and the game knows their numbers** (`src/shared/Config/SoundIds.luau`). They play in games that belong to the account that uploaded them. If a sound does not play in Studio, and the Output window says that you have no permission, publish the place once from that account (it can stay private).
 
-**One file is new and not uploaded yet: `NightSounds.ogg`.** It holds 17 sounds: rain, thunder, wind in the trees, the far highway, the building and the quiet scares. Until it is there you hear everything else as before. How to bring it in: [the one upload](ATMOSPHERE.md#the-one-upload).
+**One file is new and not uploaded yet: `NightSounds.ogg`.** It holds 28 sounds: rain, thunder, wind in the trees, the far highway, the building, the quiet scares and the three ghosts. Until it is there you hear everything else as before. How to bring it in: [the one upload](ATMOSPHERE.md#the-one-upload).
 
 ## What was wrong
 
