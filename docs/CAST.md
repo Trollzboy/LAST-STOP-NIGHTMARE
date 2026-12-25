@@ -40,11 +40,11 @@ They are not customers. Nobody serves, marks or reports them, and the Handbook s
 
 ## What is wrong with each of them
 
-| Who | Where | One thing |
+| Who | Where | What |
 |---|---|---|
 | **Arthur**, night clerk | Motel office | Ask him about the payphone, and he stops blinking until you look away |
 | **Tomasz**, driver | Coffee counter | His head turns first and his chest follows more than half a second later. His breath catches |
-| **Maren**, waitress | Behind the coffee counter | Whoever comes back hears the same words in the same tone, also in the middle of another sentence |
+| **Maren**, waitress | Behind the coffee counter | Her cup is always exactly level. Whoever comes back hears the same words in the same tone, also in the middle of another sentence |
 | **Ray**, mechanic | Bay 3 | Wipes one wrench all night and never looks at it |
 | **Elena**, housekeeper | Walks along the rooms | Half steps. She stops beside each door, not in front of it, with her face to the wall |
 | **Mr. Briggs**, regular | Coffee counter | Answers five seconds late, and nothing shows that he heard you |

@@ -605,8 +605,9 @@ def skirt(s, paint, low, flare=0.32, waves=7, top=None, grow=0.03, front=(), lay
     return sheet(np.concatenate([rows, [inside], [lift]]), paint)
 
 
-def mug(at, hand_x, seed=230):
-    """A mug in a closed hand, its handle towards the fingers."""
+def mug(at, seed=230):
+    """A mug in a closed right hand. `at` is the middle of its bottom. The arms hang down here, so it lies along the
+    grip, from the little finger to the thumb: it stands once the arm is held forward. The handle is away from the palm."""
 
     def glaze(c):
         c.coat(rgb(206, 196, 172), rough=0.22)
@@ -618,10 +619,12 @@ def mug(at, hand_x, seed=230):
 
     at = np.asarray(at, dtype=float)
     r, h = 0.125, 0.27
-    ring = lambda k, y: at + outward(np.linspace(PI, -PI, 13)) * r * k + (0, y, 0)
+    lying = np.array([[0, -1, 0], [0, 0, -1], [1, 0, 0]], dtype=float)  # where x, y and z of a standing one point
+    held = lambda p: at + np.asarray(p, dtype=float) @ lying
+    ring = lambda k, y: held(outward(np.linspace(PI, -PI, 13)) * r * k + (0, y, 0))
     body_ = sheet(np.array([ring(0.88, h * 0.80), ring(0.90, h * 0.99), ring(1.0, h), ring(1.0, 0.03), ring(0.85, 0.0), ring(0.02, 0.0)]), glaze, 1.2)
     top = sheet(np.array([ring(0.02, h * 0.82), ring(0.9, h * 0.82)]), coffee)
-    handle = tube([at + (0, y, z) for y, z in ((h * 0.85, -r), (h * 0.9, -r - 0.07), (h * 0.55, -r - 0.11), (h * 0.22, -r - 0.07), (h * 0.18, -r))], 0.02, glaze, n=5, caps=False)
+    handle = tube([held((0, y, z)) for y, z in ((h * 0.85, -r), (h * 0.9, -r - 0.07), (h * 0.55, -r - 0.11), (h * 0.22, -r - 0.07), (h * 0.18, -r))], 0.02, glaze, n=5, caps=False)
     return [body_, top, handle]
 
 
@@ -713,8 +716,7 @@ def maren():
         p.add(side + "LowerLeg", s.lower_leg(side, stocking, 0.002, n=10, skin=True, low=0.12))
         p.add(side + "Foot", s.shoe(side, leather((34, 30, 32), 228, 0.35, 0.3), shaft=-0.03, wide=0.92, toe=0.85))
     hands(p, body, skin, 0.75)
-    grip = body.joints["RightWrist"] + np.array([-0.1, -0.42, -0.13])
-    p.add("RightHand", *mug(grip, 1))
+    p.add("RightHand", *mug(body.joints["RightWrist"] + np.array([-0.12, -0.38, 0.13])))
     return p
 
 

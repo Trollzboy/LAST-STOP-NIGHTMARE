@@ -9,6 +9,7 @@
 	  Right, Left  where the hand goes: { outward, up, forward } from the shoulder in arm lengths,
 	           "At" for the thing being used, "Box" for the sides of a carried box
 	  RightOut, LeftOut  how far the elbow points to the side
+	  RightLevel, LeftLevel  true: the wrist keeps what is in the fist upright
 	  Chest, Head  { up, left, tilt } on top of everything else
 	  Crouch   how far the body goes down, in leg lengths
 	  Sway     moves a hand or the head back and forth: { What, By = { outward, up, forward }, Every = seconds }
@@ -444,7 +445,8 @@ local Poses = {
 		RightOut = 48,
 		LeftOut = 48,
 	},
-	Mug = { -- in front of her, level
+	Mug = { -- in front of her, and always level
+		RightLevel = true,
 		Order = 1,
 		In = 0.6,
 		Out = 0.5,

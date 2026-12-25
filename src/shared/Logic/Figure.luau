@@ -60,9 +60,21 @@ local HAND_UP, HAND_DOWN = -0.4, -0.62 -- a hand at work stays between these, in
 local HAND_ASIDE = 0.36 -- arms come from the sides and leave the middle free
 local HAND_NEAR, HAND_FAR = 0.8, 0.98 -- arm lengths. The farther, the less a hand hides
 local GRIP = Vector3.new(0, -0.25, 0.1)
+local MOST_BENT = math.rad(55) -- a wrist that keeps a cup level
 
 local function turnOf(cframe: CFrame): CFrame
 	return cframe - cframe.Position
+end
+
+-- How a wrist has to be bent so that what stands in the fist, from the little finger to the thumb, stands upright.
+local function levelWrist(lowerArm: CFrame): CFrame
+	local thumb = -lowerArm.ZVector
+	local axis = thumb:Cross(Vector3.yAxis)
+	if axis.Magnitude < 1e-3 then
+		return CFrame.identity
+	end
+	local angle = math.min(math.atan2(axis.Magnitude, thumb.Y), MOST_BENT)
+	return lowerArm:Inverse() * CFrame.fromAxisAngle(axis.Unit, angle) * lowerArm
 end
 
 function Figure.new(skeleton: Skeleton, style: any, config: any, seed: number)
@@ -278,7 +290,8 @@ function Figure:_arms(
 				Limb.solve(shoulder, to, self.upperArm, self.lowerArm, bones[name .. "Elbow"].X, right, -1)
 			upperTurn = upperTurn:Lerp(newUpper, weight)
 			lowerTurn = lowerTurn:Lerp(newLower, weight)
-			wristTurn = wristTurn:Lerp(CFrame.identity, weight)
+			local newWrist = if layer.pose[name .. "Level"] then levelWrist(newLower) else CFrame.identity
+			wristTurn = wristTurn:Lerp(newWrist, weight)
 		end
 		pose[name .. "Shoulder"] = chestTurn:Inverse() * upperTurn
 		pose[name .. "Elbow"] = upperTurn:Inverse() * lowerTurn

@@ -294,6 +294,28 @@ case("Tomasz: his breaths are not alike, and never go backwards", function()
 	near(hers[1], hers[#hers], 0.1, "hers are")
 end)
 
+case("Maren: her cup stays level, wherever she looks", function()
+	local skeleton = skeletonOf("Maren")
+	local figure = Figure.new(skeleton, MotionConfig.Styles.Maren, MotionConfig, 5)
+	local root = cf(0, -skeleton.ground, 0)
+	for i = 1, 40 * 30 do
+		local look = v(6 * math.sin(i / 40), 4.5, -4)
+		local at = placed(
+			skeleton,
+			root,
+			figure:walk(root, { mode = "Stand", mustLook = true, look = look }, 1 / 30)
+		)
+		if i > 45 then
+			-- The cup lies in the hand from the little finger to the thumb: see mug() in tools/props/people.py.
+			local up = -at.RightWrist.ZVector
+			assert(
+				up.Y > math.cos(math.rad(4)),
+				`tipped by {math.deg(math.acos(up.Y))} degrees after {i / 30} s`
+			)
+		end
+	end
+end)
+
 ---------------------------------------------------------------- in the game
 
 -- `night` has these people, or `who` from the test menu instead.
