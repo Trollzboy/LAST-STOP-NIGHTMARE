@@ -61,14 +61,15 @@ Measured in six parts of a night that the real game code played to a simulated p
 
 | | Whole | Loudest three seconds |
 |---|---|---|
-| Working in the store | -28.0 | -25.4 |
-| Outside, a car, the pump | -26.8 | -23.2 |
-| A blackout | -27.9 | -24.3 |
-| A hunt, and being caught | -25.2 | -20.0 |
+| Working in the store | -28.1 | -25.0 |
+| Outside, a car, the pump | -27.9 | -23.9 |
+| A blackout | -28.1 | -24.3 |
+| A hunt, and being caught | -25.4 | -20.5 |
+| The worst there is: a chase of one minute in heavy rain | -21.2 | -18.3 |
 | Title and countdown | -25.4 | -20.4 |
 | The last events and dawn | -27.9 | -24.5 |
 
-- The loudest moment of the game is about 8 dB above a quiet shift. That startles without hurting. Nothing comes near the point where it would crack: the highest peak is -4.8 dB.
+- The loudest moment of the game is about 10 dB above a quiet shift. That startles without hurting. Nothing passes the point where it would crack (0 dB): the highest peak is -1.3 dB, in that long chase, and -5.1 dB in an ordinary one.
 - Every warning and scare is at least 4 dB louder than everything else at that moment, most of them 7 to 20, because the background steps back for it. The clock that strikes the hours is not a warning and stays soft on purpose.
 - Deep sounds have overtones that a phone speaker can play. Without them the generator, the heart and being caught nearly vanished there.
 

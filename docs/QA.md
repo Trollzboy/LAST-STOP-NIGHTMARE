@@ -8,7 +8,7 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 74 parts | 485 passed, 0 failed |
+| Whole suite | All systems, in 82 parts | 517 passed, 0 failed |
 | Screens | 29 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | The same 29 on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
 | Touch | What lies under the jump button, and what catches the thumb that walks | 0 faults after two fixes |
@@ -17,7 +17,7 @@ What was tested, what was found and fixed, and what is still open.
 | Leftovers | 7 nights in a row | Same number of connections (3,925) and of running threads (27) after each |
 | Collisions | 203 solid parts, walking and jumping from every spawn, 125,000 spots | Nobody gets off the map, onto the roof, out of the lobby or stuck |
 | First person | Camera, walls, arms, doors, box, pages, flashlight, moving, breath, mouse, keys: 29 tests | 0 failed |
-| Deliberate breaks | 50 faults put in on purpose, to test the tests. 16 of them in the first-person work, 4 in the grade | All 50 noticed |
+| Deliberate breaks | 75 faults put in on purpose, to test the tests. 25 of them in the atmosphere work | 74 noticed. The last one changes nothing that a player can see. Four were missed at first, so the tests got stricter |
 
 ## Found and fixed
 
@@ -42,6 +42,15 @@ Why the covered arrow was missed before: the check left out buttons that are swi
 | The box floated in front of a player with no hands on it in view | All | A hand on each side |
 | Flashlights wrote the same values again in every frame | All | Only what changed: a fifth less work with four of them on |
 
+### In the atmosphere work
+
+| Fault | Where | Now |
+|---|---|---|
+| Nearly half of the picture on the open road was pure black | All | The ground can be made out: see [the numbers](ATMOSPHERE.md#the-night) |
+| A chase of a minute was loud enough to crackle | All | The background steps back, and the peak stays below the limit |
+| A quiet scare could happen behind an open window, seen by nobody | All | An open window counts as busy |
+| The Test menu no longer fitted a phone | Studio only | Four columns |
+
 ## Speed
 
 Work that changed nothing is gone:
@@ -62,16 +71,16 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 
 | | Amount |
 |---|---|
-| Parts in the map | 735, all anchored. 207 of them solid |
-| Lights | 33. At most 30 lit at once, and at most 4 with shadows. Flashlights add up to 5, for four players |
-| Detailed props, when imported | 503 meshes of 90 different models, 151,000 triangles in all |
-| Their pictures | 96, nearly all 1024 × 1024 |
-| Sounds | 99 files, 6.4 MB |
-| Place file | 0.4 MB, without props and sounds |
+| Parts in the map | 952, all anchored. 207 of them solid |
+| Lights | 34. At most 30 lit at once, and at most 4 with shadows. Flashlights add up to 5, for four players |
+| Detailed props, when imported | 653 meshes of 108 different models, 167,000 triangles in all |
+| Their pictures | 116, nearly all 1024 × 1024 |
+| Sounds | 100 files, 7.4 MB |
+| Place file | 0.5 MB, without props and sounds |
 
 - **Only what is near is loaded.** Roblox's streaming is on, and the game waits for the parts it needs.
 - **The loading screen needs no picture**, and a quick connection waits less than 3 seconds. Sounds load in the background.
-- **The pictures of the props are the largest item**: about 130 MB if Roblox kept all of them at full size. That is my estimate. Roblox lowers them by itself on weak devices.
+- **The pictures of the props are the largest item**: about 155 MB if Roblox kept all of them at full size. That is my estimate. Roblox lowers them by itself on weak devices.
 
 ## Still open
 
@@ -83,7 +92,7 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 | The register on a small phone | Its panel covers up to 40% of the area where the thumb starts to walk. The rest is free, and there is a Leave button |
 | Collision test | It does not try running jumps over gaps |
 | Only four players at once were tested | That is the most the game allows |
-| Simple blocks | Until the three prop files are saved in this folder |
+| Simple blocks | Until the four prop files are saved in this folder |
 | Voices of customers never heard | The tests use an imitation of Roblox's service. How the voices sound, how fast they arrive and whether they work in Studio is unknown. Without them the speech bubbles work as before |
 
 ## Run it yourself

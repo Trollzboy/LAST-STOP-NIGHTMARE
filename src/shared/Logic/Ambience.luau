@@ -53,7 +53,8 @@ function Ambience.beds(now: Now): { [string]: number }
 		BedStore = ((weights.Store or 0) + 0.3 * (weights.Security or 0)) * power * lull,
 		BedBack = (weights.Back or 0) + 0.6 * (weights.Security or 0),
 		BedLobby = lobby,
-		BedDread = if now.isTitle then 0 else dread * (1 - lobby),
+		-- Under a chase nobody would hear it, but it would add up until it cracks.
+		BedDread = if now.isTitle then 0 else dread * (1 - 0.6 * hunt) * (1 - lobby),
 		BedHunt = if now.isTitle then 0 else hunt * (1 - lobby),
 	}
 	for name, level in beds do

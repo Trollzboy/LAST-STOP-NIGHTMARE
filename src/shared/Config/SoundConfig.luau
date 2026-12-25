@@ -127,7 +127,7 @@ SoundConfig.Sounds = {
 	Hour = { Files = files("Hour", 1), Group = "Alerts", Level = -10 },
 	Survived = { Files = files("Survived", 1), Group = "Alerts", Level = -5, Ducks = -12 },
 	Failed = { Files = files("Failed", 1), Group = "Alerts", Level = -5, Ducks = -12 },
-	Heartbeat = { Files = files("Heartbeat", 1), Group = "Self", Level = -3.5 },
+	Heartbeat = { Files = files("Heartbeat", 1), Group = "Self", Level = -4.5 },
 
 	---------------------------------------------------------------- the player's own body. Nobody else hears it
 	Winded = { Files = files("Winded", 1), Group = "Self", Level = -9, Loop = true, Fade = 1.1 },
@@ -144,7 +144,7 @@ SoundConfig.Sounds = {
 	BedBack = { Files = files("BedBack", 1), Group = "Ambience", Level = -7, Loop = true, Fade = 0.9 },
 	BedLobby = { Files = files("BedLobby", 1), Group = "Ambience", Level = -7, Loop = true, Fade = 0.9 },
 	BedDread = { Files = files("BedDread", 1), Group = "Ambience", Level = -5, Loop = true, Fade = 4 },
-	BedHunt = { Files = files("BedHunt", 1), Group = "Ambience", Level = -0.5, Loop = true, Fade = 0.8 },
+	BedHunt = { Files = files("BedHunt", 1), Group = "Ambience", Level = -2, Loop = true, Fade = 0.8 },
 	-- The weather. The nearest parts of it come from the windows; see WeatherConfig for how hard it rains
 	Rain = { Files = files("Rain", 1), Group = "Ambience", Wide = true, Level = -8, Loop = true, Fade = 2 },
 	RainRoof = { Files = files("RainRoof", 1), Group = "Ambience", Level = -11, Loop = true, Fade = 1.2 },

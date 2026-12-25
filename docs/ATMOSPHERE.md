@@ -146,8 +146,10 @@ All new sounds are in one file, `assets/audio/NightSounds.ogg` (1 MB, a little o
 
 ```
 $env:ROBLOX_API_KEY = "paste the key here"
-lune run tools/audio/upload user 11108556512 NightSounds
+lune run tools/audio/upload user 12345 NightSounds
 ```
+
+Instead of `12345`, write the number in the address of your profile page.
 
 **Or by hand in Studio:** import it in the Asset Manager and insert it anywhere in Workspace. Keep the name `NightSounds`. The game finds it by itself.
 
