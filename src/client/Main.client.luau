@@ -43,6 +43,7 @@ for _, name in
 		"StockController",
 		"PumpController",
 		"MachineController",
+		"CoffeeController",
 		"CustomerController",
 		"MoveController",
 		"MotionController",

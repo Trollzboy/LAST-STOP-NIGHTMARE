@@ -13,6 +13,8 @@ local OwnView = {
 	steps = 0, -- of the own feet
 	-- Lower than others see it, so that it does not stand in the player's way. From the root part.
 	box = { at = Vector3.new(0, -0.38, -1.38), half = 1, grip = Vector3.new(0, 0.62, -0.1) },
+	-- A tray is held higher, so that they see what is on it.
+	tray = { at = Vector3.new(0, 0.42, -1.75), half = 0.9, grip = Vector3.new(0, -0.05, 0.25) },
 }
 
 return OwnView

@@ -922,6 +922,27 @@ local Poses = {
 		Chest = { -16, 0, 0 },
 		Faces = true,
 	},
+	-- At the coffee counter
+	Sip = { -- the cup goes up to the mouth and down again, always level
+		RightLevel = true,
+		Order = 4,
+		In = 0.6,
+		Out = 0.5,
+		Low = true,
+		Right = { -0.3, -0.06, 0.56 },
+		RightOut = 34,
+		Sway = { What = "Right", By = { 0, 0.17, -0.1 }, Every = 5.4 },
+	},
+	Eat = { -- from the plate and back
+		Order = 4,
+		In = 0.5,
+		Out = 0.5,
+		Low = true,
+		Right = { -0.26, -0.1, 0.56 },
+		RightOut = 34,
+		Head = { -10, 0, 0 },
+		Sway = { What = "Right", By = { 0, 0.2, -0.14 }, Every = 2.6 },
+	},
 	Pay = {
 		Order = 7,
 		Seconds = 0.9,
@@ -1215,6 +1236,8 @@ return table.freeze({
 
 	-- Where a box is carried, from the root part of whoever carries it. Its owner sees it lower: see OwnView.
 	BoxPlace = CFrame.new(0, -0.1, -1.7),
+	-- And a tray with coffee and pie, higher and closer.
+	TrayPlace = CFrame.new(0, 0.05, -1.45),
 
 	-- Beyond `Near` studs from the camera the simple animation takes over, completely from `Far` on.
 	Near = 75,

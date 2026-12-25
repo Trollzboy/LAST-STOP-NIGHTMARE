@@ -27,6 +27,7 @@ local ShiftService = require(script.Parent.ShiftService)
 
 local FLAT = Vector3.new(1, 0, 1)
 local STEP_SECONDS = 0.2
+local SAME_PLACE = 1 -- studs
 local KIND = "Resident"
 
 local ResidentService = {}
@@ -382,6 +383,19 @@ end
 -- Where their place is.
 function ResidentService.placeOf(name: string): Vector3
 	return (spotOf(name) :: BasePart).Position
+end
+
+-- Whether this place belongs to somebody who is here tonight, at home or on an errand.
+function ResidentService.ownsPlace(position: Vector3): boolean
+	for _, spot in CollectionService:GetTagged(MapTags.ResidentSpot) do
+		local who = spot:GetAttribute("Who")
+		if residents[who] or table.find(tonight, who) then
+			if ((spot.Position - position) * FLAT).Magnitude < SAME_PLACE then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- They are a few steps from their place again, at `from`.

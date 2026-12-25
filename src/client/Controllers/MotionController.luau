@@ -79,7 +79,10 @@ local function step(dt: number)
 		end
 	end
 	for _, mover in walkers do
-		mover:update(dt, weightOf(rootOf(mover), eye, mover.isResident or mover.isGhost or mover.isCreature))
+		local isAlone = mover.isResident or mover.isGhost or mover.isCreature
+		-- So would a customer at the coffee counter.
+		isAlone = isAlone or mover.model:GetAttribute("Seat") ~= nil
+		mover:update(dt, weightOf(rootOf(mover), eye, isAlone))
 	end
 	for _, mover in persons do
 		mover:update(dt, weightOf(rootOf(mover), eye), heads)

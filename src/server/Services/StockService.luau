@@ -13,6 +13,7 @@ local Products = require(Shared.Config.Products)
 local MotionConfig = require(Shared.Config.MotionConfig)
 local StationConfig = require(Shared.Config.StationConfig)
 local Inventory = require(Shared.Logic.Inventory)
+local Hands = require(script.Parent.Parent.Hands)
 local Notify = require(script.Parent.Parent.Notify)
 local InteractionService = require(script.Parent.InteractionService)
 local ShiftService = require(script.Parent.ShiftService)
@@ -20,6 +21,7 @@ local TeamService = require(script.Parent.TeamService)
 local UpgradeService = require(script.Parent.UpgradeService)
 
 local SHIFT_ONLY = { Shift = true }
+local HOLD = "Box"
 
 local StockService = {}
 
@@ -41,6 +43,7 @@ local function dropBox(player: Player)
 	local box = boxes[player]
 	if box then
 		boxes[player] = nil
+		Hands.free(player, HOLD)
 		player:SetAttribute("BoxCount", nil)
 		box.part:Destroy()
 	end
@@ -73,12 +76,16 @@ local function giveBox(player: Player)
 	weld.Parent = part
 	part.Parent = character
 
+	Hands.take(player, HOLD, function()
+		dropBox(player)
+	end)
 	boxes[player] = { part = part, count = capacity }
 	player:SetAttribute("BoxCount", capacity)
 	-- Respawning or leaving destroys the character, and the box with it.
 	part.Destroying:Once(function()
 		if boxes[player] and boxes[player].part == part then
 			boxes[player] = nil
+			Hands.free(player, HOLD)
 			player:SetAttribute("BoxCount", nil)
 		end
 	end)

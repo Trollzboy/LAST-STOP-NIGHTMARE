@@ -89,7 +89,10 @@ local function look()
 		list = {}
 		return
 	end
-	local cars, empty, low = 0, 0, 0
+	local cars, empty, low, guests = 0, 0, 0, 0
+	for _, seat in CollectionService:GetTagged(MapTags.CoffeeSeat) do
+		guests += if seat:GetAttribute("Wants") then 1 else 0
+	end
 	for _, pump in CollectionService:GetTagged(MapTags.FuelPump) do
 		local phase = pump:GetAttribute("FuelPhase")
 		cars += if phase == "Waiting" or phase == "Payment" then 1 else 0
@@ -108,6 +111,7 @@ local function look()
 		isRearDoorOpen = openRearDoor() ~= nil,
 		queue = SharedState.get("Queue") or 0,
 		hasCashier = Tasks.workerAt("Register") ~= nil,
+		guests = guests,
 		cars = cars,
 		areCamerasDown = SharedState.get("CamerasDown") == true,
 		emptyShelves = empty,
@@ -148,6 +152,7 @@ function Tasks.start()
 			[MapTags.RearDoor] = "IsOpen",
 			[MapTags.FuelPump] = "FuelPhase",
 			[MapTags.Shelf] = "Stock",
+			[MapTags.CoffeeSeat] = "Wants",
 		}
 	do
 		local function watch(part: Instance)

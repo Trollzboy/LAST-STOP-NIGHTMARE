@@ -872,7 +872,7 @@ case(
 		-- What did not happen on this night: two cars leaving, a blackout and the Attendant at once.
 		local extra = 0
 		extra += 4 * EffectConfig.Breath.Puffs -- the whole crew breathes out
-		for name, count in { Exhaust = 2, Smoke = 1, Dread = 1 } do
+		for name, count in { Exhaust = 2, Smoke = 1, Dread = 1, Steam = 1 } do
 			extra += EffectConfig.Emitters[name].Rate * EffectConfig.Emitters[name].Lifetime.Max * count
 		end
 		print(`        ({math.round(most)} particles in {worst}, {math.round(most + extra)} at worst)`)

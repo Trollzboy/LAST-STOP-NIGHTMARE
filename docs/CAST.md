@@ -44,7 +44,7 @@ Once a night each of them gets up, walks to the store, takes what they want from
 |---|---|
 | Arthur | Cup noodles and batteries. Or milk and a candy bar, "for fourteen" |
 | Tomasz | Iced coffee and jerky. Or water and chips, for the road |
-| Maren | Milk for her machine. Or an iced coffee and a candy bar, "for the window" |
+| Maren | Milk, because her cup is always empty. Or an iced coffee and a candy bar, "for the window" |
 | Ray | Motor oil. Or batteries and a soda |
 | Elena | Water for the mats. Or milk and a candy bar, for a guest |
 | Mr. Briggs | A candy bar. Or cup noodles. At the counter, too, he says nothing for five seconds |
@@ -58,7 +58,7 @@ Once a night each of them gets up, walks to the store, takes what they want from
 - Nobody gets up while the Attendant is about or the power is out.
 - With *TestCalm* on, they come only when you call them, with `Regular:Next` in the test menu.
 
-What is still to come, with your approval between the steps: the coffee counter as a job for players, the motel desk, the mechanic, and false regulars.
+Players work at the coffee counter now: see [COFFEE.md](COFFEE.md). What is still to come, with your approval between the steps: the motel desk, the mechanic, and false regulars.
 
 ## What is wrong with each of them
 
@@ -66,7 +66,7 @@ What is still to come, with your approval between the steps: the coffee counter 
 |---|---|---|
 | **Arthur**, night clerk | Motel office | Ask him about the payphone, and he stops blinking until you look away |
 | **Tomasz**, driver | Coffee counter | His head turns first and his chest follows more than half a second later. His breath catches |
-| **Maren**, waitress | Behind the coffee counter | Her cup is always exactly level. Whoever comes back hears the same words in the same tone, also in the middle of another sentence |
+| **Maren**, waitress | At the store window. The counter belongs to the crew now | Her cup is always exactly level. Whoever comes back hears the same words in the same tone, also in the middle of another sentence |
 | **Ray**, mechanic | Bay 3 | Wipes one wrench all night and never looks at it |
 | **Elena**, housekeeper | Walks along the rooms | Half steps. She stops beside each door, not in front of it, with her face to the wall |
 | **Mr. Briggs**, regular | Coffee counter | Answers five seconds late, and nothing shows that he heard you |

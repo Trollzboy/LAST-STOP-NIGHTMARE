@@ -40,7 +40,7 @@ local JOBS = { Register = "at the register", Cameras = "on the cameras" }
 local CrewController = {}
 
 -- What a teammate does that shows here. Each is an attribute of the player.
-local WATCHED = { "Downed", "Hunted", "Hiding", "Away", "Job", "BoxCount" }
+local WATCHED = { "Downed", "Hunted", "Hiding", "Away", "Job", "BoxCount", "Tray" }
 
 -- One row: an icon, a text and something at the right end. `share` fills the bar of a goal, from 0 to 1.
 type Line = { text: string, value: string?, icon: string, color: Color3, share: number?, have: number? }
@@ -65,6 +65,8 @@ local function describe(player: Player): Line
 		return line(JOBS[player:GetAttribute("Job")], "Person", Theme.Text)
 	elseif player:GetAttribute("BoxCount") then
 		return line("carrying stock", "Box", Theme.Text)
+	elseif player:GetAttribute("Tray") then
+		return line("serving coffee", "Cup", Theme.Text)
 	end
 	return line("free", "Person", Theme.Text)
 end

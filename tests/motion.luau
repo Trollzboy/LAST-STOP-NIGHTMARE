@@ -554,7 +554,9 @@ case("the game itself is the same with and without moving bodies", function()
 				return a:GetAttribute("VisitId") < b:GetAttribute("VisitId")
 			end)
 			for _, model in models do
-				local root = model.HumanoidRootPart.CFrame
+				-- While they get onto a stool, only screens know where they are.
+				local root = model:GetAttribute("WalkAt") and model:GetAttribute("WalkTo")
+					or model.HumanoidRootPart.CFrame
 				table.insert(line, `{model:GetAttribute("VisitId")}: {root} {model.Humanoid.WalkSpeed}`)
 			end
 			table.insert(lines, table.concat(line, " | "))

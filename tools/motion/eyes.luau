@@ -124,6 +124,48 @@ local Scenes: { [string]: any } = {
 			},
 		},
 	},
+	Coffee = { -- pours a cup and takes a slice, for the guest on the stool
+		{
+			20,
+			{
+				at = { 14, -6 },
+				look = { 180, -8 },
+				run = function(film)
+					film.send("DebugRun", "Coffee:Next")
+					film.done("CoffeeMachine")
+				end,
+			},
+		},
+		{
+			1.5,
+			{
+				at = { 17, -6 },
+				look = { 180, -16 },
+				run = function(film)
+					film.done("CoffeeMachine")
+				end,
+			},
+		},
+		{
+			1.5,
+			{
+				at = { 11.5, -6 },
+				look = { 180, -16 },
+				run = function(film)
+					film.done("PieStand")
+				end,
+			},
+		},
+		{ 1, { at = { 14, -6 }, look = { 180, -8 } } },
+		{
+			12,
+			{
+				run = function(film)
+					film.guest()
+				end,
+			},
+		},
+	},
 	Hide = {
 		{ 0.4, { at = { 4, -16.5 }, look = { 0, 0 } } },
 		{
@@ -213,6 +255,18 @@ local function shoot(name: string)
 		return best
 	end
 	local film = {
+		send = function(...)
+			Play.send(engine, player, ...)
+		end,
+		guest = function() -- goes to whoever waits at the coffee counter, and serves them
+			for _, seat in Play.tagged(engine, "CoffeeSeat") do
+				if seat:GetAttribute("Wants") then
+					root.CFrame = cf(seat.CFrame.Position.X, root.CFrame.Position.Y, -5.4)
+						* root.CFrame.Rotation
+					engine.signal(seat.ProximityPrompt, "Triggered"):fire(nil, player)
+				end
+			end
+		end,
 		press = function(code: string)
 			engine.signal(input, "InputBegan"):fire(nil, {
 				KeyCode = roblox.Enum.KeyCode[code],

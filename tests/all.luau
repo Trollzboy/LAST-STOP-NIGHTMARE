@@ -8,6 +8,9 @@ local jobs = { { "tests/logic" }, { "tests/map" } }
 for _, file in
 	{
 		"tests/cast",
+		"tests/coffee",
+		"tests/creatures",
+		"tests/ghosts",
 		"tests/firstperson",
 		"tests/game",
 		"tests/horror",

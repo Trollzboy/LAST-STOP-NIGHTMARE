@@ -31,6 +31,9 @@ return table.freeze({
 	PropCover = "PropCover", -- hidden once the prop named in its CoveredBy attribute is there
 	TitleShot = "TitleShot", -- a camera shot for the title screen; see Controllers/TitleScreenController
 	ResidentSpot = "ResidentSpot", -- where one of the regulars is; Who, To, Seat. See ResidentConfig
+	CoffeeMachine = "CoffeeMachine",
+	PieStand = "PieStand",
+	CoffeeSeat = "CoffeeSeat", -- where a guest's things go; Stool is where they sit, Seat how high. See CoffeeConfig
 	GhostSpot = "GhostSpot", -- where a ghost can stand; Who says which. See GhostConfig
 	CreatureSpot = "CreatureSpot", -- where a creature goes; Who says which. See server/Creatures
 	Payphone = "Payphone", -- a telephone that can ring and be answered. Rings is true while it does

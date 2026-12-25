@@ -1,6 +1,7 @@
 --[[
-	A box is lifted from the floor into the arms, and does not simply appear there. In the player's own view it is
-	held lower than others see it, so that they see where they walk. Only for looks, and only on this device.
+	A box is lifted from the floor into the arms, and does not simply appear there. So is a tray, from the counter.
+	In the player's own view a box is held lower than others see it, so that they see where they walk, and a tray
+	higher, so that they see what is on it. Only for looks, and only on this device.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,19 +12,38 @@ local OwnView = require(script.Parent.Parent.OwnView)
 local EyeController = require(script.Parent.EyeController)
 
 local LIFT_SECONDS = 0.34
-local FROM = Vector3.new(0, -1.5, -0.25) -- studs from where it is held
-local TILT = math.rad(-7) -- towards the player, in the own view
+--[[
+	By the name of the part, and Attribute: what the player has while they carry it.
+	  from   where it comes from, in studs from where it is held
+	  tilt   towards the player, in the own view
+]]
+local THINGS = {
+	StockBox = {
+		attribute = "BoxCount",
+		from = Vector3.new(0, -1.5, -0.25),
+		tilt = math.rad(-7),
+		place = MotionConfig.BoxPlace,
+		own = OwnView.box,
+	},
+	CoffeeTray = {
+		attribute = "Tray",
+		from = Vector3.new(0, -0.4, -0.3),
+		tilt = 0,
+		place = MotionConfig.TrayPlace,
+		own = OwnView.tray,
+	},
+}
 
 local CarryController = {}
 
-local boxes: { [Weld]: { player: Player, age: number, isSettled: boolean } } = {}
+local boxes: { [Weld]: { player: Player, thing: any, age: number, isSettled: boolean } } = {}
 
-local function find(player: Player)
+local function find(player: Player, name: string)
 	local character = player.Character
-	local box = character and character:FindFirstChild("StockBox")
+	local box = character and character:FindFirstChild(name)
 	local weld = box and box:FindFirstChildOfClass("Weld")
 	if weld and not boxes[weld] then
-		boxes[weld] = { player = player, age = 0, isSettled = false }
+		boxes[weld] = { player = player, thing = THINGS[name], age = 0, isSettled = false }
 		weld.Destroying:Once(function()
 			boxes[weld] = nil
 		end)
@@ -41,9 +61,9 @@ local function step(dt: number)
 		box.isSettled = t >= 1
 		local left = (1 - t) * (1 - t)
 		local place = if isOwn
-			then CFrame.new(OwnView.box.at) * CFrame.Angles(TILT, 0, 0)
-			else MotionConfig.BoxPlace
-		local goal = place + FROM * left
+			then CFrame.new(box.thing.own.at) * CFrame.Angles(box.thing.tilt, 0, 0)
+			else box.thing.place
+		local goal = place + box.thing.from * left
 		if weld.C0 ~= goal then
 			weld.C0 = goal
 		end
@@ -52,26 +72,30 @@ end
 
 function CarryController.start()
 	local function join(player: Player)
-		player:GetAttributeChangedSignal("BoxCount"):Connect(function()
-			local hadOne = false
-			for _, box in boxes do
-				hadOne = hadOne or box.player == player
-			end
-			if player:GetAttribute("BoxCount") then
-				find(player)
-				if not hadOne and player == Players.LocalPlayer then
-					EyeController.kick("Lift")
+		for name, thing in THINGS do
+			player:GetAttributeChangedSignal(thing.attribute):Connect(function()
+				local hadOne = false
+				for _, box in boxes do
+					hadOne = hadOne or box.player == player and box.thing == thing
 				end
-			end
-		end)
+				if player:GetAttribute(thing.attribute) then
+					find(player, name)
+					if name == "StockBox" and not hadOne and player == Players.LocalPlayer then
+						EyeController.kick("Lift")
+					end
+				end
+			end)
+		end
 		-- The box itself may arrive after the news of it.
 		local function watch(character: Model)
 			character.ChildAdded:Connect(function(child)
-				if child.Name == "StockBox" then
-					task.defer(find, player)
+				if THINGS[child.Name] then
+					task.defer(find, player, child.Name)
 				end
 			end)
-			find(player)
+			for name in THINGS do
+				find(player, name)
+			end
 		end
 		player.CharacterAdded:Connect(watch)
 		if player.Character then

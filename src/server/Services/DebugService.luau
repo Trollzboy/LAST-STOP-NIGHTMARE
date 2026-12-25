@@ -38,7 +38,7 @@ for name, archetype in Customers do
 end
 table.sort(REGULARS)
 
--- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Regular:Next", "Resident:Maren", "Ghost:Vacancy", "Weather:Storm", "Down",
+-- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Regular:Next", "Coffee:Next", "Resident:Maren", "Ghost:Vacancy", "Weather:Storm", "Down",
 -- "Coins", "Nights", "Pages" or "Dawn"
 local function execute(player: Player, command: string)
 	local kind, name = command:match("^(%a+):?(%a*)$")
@@ -68,6 +68,13 @@ local function execute(player: Player, command: string)
 			end
 		end
 		Notify.player(player, "Nobody can come now. Try Resident:Everyone first", "Info")
+	elseif kind == "Coffee" then
+		-- "Coffee:Next" brings somebody to the coffee counter.
+		if SharedState.get("State") == "Shift" then
+			local isComing = CustomerService.seat()
+			local answer = if isComing then "Test: somebody wants coffee" else "No stool is free now"
+			Notify.player(player, answer, "Info")
+		end
 	elseif kind == "Resident" then
 		ResidentService.show(name)
 	elseif kind == "Ghost" then

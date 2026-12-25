@@ -2,10 +2,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local CoffeeConfig = require(Shared.Config.CoffeeConfig)
 local Archetypes = require(Shared.Config.Customers)
 local StationConfig = require(Shared.Config.StationConfig)
 local ResidentConfig = require(Shared.Config.ResidentConfig)
 local ArrivalSchedule = require(Shared.Logic.ArrivalSchedule)
+local CoffeeJob = require(Shared.Logic.CoffeeJob)
 local Residents = require(Shared.Logic.Residents)
 local Server = script.Parent.Parent
 local Customer = require(Server.Customers.Customer)
@@ -14,20 +16,25 @@ local Routes = require(Server.Customers.Routes)
 local Presence = require(Server.Presence)
 local TestMode = require(Server.TestMode)
 local AnomalyService = require(script.Parent.AnomalyService)
+local CoffeeService = require(script.Parent.CoffeeService)
 local FuelService = require(script.Parent.FuelService)
 local NightService = require(script.Parent.NightService)
 local ResidentService = require(script.Parent.ResidentService)
 local ShiftService = require(script.Parent.ShiftService)
 
 local CHECK_SECONDS = 0.5
+local DINER = "Diner"
 
 local CustomerService = {}
 
 local behaviours = {}
 local live: { [any]: { behaviour: string, thread: thread?, isDismissed: boolean } } = {}
 
--- Picks an archetype for a behaviour, by weight. nil if none has a body yet. Guests are never picked.
+-- Picks an archetype for a behaviour, by weight. nil if none has a body yet. Guests of the story are never picked.
 local function chooseArchetype(behaviour: string): string?
+	if behaviour == DINER then
+		behaviour = "Shopper" -- the same people, who want something else tonight
+	end
 	local choices, total = {}, 0
 	for name, archetype in Archetypes do
 		local isPossible = archetype.Behaviour == behaviour and not archetype.Case
@@ -72,11 +79,13 @@ local function perform(customer, script: (...any) -> (), ...)
 	end, ...)
 end
 
-local function admit(name: string)
+-- `behaviour`: only if it is another one than in their entry.
+local function admit(name: string, behaviour: string?)
 	local archetype = Archetypes[name]
 	local customer = Customer.new(name, archetype)
-	local module = behaviours[archetype.Behaviour]
-	live[customer] = { behaviour = archetype.Behaviour, thread = nil, isDismissed = false }
+	local does = behaviour or archetype.Behaviour
+	local module = behaviours[does]
+	live[customer] = { behaviour = does, thread = nil, isDismissed = false }
 	if module.dismissed then
 		AnomalyService.deal(customer, archetype.Case)
 	end
@@ -154,6 +163,24 @@ function CustomerService.invite(name: string): boolean
 	return isReady
 end
 
+-- How many more may sit down at the coffee counter now.
+local function stoolsFor(crew: any): number
+	if TestMode.isCalm() or NightService.number() < CoffeeConfig.FromNight then
+		return 0
+	end
+	return math.min(CoffeeService.freeSeats(), crew.Most - CoffeeService.guests())
+end
+
+-- Brings somebody to the coffee counter now, for the test menu. Returns false if no stool is free.
+function CustomerService.seat(): boolean
+	local name = chooseArchetype(DINER)
+	local isPossible = name ~= nil and CoffeeService.freeSeats() > 0
+	if name and isPossible then
+		admit(name, DINER)
+	end
+	return isPossible
+end
+
 -- Tonight's guests and regulars, each at their own time, once there is room for them.
 local function expectGuests(schedule: any): (number) -> ()
 	local coming: { any }? = nil
@@ -203,14 +230,17 @@ function CustomerService.start()
 				task.wait(CHECK_SECONDS)
 				local now = workspace:GetServerTimeNow()
 				welcome(ShiftService.progress(now))
+				local crew = CoffeeJob.crew(CoffeeConfig, Presence.activeCount())
 				local kind = schedule:poll(now, ShiftService.progress(now), {
 					players = Presence.activeCount(),
 					shoppers = countShoppers(),
 					freePumps = FuelService.freePumps(),
+					stools = stoolsFor(crew),
+					coffeeShare = crew.Share,
 				})
 				local name = kind and chooseArchetype(kind)
 				if name then
-					admit(name)
+					admit(name, kind)
 				end
 			end
 		end))

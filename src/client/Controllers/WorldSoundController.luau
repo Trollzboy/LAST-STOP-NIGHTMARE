@@ -156,6 +156,13 @@ local function watchPlayer(player: Player)
 			play("BoxDown")
 		end
 	end)
+	onAttribute(player, "Tray", function(now, before)
+		if #(now or "") > #(before or "") then
+			play("Take")
+		elseif before then
+			play("PutDown")
+		end
+	end)
 	onAttribute(player, "ActSerial", function()
 		local name, at = ACTS[player:GetAttribute("Act")], player:GetAttribute("ActAt")
 		if name and at then

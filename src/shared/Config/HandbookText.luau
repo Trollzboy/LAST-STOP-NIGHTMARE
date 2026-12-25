@@ -18,6 +18,7 @@ return table.freeze({
 			Title = "The station",
 			Lines = {
 				"Cars keep their headlights on. Never fuel a dark car. It will leave.",
+				"Coffee guests sit at the counter. Brew a pot, pour a cup, take a slice, then serve it at their stool.",
 				"No power? Reset the generator in the backroom.",
 				"Camera trouble? Reset it at the security desk.",
 				"If the rear exit opens by itself, close it.",
@@ -40,7 +41,7 @@ return table.freeze({
 				Touch = "The round buttons run, crouch and switch your flashlight on.",
 			},
 			Lines = {
-				"Running takes breath, and both hands: not with a box.",
+				"Running takes breath, and both hands: not with a box or a tray.",
 				"Crouch behind a counter or a car and you are harder to see.",
 			},
 		},

@@ -2,7 +2,7 @@
 	Moves the body of a player on top of the animation of their own avatar: leaning, looking, landing, and what
 	their hands do. Their legs, their speed and the controls stay exactly as they are.
 
-	Attributes of the player: BoxCount, Job, Doing and DoingAt (what a button is held for), Act with ActAt and
+	Attributes of the player: BoxCount, Tray, Job, Doing and DoingAt (what a button is held for), Act with ActAt and
 	ActSerial (something done once), Downed, Hunted, Pace, Flashlight.
 
 	The player's own body is seen from inside: its chest stays out of the view, and its hands work where the eyes
@@ -24,6 +24,7 @@ local CHECK_BODY = 1
 local LOOK_AGAIN = 0.3
 local LONGEST_HOLD = 6 -- seconds. In case the end of it never arrives
 local BOX = { at = MotionConfig.BoxPlace.Position, half = 1 }
+local TRAY = { at = MotionConfig.TrayPlace.Position, half = 0.9, grip = Vector3.new(0, -0.05, 0.2) }
 -- What our own hands did when the button was pressed, before the server said so.
 local AT_ONCE = { Use = true, Door = true }
 
@@ -150,7 +151,8 @@ function Person:_hands(now: number)
 		layers:set(doing, now - self._doingSince < LONGEST_HOLD, at)
 	end
 	local isUp = not player:GetAttribute("Downed")
-	layers:set("Box", player:GetAttribute("BoxCount") ~= nil and isUp)
+	local areFull = player:GetAttribute("BoxCount") ~= nil or player:GetAttribute("Tray") ~= nil
+	layers:set("Box", areFull and isUp)
 	local isLit = if player == Players.LocalPlayer
 		then OwnView.isLit
 		else player:GetAttribute("Flashlight") == true
@@ -183,13 +185,15 @@ function Person:update(dt: number, weight: number, others: { BasePart })
 	local isLocal = self.player == Players.LocalPlayer
 	local eye = if isLocal then OwnView.eye else nil
 	local pace = if isLocal then OwnView.pace else self.player:GetAttribute("Pace")
+	local hasTray = self.player:GetAttribute("Tray") ~= nil
+	local own, seen = if hasTray then OwnView.tray else OwnView.box, if hasTray then TRAY else BOX
 	local played = body:read()
 	-- A leg that points forward looks up or down by the same angle. Which of the two does not matter.
 	self.swing = played.LeftHip.LookVector.Y - played.RightHip.LookVector.Y
 	body:write(
 		figure:wear(played, body.root.CFrame, {
 			look = self:_look(now, others),
-			box = if eye then OwnView.box else BOX,
+			box = if eye then own else seen,
 			crouch = if pace == "Crouch" then 1 else 0,
 			eye = eye,
 			chest = body.root.Size.Z / 2,

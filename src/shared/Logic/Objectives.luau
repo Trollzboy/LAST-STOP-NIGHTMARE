@@ -9,6 +9,7 @@ export type Facts = {
 	isRearDoorOpen: boolean,
 	queue: number, -- customers at the register
 	hasCashier: boolean,
+	guests: number?, -- waiting at the coffee counter
 	cars: number, -- waiting for a player, not for the pump
 	areCamerasDown: boolean,
 	emptyShelves: number,
@@ -57,6 +58,16 @@ function Objectives.list(facts: Facts): { Objective }
 			value = `{facts.queue} waiting`,
 			icon = "Barcode",
 			isUrgent = not facts.hasCashier,
+		})
+	end
+	local guests = facts.guests or 0
+	if guests > 0 then
+		table.insert(list, {
+			id = "Coffee",
+			text = "Coffee counter",
+			value = `{guests} waiting`,
+			icon = "Cup",
+			isUrgent = true,
 		})
 	end
 	if facts.cars > 0 then

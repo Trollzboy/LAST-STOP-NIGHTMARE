@@ -28,7 +28,7 @@ function Bot.new(engine, player, options)
 		engine = engine,
 		player = player,
 		tapSeconds = 0.8,
-		jobs = { register = true, fuel = true, stock = true },
+		jobs = { register = true, fuel = true, stock = true, coffee = true },
 		mistakes = 0, -- how many times to pick the wrong change on purpose
 		judges = true, -- false serves everyone, whatever they look like
 		careful = true, -- false ignores the Attendant and every other event
@@ -141,7 +141,13 @@ function Bot.observe(engine)
 			end
 		end
 		if model:GetAttribute("Patience") and not engine:isStepping(model) then
-			local register = tagged(engine, "Register")[1]
+			local isSitting = model:GetAttribute("Seat") ~= nil
+			local register = tagged(engine, if isSitting then "PieStand" else "Register")[1]
+			if isSitting and root.CFrame.LookVector.Z > 0.5 then
+				seen[model] = "FacesAway" -- on a stool, with its back to the counter
+			elseif isSitting then
+				continue
+			end
 			if root.CFrame.LookVector:Dot((register.Position - root.Position).Unit) < -0.5 then
 				seen[model] = "FacesAway"
 			end
@@ -319,12 +325,76 @@ end
 
 function Bot:_customerWaiting(): boolean
 	for _, model in self.engine.game:GetService("CollectionService"):GetTagged("Customer") do
-		-- A walking customer with a patience bar is in the queue.
-		if model:FindFirstChild("HumanoidRootPart") and model:GetAttribute("Patience") then
+		-- A walking customer with a patience bar is in the queue, unless they sit at the coffee counter.
+		local isSitting = model:GetAttribute("Seat") ~= nil
+		if model:FindFirstChild("HumanoidRootPart") and model:GetAttribute("Patience") and not isSitting then
 			return true
 		end
 	end
 	return false
+end
+
+-- Serves one guest at the coffee counter, or reports them. Returns whether there was one.
+function Bot:_pourCoffee(): boolean
+	local seat = nil
+	for _, other in self:_find("CoffeeSeat") do
+		if other:GetAttribute("Wants") and not (seat and self:_isNearest(seat)) then
+			seat = other
+		end
+	end
+	if not seat then
+		return false
+	end
+	local machine, behind = self:_find("CoffeeMachine")[1], roblox.Vector3.new(0, 0, -2.4)
+	for _, model in tagged(self.engine, "Customer") do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		local tell = self.judges and self.engine.evidence and self.engine.evidence[model]
+		if
+			tell
+			and root
+			and model:GetAttribute("Seat")
+			and math.abs(root.Position.X - seat.Position.X) < 1
+		then
+			self:_goTo(seat, behind)
+			if root:FindFirstChild("ProximityPrompt") then
+				self:_prompt(root)
+				if self.player.PlayerGui:FindFirstChild("Report").Enabled then
+					self:_press(self:_item("Report", `Rule{RULES[tell]}`))
+				end
+			end
+			return true
+		end
+	end
+	local wants = seat:GetAttribute("Wants")
+	local function has(name: string): boolean
+		return (self.player:GetAttribute("Tray") or ""):find(name) ~= nil
+	end
+	if wants:find("Cup") and not has("Cup") then
+		self:_goTo(machine, behind)
+		if machine:GetAttribute("Cups") == 0 and not machine:GetAttribute("Brewing") then
+			self:_prompt(machine)
+		end
+		for _ = 1, 60 do
+			if machine:GetAttribute("Cups") ~= 0 or self:_isInDanger() then
+				break
+			end
+			coroutine.yield(0.5)
+		end
+		if machine:GetAttribute("Cups") == 0 then
+			return true
+		end
+		self:_prompt(machine)
+	end
+	if wants:find("Pie") and not has("Pie") then
+		local pie = self:_find("PieStand")[1]
+		self:_goTo(pie, behind)
+		self:_prompt(pie)
+	end
+	self:_goTo(seat, behind)
+	if seat:GetAttribute("Wants") then
+		self:_prompt(seat)
+	end
+	return true
 end
 
 function Bot:_serve()
@@ -431,7 +501,12 @@ function Bot:_work()
 	if self.jobs.stock and self:_restock(0) then
 		return
 	end
-	if self.jobs.register and self:_customerWaiting() then
+	-- Somebody who waits at the coffee counter, unless this one is needed more at the register.
+	local isQueue = self.jobs.register and self:_customerWaiting()
+	if self.jobs.coffee and (not isQueue or self.engine.time % 2 < 1) and self:_pourCoffee() then
+		return
+	end
+	if isQueue then
 		self:_serve()
 		return
 	end

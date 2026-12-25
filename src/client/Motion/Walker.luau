@@ -198,8 +198,10 @@ function Walker:update(dt: number, weight: number)
 	if not body then
 		return
 	end
+	if self.isResident or self.model:GetAttribute("WalkAt") and not self._way then
+		self:_carry() -- also a customer who sits down
+	end
 	if self.isResident then
-		self:_carry()
 		self:_stare()
 	elseif self._way then
 		body.root.CFrame = self._way:update(dt) * CFrame.new(0, -body.skeleton.ground, 0)

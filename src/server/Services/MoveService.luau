@@ -30,7 +30,8 @@ local function mayMove(player: Player, pace: string): boolean
 	elseif not Requests.isAble(player) then
 		return false
 	end
-	return pace ~= "Sprint" or (player:GetAttribute("BoxCount") == nil and breaths[player]:canSprint())
+	local areHandsFull = player:GetAttribute("BoxCount") ~= nil or player:GetAttribute("Tray") ~= nil
+	return pace ~= "Sprint" or (not areHandsFull and breaths[player]:canSprint())
 end
 
 local function set(player: Player, pace: string)
@@ -56,7 +57,7 @@ function MoveService.start()
 		player.CharacterAdded:Connect(function()
 			set(player, "Walk")
 		end)
-		for _, name in { "BoxCount", "Downed", "Hiding" } do
+		for _, name in { "BoxCount", "Tray", "Downed", "Hiding" } do
 			player:GetAttributeChangedSignal(name):Connect(function()
 				set(player, paceOf(player)) -- if it is still allowed
 			end)

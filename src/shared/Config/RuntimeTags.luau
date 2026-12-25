@@ -12,6 +12,8 @@ return table.freeze({
 		  Moving        true while its legs walk, otherwise nil
 		  Act, ActAt, ActSerial, Doing, DoingAt   what its hands do. See server/Acts
 		  Goods, GoodsAt   what it has picked. See client/Motion/Goods
+		  Seat, WalkFrom, WalkTo, WalkAt, WalkSeconds   on a stool at the coffee counter, and on the way onto it and
+		                   down again. As for a resident
 	]]
 	Customer = "Customer",
 	--[[

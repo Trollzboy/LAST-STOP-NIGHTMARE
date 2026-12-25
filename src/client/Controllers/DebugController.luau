@@ -19,7 +19,7 @@ local UneaseController = require(script.Parent.UneaseController)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 
-local BUTTON_HEIGHT = 40
+local BUTTON_HEIGHT = 36
 local BUTTON_WIDTH = 170
 local COLUMNS = 4
 
@@ -43,6 +43,7 @@ function DebugController.start()
 	end
 	table.insert(commands, "Resident:Everyone")
 	table.insert(commands, "Regular:Next")
+	table.insert(commands, "Coffee:Next")
 	table.insert(commands, "Ghost:Next")
 	table.insert(commands, "Weather:Own")
 	table.insert(commands, "Weather:None")

@@ -99,17 +99,24 @@ local People = {
 	Maren = {
 		Called = "Maren, waitress",
 		Paint = { Skin = rgb(206, 164, 142), Shirt = rgb(70, 72, 112), Pants = rgb(120, 152, 168) },
-		Greets = "Evening, hon. Coffee is fresh.",
-		Way = { { 8, -6.1 }, { 6, -6.1 } },
-		Joins = "QueueTail",
+		Greets = "Evening, hon. The counter is yours now.",
+		Way = { { 14.4, 14.4 } },
+		Joins = "QueueExit",
 		Errands = {
 			{
 				Wants = { "Milk" },
-				Say = { "Just milk, hon. For the machine.", "I pay for what I pour. Always have." },
+				Say = { "Just milk, hon. My cup is always empty.", "I pay for what I drink. Always have." },
 			},
 			{ Wants = { "Coffee", "Candy" }, Say = { "One for the window, hon.", "He takes it cold now." } },
 		},
 		Topics = {
+			{
+				Ask = "Ask about the counter",
+				Say = {
+					"Thirty years I poured. You do it now.",
+					"Fresh pot first. Then the cup. Then the pie.",
+				},
+			},
 			{
 				Ask = "Ask about the window",
 				Say = { "One black coffee, every hour.", "I put it at the window. It is always empty after." },

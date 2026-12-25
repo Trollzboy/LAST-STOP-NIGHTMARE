@@ -12,6 +12,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local MapTags = require(game:GetService("ReplicatedStorage").Shared.Config.MapTags)
 local Props = require(script.Parent.Parent.Props)
 local MotionController = require(script.Parent.MotionController)
 local ViewPoint = require(script.Parent.ViewPoint)
@@ -39,6 +40,7 @@ local CLOTHES = {
 }
 
 local BOX = "StockBox"
+local CARRIED = { [BOX] = true, CoffeeTray = true }
 local MOST_THICK = { UpperArm = 0.76, LowerArm = 0.6, Hand = 0.58 } -- studs
 
 local OwnBodyController = {}
@@ -52,9 +54,12 @@ local function hiding(item: Instance, character: Model): number
 	if part.Name == BOX then
 		return if Props.has(BOX) then 1 else 0 -- the prop is drawn in its place
 	end
-	local holder: Instance? = part.Parent
+	if part:HasTag(MapTags.PropCover) and Props.has(part:GetAttribute("CoveredBy")) then
+		return 1 -- the same, for a cup
+	end
+	local holder: Instance? = part
 	while holder and holder ~= character do
-		if holder.Name == BOX then
+		if CARRIED[holder.Name] then
 			return 0
 		elseif holder:IsA("Accessory") then
 			return if CLOTHES[holder.AccessoryType] then 0 else 1

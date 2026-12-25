@@ -223,6 +223,17 @@ local function addGenerator(part: BasePart)
 	end
 end
 
+-- An effect of something that works now and then. It follows the budget and Reduced Motion like all others.
+-- Call refresh as soon as the answer of `isWanted` changes; otherwise it is asked again before long.
+function EffectsController.add(kind: string, parent: Instance, isWanted: () -> boolean): () -> ()
+	local emitter = emit(kind, parent, isWanted)
+	return function()
+		if running[emitter] then
+			refresh(running[emitter])
+		end
+	end
+end
+
 function EffectsController.start()
 	for tag, add in
 		{

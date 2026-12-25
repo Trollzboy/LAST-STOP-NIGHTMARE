@@ -1030,6 +1030,20 @@ case("every prompt in the game answers within 0.3 seconds", function()
 	end)
 	use("payment at the pump", tagged(engine, "FuelPump")[1])
 	use("resident", tagged(engine, "Resident")[1].PrimaryPart)
+	command(engine, p, "Coffee:Next")
+	local stool = waitUntil(engine, 90, "somebody on a stool", function()
+		for _, seat in tagged(engine, "CoffeeSeat") do
+			if seat:GetAttribute("Wants") then
+				return seat
+			end
+		end
+		return nil
+	end)
+	use("a guest without a tray", stool)
+	use("coffee machine", tagged(engine, "CoffeeMachine")[1])
+	use("coffee machine at work", tagged(engine, "CoffeeMachine")[1])
+	use("pie", tagged(engine, "PieStand")[1])
+	use("a second pie", tagged(engine, "PieStand")[1])
 	use("guest book", engine.workspace.Map.Ghosts.GuestBook)
 	use("room 14", engine.workspace.Map.Ghosts.Room14)
 	command(engine, p, "Event:PayphoneCarrier")

@@ -62,6 +62,10 @@ local function hintFor(prompt: ProximityPrompt): PromptHints.Hint?
 		stock = part and part:GetAttribute("Stock") or 0,
 		shelfCapacity = StationConfig.ShelfCapacity,
 		cashier = cashier and shortName(cashier.DisplayName),
+		tray = localPlayer:GetAttribute("Tray"),
+		wants = part and part:GetAttribute("Wants"),
+		cups = part and part:GetAttribute("Cups"),
+		isBrewing = part and part:GetAttribute("Brewing") == true,
 	})
 end
 
@@ -303,8 +307,8 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 			end
 		end),
 	}
-	if prompt.Parent and prompt.Parent:GetAttribute("Stock") then
-		table.insert(connections, prompt.Parent:GetAttributeChangedSignal("Stock"):Connect(refresh))
+	for _, name in { "Stock", "Wants", "Brewing", "Cups" } do -- of a shelf, a stool and the coffee machine
+		table.insert(connections, part:GetAttributeChangedSignal(name):Connect(refresh))
 	end
 
 	local isHeld = false -- with a finger or the mouse on the prompt itself
@@ -387,7 +391,9 @@ function PromptController.start()
 		arrange()
 	end
 	Responsive.onResize(arrange)
-	Players.LocalPlayer:GetAttributeChangedSignal("BoxCount"):Connect(refreshAll)
+	for _, name in { "BoxCount", "Tray" } do
+		Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(refreshAll)
+	end
 	SharedState.changed("Upgrades"):Connect(refreshAll)
 	Tasks.onChanged(refreshAll) -- also when somebody starts or leaves the register
 	Focus.onChanged(refreshAll)

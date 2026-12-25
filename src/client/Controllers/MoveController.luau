@@ -78,6 +78,7 @@ local function choose(humanoid: Humanoid?, dt: number): string
 		return "Crouch"
 	end
 	local isFree = Players.LocalPlayer:GetAttribute("BoxCount") == nil
+		and Players.LocalPlayer:GetAttribute("Tray") == nil
 	return if wantsSprint and isMoving and isFree and breath:canSprint() then "Sprint" else "Walk"
 end
 

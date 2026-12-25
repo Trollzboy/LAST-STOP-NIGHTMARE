@@ -80,8 +80,9 @@ function TouchController.start()
 		Create.setKind(run, if pace == "Sprint" then "Selected" else "Secondary")
 		Create.setKind(crouch, if pace == "Crouch" then "Selected" else "Secondary")
 		Create.setKind(light, if FlashlightController.isOn() then "Selected" else "Secondary")
-		-- With a box in the arms nobody runs.
+		-- With a box or a tray in the hands nobody runs.
 		run.Interactable = Players.LocalPlayer:GetAttribute("BoxCount") == nil
+			and Players.LocalPlayer:GetAttribute("Tray") == nil
 		Icons.set(run:FindFirstChild("Icon") :: Frame, "Run", run.TextColor3)
 	end
 	Responsive.onResize(place, gui)
@@ -92,7 +93,7 @@ function TouchController.start()
 	Focus.onChanged(refresh)
 	MoveController.onChanged(refresh)
 	FlashlightController.onChanged(refresh)
-	for _, name in { "Downed", "BoxCount" } do
+	for _, name in { "Downed", "BoxCount", "Tray" } do
 		Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

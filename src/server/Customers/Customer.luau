@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Cleanup = require(Shared.Cleanup)
+local CoffeeConfig = require(Shared.Config.CoffeeConfig)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
 local Acts = require(script.Parent.Parent.Acts)
 local Collisions = require(script.Parent.Parent.Collisions)
@@ -32,12 +33,14 @@ function Customer.new(archetypeName: string, archetype: any)
 	return setmetatable({
 		archetypeName = archetypeName,
 		archetype = archetype,
-		patience = archetype.Patience,
+		patience = archetype.Patience, -- seconds left
+		fullPatience = archetype.Patience,
 		cleanup = Cleanup.new(),
 		visit = Cleanup.new(),
 		tell = nil :: string?,
 		habit = nil :: any,
 		hasPaid = false,
+		seat = nil :: { beside: Vector3, stool: Vector3 }?, -- while they sit
 		model = nil :: Model?,
 		_speeches = 0,
 	}, Customer)
@@ -206,6 +209,56 @@ function Customer:face(target: Vector3)
 	end
 end
 
+-- Over a short way that has something solid in it, such as a stool. Clients draw it, as for ResidentService.
+function Customer:_glide(from: Vector3, to: Vector3, goal: CFrame)
+	local model, seconds = self.model, CoffeeConfig.SitSeconds
+	model:SetAttribute("WalkFrom", from)
+	model:SetAttribute("WalkTo", to)
+	model:SetAttribute("WalkSeconds", seconds)
+	model:SetAttribute("WalkAt", workspace:GetServerTimeNow())
+	if self.tell ~= "NoSteps" then
+		model:SetAttribute("Moving", true)
+	end
+	task.wait(seconds)
+	model:PivotTo(goal)
+	model:SetAttribute("Moving", nil)
+	model:SetAttribute("WalkAt", nil)
+end
+
+--[[
+	Walks to a stool and sits down on it. `stool` is on the floor under its middle, `height` that of the seat, and
+	`way` says where they look: 1 along -Z, to the counter, or -1. Yields until they sit.
+]]
+function Customer:sit(stool: Vector3, height: number, way: number)
+	local root = self._root
+	local beside = stool + Vector3.new(0, 0, CoffeeConfig.Beside)
+	self:walkTo(beside)
+	self:face(stool)
+	root.Anchored = true -- physics would push them off again
+	local over = Vector3.new(0, self._humanoid.HipHeight + root.Size.Y / 2, 0)
+	self.seat = { beside = beside, stool = stool }
+	local at = stool + over
+	local floor = Vector3.new(root.Position.X, stool.Y, root.Position.Z)
+	self:_glide(floor, stool, CFrame.lookAt(at, at - Vector3.new(0, 0, way)))
+	self.model:SetAttribute("Seat", height)
+end
+
+-- Gets up again, if they sit. Safe to call at any time, also in the middle of sitting down.
+function Customer:rise()
+	local seat = self.seat
+	if not seat then
+		return
+	end
+	self.seat = nil
+	self:busy(nil)
+	self.model:SetAttribute("Seat", nil)
+	local over = Vector3.new(0, self._humanoid.HipHeight + self._root.Size.Y / 2, 0)
+	local at = seat.beside + over
+	self:_glide(seat.stool, seat.beside, CFrame.lookAt(at, at + Vector3.zAxis))
+	self._root.Anchored = false
+	self._root:SetNetworkOwner(nil)
+end
+
 -- Puts them somewhere at once, for when nobody can see it.
 function Customer:standAt(position: Vector3, facing: Vector3)
 	self.model:PivotTo(CFrame.new(position.X, self._root.Position.Y, position.Z))
@@ -255,7 +308,7 @@ function Customer:waitFor(isDone: () -> boolean, isPaused: (() -> boolean)?, eac
 			each()
 		end
 		-- Rounded so it is only sent when it visibly changes.
-		local fraction = math.clamp(self.patience / self.archetype.Patience, 0, 1)
+		local fraction = math.clamp(self.patience / self.fullPatience, 0, 1)
 		self.model:SetAttribute("Patience", math.ceil(fraction * 20) / 20)
 		done = isDone()
 	end

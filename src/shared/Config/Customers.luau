@@ -5,7 +5,9 @@
 	Behaviour  module name in server/Behaviours
 	Weight     how common, compared with others using the same Behaviour
 	Patience   seconds of waiting before walking out
-	Lines      one is picked at random. {product} is replaced where noted.
+	Lines      one is picked at random. {product} is replaced where noted. Order...: at the coffee counter
+
+	Shoppers who are not guests of the story sometimes go to the coffee counter instead (Behaviours/Diner).
 
 	Guests come only when NightConfig says so, never by chance. They also have
 	Case       what they are: { category = "Normal" } or { category = "Anomalous" }, which then breaks no rule
@@ -44,6 +46,9 @@ return table.freeze({
 		},
 		Lines = {
 			Greeting = { "Long haul tonight.", "Just these.", "Still nine hours to go." },
+			OrderCup = { "Coffee. Black." },
+			OrderPie = { "Slice of that pie." },
+			OrderBoth = { "Coffee and a slice. Long way yet." },
 			SoldOut = { "No {product}? Figures.", "Out of {product}, huh." },
 			Thanks = { "Drive safe. Well, you know.", "Appreciate it." },
 			WalkOut = { "I got a schedule to keep.", "Forget it." },
@@ -67,6 +72,9 @@ return table.freeze({
 		},
 		Lines = {
 			Greeting = { "Evening.", "You're new here.", "Couldn't sleep." },
+			OrderCup = { "Just a coffee, please." },
+			OrderPie = { "I'll have the pie." },
+			OrderBoth = { "The usual. Coffee and pie." },
 			SoldOut = { "You're out of {product}.", "They always had {product} before." },
 			Thanks = { "Night, then.", "Same time tomorrow." },
 			WalkOut = { "I'll come back in daylight.", "Nobody's working here." },
@@ -94,6 +102,9 @@ return table.freeze({
 				"Hi. Just passing through.",
 				"My phone lost signal miles ago.",
 			},
+			OrderCup = { "Could I get a coffee?" },
+			OrderPie = { "Is that pie? One slice, please." },
+			OrderBoth = { "Coffee and pie, please. I'm starving." },
 			SoldOut = { "No {product} at all?", "Oh. I really wanted {product}." },
 			Thanks = { "Thank you so much.", "Great. Back to it." },
 			WalkOut = { "We have to get going.", "Is anyone even here?" },

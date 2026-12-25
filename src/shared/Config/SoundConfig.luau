@@ -607,6 +607,26 @@ SoundConfig.Sounds = {
 	BoxUp = { Files = files("BoxUp", 1), Group = "World", Level = -7, Pitch = 0.05, Near = 14, Far = 60 },
 	BoxDown = { Files = files("BoxDown", 1), Group = "World", Level = -8, Pitch = 0.05, Near = 14, Far = 60 },
 	Stock = { Files = files("Shelf", 3), Group = "World", Level = -8, Pitch = 0.07, Near = 14, Far = 70 },
+	-- The coffee counter, made of sounds that are there already: see CoffeeController
+	Brew = { Files = files("PumpFlow", 1), Group = "World", Level = -17, Speed = 1.35, Near = 6, Far = 34 },
+	Pour = {
+		Files = files("Nozzle", 1),
+		Group = "World",
+		Level = -14,
+		Speed = 1.3,
+		Pitch = 0.06,
+		Near = 7,
+		Far = 34,
+	},
+	PotReady = {
+		Files = files("Torch", 1),
+		Group = "World",
+		Level = -8,
+		Speed = 0.8,
+		Near = 10,
+		Far = 46,
+		Caption = "The coffee is ready",
+	},
 	Nozzle = { Files = files("Nozzle", 1), Group = "World", Level = -7, Pitch = 0.07, Near = 14, Far = 70 },
 	Fall = {
 		Files = files("Fall", 1),
