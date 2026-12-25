@@ -46,14 +46,15 @@ local function decide(player: Player, customer: any, action: "Refuse" | "Report"
 	customer.dismiss(player)
 end
 
--- Lets players walk up to this customer and report them, until their visit is settled.
-function ReportService.offer(customer: any)
+-- Lets players walk up to this customer and report them, until their visit is settled. `called`: their name, if
+-- everybody knows it.
+function ReportService.offer(customer: any, called: string?)
 	local part = customer.model:FindFirstChild("HumanoidRootPart")
 	offered[part] = customer
 	InteractionService.attach(part, {
 		Kind = "Customer",
 		ActionText = "Report",
-		ObjectText = "Customer",
+		ObjectText = called or "Customer",
 		HoldSeconds = 0.5,
 		Range = 8,
 		SecondKey = true,

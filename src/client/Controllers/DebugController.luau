@@ -37,11 +37,12 @@ function DebugController.start()
 		table.insert(commands, `Tell:{rule.Id}`)
 	end
 	for name, archetype in Customers do
-		if archetype.Case then
+		if archetype.Case and not archetype.IsRegular then
 			table.insert(commands, `Guest:{name}`)
 		end
 	end
 	table.insert(commands, "Resident:Everyone")
+	table.insert(commands, "Regular:Next")
 	table.insert(commands, "Ghost:Next")
 	table.insert(commands, "Weather:Own")
 	table.insert(commands, "Weather:None")

@@ -962,6 +962,7 @@ case("every prompt in the game answers within 0.3 seconds", function()
 		place(p, at.X + 2, at.Z + 2)
 		engine:run(0.4)
 		local before, from = picture(), engine.time
+		local wasOffered = part.ProximityPrompt.Enabled
 		trigger(engine, part, p)
 		engine:run(0.1)
 		local changes, after = 0, picture()
@@ -971,9 +972,14 @@ case("every prompt in the game answers within 0.3 seconds", function()
 		for object in before do
 			changes += if after[object] == nil then 1 else 0
 		end
+		local prompt = part:FindFirstChild("ProximityPrompt")
+		-- Its own prompt goes away at once: somebody is thinking about the question.
+		changes += if wasOffered and not (prompt and prompt.Enabled) then 1 else 0
 		local heard = 0
 		for file in Hear.since(engine, from, p) do
-			heard += if file:find("^Bed") or file:find("^Step") then 0 else 1
+			-- What is heard all the time is no answer.
+			local isAlways = file:find("^Bed") or file:find("^Step") or file == "Neon" or file == "Cooler"
+			heard += if isAlways then 0 else 1
 		end
 		answers[name] = changes + heard
 		if changes + heard == 0 then

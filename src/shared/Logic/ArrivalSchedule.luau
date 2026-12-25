@@ -29,6 +29,11 @@ function ArrivalSchedule.maxShoppers(config: any, players: number): number
 	)
 end
 
+-- Somebody who is not in the schedule comes in place of the next one, so that there is not more to do than planned.
+function ArrivalSchedule:giveWay(progress: number, players: number)
+	self._nextAt += ArrivalSchedule.interval(self._config, progress, players)
+end
+
 -- Call regularly. `progress` is how far through the shift we are, 0 to 1.
 function ArrivalSchedule:poll(now: number, progress: number, room: Room): ("Shopper" | "Driver")?
 	local config = self._config

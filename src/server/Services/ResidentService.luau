@@ -2,7 +2,11 @@
 	The people of the motel and the coffee counter. They come and go with the shift, stand or sit at their place
 	in the map (tag ResidentSpot), and answer when somebody talks to them. See ResidentConfig.
 
-	Nothing here counts for the game: no pay, no goals, no threat. They fall silent while the Attendant is about
+	Once a night each of them goes to the counter as a customer. Then there is no resident of that name until they
+	are back: CustomerService asks who is ready(), and Behaviours/Shopper calls sendOut() and comeBack(). So nobody
+	is ever in two places.
+
+	Talking counts for nothing in the game: no pay, no goals, no threat. They fall silent while the Attendant is about
 	and while the power is off, so that nobody misses a warning because of them.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -21,6 +25,7 @@ local InteractionService = require(script.Parent.InteractionService)
 local NightService = require(script.Parent.NightService)
 local ShiftService = require(script.Parent.ShiftService)
 
+local FLAT = Vector3.new(1, 0, 1)
 local STEP_SECONDS = 0.2
 local KIND = "Resident"
 
@@ -36,6 +41,7 @@ type Resident = {
 	next: number, -- the topic the prompt offers
 	answer: thread?,
 	isHushed: boolean,
+	isMoving: boolean, -- on the last steps back to their place, or on the first from it
 	gone: { [Player]: boolean }, -- see Residents.comesBack
 	greetedAt: { [Player]: number },
 	-- Those who walk: what they are doing, and since when
@@ -44,13 +50,17 @@ type Resident = {
 	stands: { from: number, till: number },
 }
 local residents: { [string]: Resident } = {}
+local isShift = false
+local tonight: { string } = {}
+local asked: { [string]: number } = {} -- the topic each of them offers when they are back
+local errands: { [string]: number } = {} -- how often each has been to the counter since the server started
 
 ---------------------------------------------------------------- talking
 
 local function offer(resident: Resident)
 	InteractionService.update(resident.root, {
 		ActionText = resident.topics[resident.next].Ask,
-		Enabled = resident.answer == nil and not resident.isHushed,
+		Enabled = resident.answer == nil and not resident.isHushed and not resident.isMoving,
 	})
 end
 
@@ -97,7 +107,7 @@ end
 
 local function onTalk(_player: Player, part: BasePart)
 	for _, resident in residents do
-		if resident.root == part and not resident.answer and not resident.isHushed then
+		if resident.root == part and not (resident.answer or resident.isHushed or resident.isMoving) then
 			answer(resident)
 		end
 	end
@@ -218,10 +228,10 @@ local function step()
 	local now, quiet = workspace:GetServerTimeNow(), isQuiet()
 	for _, resident in residents do
 		hush(resident, quiet)
-		if resident.person.Greets and not quiet then
+		if resident.person.Greets and not quiet and not resident.isMoving then
 			greet(resident, now)
 		end
-		if resident.person.Walks then
+		if resident.person.Walks and not resident.isMoving then
 			walk(resident, now)
 		end
 	end
@@ -236,7 +246,25 @@ local function spotOf(name: string): BasePart?
 	return nil
 end
 
-local function appear(name: string)
+-- Goes to a place in a straight line. Clients draw it, as for those who always walk.
+local function stepTo(resident: Resident, goal: Vector3): number
+	local from = resident.root.Position * FLAT + resident.spot.Position * Vector3.yAxis
+	local seconds = ((goal - from) * FLAT).Magnitude / ResidentConfig.RiseSpeed
+	local model = resident.model
+	model:SetAttribute("WalkFrom", from)
+	model:SetAttribute("WalkTo", goal * FLAT + from * Vector3.yAxis)
+	model:SetAttribute("WalkSeconds", seconds)
+	model:SetAttribute("WalkAt", workspace:GetServerTimeNow())
+	model:SetAttribute("Moving", true)
+	return seconds
+end
+
+local function nextErrand(name: string): number
+	return (errands[name] or 0) % #ResidentConfig.People[name].Errands + 1
+end
+
+-- `from`: where they come from, a few steps away. Without it they are simply there.
+local function appear(name: string, from: Vector3?)
 	local spot = spotOf(name)
 	local person = ResidentConfig.People[name]
 	if not spot or residents[name] then
@@ -245,7 +273,10 @@ local function appear(name: string)
 	local model = Cast.build(name, person.Paint, spot.CFrame)
 	model:SetAttribute("Style", name)
 	model:SetAttribute("BubblePart", "Head")
-	model:SetAttribute("Seat", spot:GetAttribute("Seat"))
+	if not from then
+		model:SetAttribute("Seat", spot:GetAttribute("Seat"))
+		model:SetAttribute("Errand", nextErrand(name)) -- so that clients can have its words ready
+	end
 	model.Parent = workspace
 	local now = workspace:GetServerTimeNow()
 	local resident: Resident = {
@@ -255,8 +286,9 @@ local function appear(name: string)
 		root = model.PrimaryPart :: BasePart,
 		spot = spot,
 		topics = Residents.topics(person, NightService.number()),
-		next = 1,
+		next = asked[name] or 1,
 		answer = nil,
+		isMoving = from ~= nil,
 		isHushed = false,
 		gone = {},
 		greetedAt = {},
@@ -267,11 +299,26 @@ local function appear(name: string)
 	residents[name] = resident
 	InteractionService.attach(resident.root, {
 		Kind = KIND,
-		ActionText = resident.topics[1].Ask,
+		ActionText = resident.topics[resident.next].Ask,
 		ObjectText = person.Called,
+		Enabled = from == nil,
 		Range = ResidentConfig.Range,
 		HandsFree = true,
 	})
+	if from then
+		put(resident, CFrame.lookAt(from, spot.Position * FLAT + from * Vector3.yAxis))
+		local seconds = stepTo(resident, spot.Position)
+		task.delay(seconds, function()
+			if residents[name] == resident then
+				put(resident, spot.CFrame)
+				model:SetAttribute("Moving", nil)
+				model:SetAttribute("WalkAt", nil)
+				model:SetAttribute("Seat", spot:GetAttribute("Seat"))
+				resident.isMoving = false
+				offer(resident)
+			end
+		end)
+	end
 	CollectionService:AddTag(model, RuntimeTags.Resident) -- last: clients read all of the above
 end
 
@@ -281,6 +328,67 @@ local function leave(name: string)
 		residents[name] = nil
 		stopTalking(resident)
 		resident.model:Destroy()
+	end
+end
+
+---------------------------------------------------------------- going to the counter
+
+-- Tonight's regulars, in the order in which they come to the counter.
+function ResidentService.tonight(): { string }
+	return tonight
+end
+
+-- Whether they are at their place and could go now. Nobody gets up while they talk, or are hushed.
+function ResidentService.isReady(name: string): boolean
+	local resident = residents[name]
+	return resident ~= nil and not (resident.answer or resident.isHushed or resident.isMoving)
+end
+
+-- Who they are, and what they want this time: a number in Errands. The next time it is something else.
+function ResidentService.errand(name: string): (any, number)
+	local errand = nextErrand(name)
+	errands[name] = (errands[name] or 0) + 1
+	return ResidentConfig.People[name], errand
+end
+
+--[[
+	They leave their place, and stop being a resident. Yields while somebody gets off their stool. Returns where
+	their feet are then, and where to go when they come back, or nil if they are not here.
+]]
+function ResidentService.sendOut(name: string): (CFrame?, Vector3?)
+	local resident = residents[name]
+	if not resident then
+		return nil, nil
+	end
+	local home = resident.spot.Position
+	resident.isMoving = true
+	stopTalking(resident)
+	offer(resident)
+	local height = resident.spot.Position * Vector3.yAxis
+	local feet = resident.root.CFrame.Rotation + resident.root.Position * FLAT + height
+	if resident.model:GetAttribute("Seat") then
+		local first = resident.person.Way[1]
+		local beside = Vector3.new(first[1], height.Y, first[2])
+		resident.model:SetAttribute("Seat", nil)
+		task.wait(stepTo(resident, beside))
+		home = beside
+		feet = CFrame.lookAt(beside, beside + (beside - resident.spot.Position) * FLAT)
+	end
+	asked[name] = resident.next
+	leave(name)
+	return feet, home
+end
+
+-- Where their place is.
+function ResidentService.placeOf(name: string): Vector3
+	return (spotOf(name) :: BasePart).Position
+end
+
+-- They are a few steps from their place again, at `from`.
+function ResidentService.comeBack(name: string, from: Vector3)
+	local spot = spotOf(name)
+	if isShift and spot then
+		appear(name, from * FLAT + spot.Position * Vector3.yAxis)
 	end
 end
 
@@ -309,10 +417,15 @@ function ResidentService.start()
 		end
 	end)
 	ShiftService.onShift(function(cleanup)
-		for _, name in Residents.tonight(ResidentConfig, NightService.number(), math.random) do
+		isShift = true
+		table.clear(asked)
+		tonight = Residents.tonight(ResidentConfig, NightService.number(), math.random)
+		for _, name in tonight do
 			appear(name)
 		end
 		cleanup:add(function()
+			isShift = false
+			tonight = {}
 			for name in table.clone(residents) do
 				leave(name)
 			end

@@ -51,8 +51,8 @@ function Customer:useBody(model: Model)
 	self.cleanup:add(model)
 end
 
--- Creates a walking body at a waypoint.
-function Customer:appear(waypointId: string)
+-- Creates a walking body at a waypoint, or with its feet at a place.
+function Customer:appear(where: string | CFrame)
 	local model = Rig.create(self.archetypeName)
 	lastVisitId += 1
 	model:SetAttribute("BubblePart", "Head")
@@ -64,7 +64,11 @@ function Customer:appear(waypointId: string)
 	self._humanoid = model:FindFirstChildOfClass("Humanoid")
 	self._root = model:FindFirstChild("HumanoidRootPart")
 	self._humanoid.WalkSpeed = self.archetype.WalkSpeed
-	model:PivotTo(CFrame.new(Routes.position(waypointId) + Vector3.new(0, 2, 0)))
+	model:PivotTo(
+		if typeof(where) == "CFrame"
+			then where * CFrame.new(0, self._humanoid.HipHeight + self._root.Size.Y / 2, 0)
+			else CFrame.new(Routes.position(where :: string) + Vector3.new(0, 2, 0))
+	)
 	model.Parent = workspace
 	self._root:SetNetworkOwner(nil) -- otherwise the nearest player's device would control it
 
@@ -178,6 +182,14 @@ function Customer:travel(waypointId: string)
 		self:walkTo(position, true)
 	end
 	self:halt()
+end
+
+-- Walks to these points, { x, z } after { x, z }, or back from the last to the first.
+function Customer:follow(points: { { number } }, isBack: boolean?)
+	for i = 1, #points do
+		local point = points[if isBack then #points - i + 1 else i]
+		self:walkTo(Vector3.new(point[1], self._root.Position.Y, point[2]), true)
+	end
 end
 
 function Customer:position(): Vector3

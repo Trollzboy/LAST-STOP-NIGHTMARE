@@ -36,6 +36,7 @@ local ShiftService = require(script.Parent.ShiftService)
 local FLAT = Vector3.new(1, 0, 1)
 local ROUTE_AGAIN = 2 -- seconds. The player it walks to moves too
 local STEP_STUDS = 2 -- between two points of the way somebody went
+local HIGHEST_GROUND = 1.5
 local LONGEST_TRAIL = 60
 local LOOK_AGAIN = 1 -- seconds, when there is no place for it now
 local TRIES = 8 -- spots looked at each time
@@ -420,8 +421,12 @@ local function follow(now: number)
 	elseif last and flatGap(last.at, root.Position) > 5 * STEP_STUDS then
 		trail = {} -- put somewhere else
 	end
+	local at = HuntMap.floor(root.Position)
+	if at.Y > HIGHEST_GROUND then
+		return -- they climbed onto something. She walks past it
+	end
 	trailCount += 1
-	table.insert(trail, { at = HuntMap.floor(root.Position), n = trailCount })
+	table.insert(trail, { at = at, n = trailCount })
 	if #trail > LONGEST_TRAIL then
 		table.remove(trail, 1)
 	end

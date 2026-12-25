@@ -1019,14 +1019,22 @@ case("nothing is left when everyone has gone, and what the server sends for it i
 	local objects = Play.countObjects(engine)
 	local sent = engine.traffic.attributes
 	local model = nextCustomer(engine)
+	local came = {} -- others come meanwhile
 	waitUntil(engine, 300, "them to leave", function()
+		for _, other in Play.walkers(engine) do
+			came[other] = true
+		end
 		return model.Parent == nil
 	end)
 	local total = 0
 	for _, name in { "Act", "ActAt", "ActSerial", "Doing", "DoingAt", "Goods", "GoodsAt", "Moving" } do
 		total += sent[name] or 0
 	end
-	assert(total > 5 and total < 90, `{total} changes for one customer`)
+	local customers = 0
+	for _ in came do
+		customers += 1
+	end
+	assert(total > 5 and total / customers < 60, `{total} changes for {customers} customers`)
 	command(engine, player, "Dawn")
 	waitUntil(engine, 300, "the place to be empty", function()
 		return #Play.walkers(engine) == 0

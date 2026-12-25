@@ -18,6 +18,7 @@ return table.freeze({
 		One of the people of the motel and the coffee counter. See ResidentConfig. They have BubblePart, Speech,
 		SpeechSerial, Style and Moving like a customer, and also:
 		  Seat      how high the seat is that they sit on, over the floor
+		  Errand    what they want at the counter tonight, a number in ResidentConfig. Also while they are a customer
 		  Listens   true while they answer somebody
 		  Hushed    true while they look down and say nothing
 		  Stares    goes up each time they are asked about something they do not blink at

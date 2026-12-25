@@ -12,12 +12,14 @@ local AnomalyService = require(Services.AnomalyService)
 local EconomyService = require(Services.EconomyService)
 local RegisterService = require(Services.RegisterService)
 local ReportService = require(Services.ReportService)
+local ResidentService = require(Services.ResidentService)
 local StockService = require(Services.StockService)
 
 local TELL_SECONDS = 8 -- how often something said is repeated, so nobody misses it
 local HABIT_SECONDS = 13
 local STORY_SECONDS = 4.5 -- for each thing a guest says at the counter
 local ITEM_HEIGHT = 2.6 -- studs above the floor marks, where a hand reaches
+local TURN_SECONDS = 0.5
 local REACH_SECONDS = 0.35 -- from starting to reach until the hand is there
 
 local Shopper = {}
@@ -102,7 +104,8 @@ local function buy(customer, basket): boolean
 	end
 
 	-- A guest says what they came to say first, so that nobody serves them before hearing it.
-	local story = customer.archetype.Story
+	local story = customer.story
+	task.wait(customer.delay)
 	for i, line in story or {} do
 		customer:speak(line)
 		if i < #story then
@@ -133,13 +136,61 @@ local function buy(customer, basket): boolean
 	end, talk)
 end
 
-function Shopper.run(customer)
+-- Comes from the road. Returns how they get away again.
+local function comeFromRoad(customer): () -> ()
 	local home = Routes.randomSpawn()
 	customer:appear(home)
 	ReportService.offer(customer)
 	customer:travel("Entrance")
+	return function()
+		customer:travel(home)
+	end
+end
 
-	local basket = browse(customer, shoppingList(customer.archetype.Items))
+--[[
+	A regular gets up and comes from their own place, and goes back there. Nobody can refuse them on the way: what
+	is between their place and the paths of the map only they know.
+]]
+local function comeFromPlace(customer, person, place: CFrame, home: Vector3): () -> ()
+	customer:appear(place)
+	customer:follow(person.Way)
+	-- Not simply to the nearest path: that can be on the other side of a wall.
+	customer:walkTo(Routes.position(person.Joins))
+	ReportService.offer(customer, person.Called)
+	return function()
+		customer:travel(person.Joins)
+		customer:follow(person.Way, true)
+		customer:walkTo(home)
+		-- Whoever sits turns to the stool first.
+		customer:face(ResidentService.placeOf(customer.archetypeName))
+		task.wait(TURN_SECONDS)
+		ResidentService.comeBack(customer.archetypeName, customer:position())
+	end
+end
+
+function Shopper.run(customer)
+	local archetype = customer.archetype
+	customer.story, customer.delay = archetype.Story, 0
+	local list, goHome
+	if archetype.IsRegular then
+		local person, number = ResidentService.errand(customer.archetypeName)
+		local errand = person.Errands[number]
+		customer.story, customer.delay = errand.Say, person.Delay or 0
+		list = {}
+		for i, id in errand.Wants do
+			list[i] = Products.ById[id]
+		end
+		local place, home = ResidentService.sendOut(customer.archetypeName)
+		goHome = if place and home
+			then comeFromPlace(customer, person, place, home)
+			else comeFromRoad(customer)
+		customer.model:SetAttribute("Errand", number)
+	else
+		list = shoppingList(archetype.Items)
+		goHome = comeFromRoad(customer)
+	end
+
+	local basket = browse(customer, list)
 	if #basket > 0 then
 		if buy(customer, basket) then
 			customer.hasPaid = true
@@ -151,10 +202,11 @@ function Shopper.run(customer)
 		end
 	end
 	customer.visit:clean()
-	customer:travel(home)
+	goHome()
 end
 
--- Refused or reported by a player. A person complains; anything else just stares, then leaves.
+-- Refused or reported by a player. A person complains; anything else just stares, then leaves. A regular leaves too,
+-- by the road, and is not seen again that night.
 function Shopper.dismissed(customer, player: Player)
 	customer:halt()
 	customer.model:SetAttribute("Patience", nil)

@@ -327,12 +327,20 @@ end
 
 --------------------------------------------------------------------------- getting ready
 
--- Who of the regulars is here.
-local function residentNames(): { string }
+-- Who of the regulars is here, at their place or in the store. Also remembers what each will say at the counter.
+local function residentNames(counter: { [string]: { string } }): { string }
 	local names = {}
-	for _, model in CollectionService:GetTagged(RuntimeTags.Resident) do
-		if ResidentConfig.People[model.Name] then
-			table.insert(names, model.Name)
+	for _, tag in { RuntimeTags.Resident, RuntimeTags.Customer } do
+		for _, model in CollectionService:GetTagged(tag) do
+			local name = model:GetAttribute("Style")
+			if ResidentConfig.People[name] and not table.find(names, name) then
+				table.insert(names, name)
+				local errand = model:GetAttribute("Errand")
+				if errand then
+					counter[name] =
+						Residents.counterLines(ResidentConfig.People[name], errand, Customers[name])
+				end
+			end
 		end
 	end
 	table.sort(names)
@@ -372,11 +380,19 @@ local function makeReady()
 			storyOf = night
 			story = VoiceCast.story(VoiceConfig, Customers, NightConfig[night] or {}, StoryConfig.Finale)
 		end
-		local names = residentNames()
+		local counter = {}
+		local names = residentNames(counter)
 		local who = `{night} {table.concat(names, " ")}`
 		if who ~= regularsOf then
 			regularsOf = who
-			regulars = VoiceCast.residents(VoiceConfig, ResidentConfig.People, names, night, Residents.topics)
+			regulars = VoiceCast.residents(
+				VoiceConfig,
+				ResidentConfig.People,
+				names,
+				night,
+				Residents.topics,
+				counter
+			)
 		end
 		local take = makeOne(story)
 		if take then

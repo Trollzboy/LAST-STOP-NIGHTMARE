@@ -6,6 +6,7 @@
 ]]
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local Bot = require("./bot")
 local Check = require("./check")
 local Hear = require("./hear")
 local Importer = require("./importer")
@@ -13,6 +14,8 @@ local Play = require("./play")
 local load = require("./load")
 local CastManifest = load("src/shared/Config/CastManifest")
 local MotionConfig = load("src/shared/Config/MotionConfig")
+local Customers = load("src/shared/Config/Customers")
+local Products = load("src/shared/Config/Products")
 local NightConfig = load("src/shared/Config/NightConfig")
 local OutfitConfig = load("src/shared/Config/OutfitConfig")
 local PropManifest = load("src/shared/Config/PropManifest")
@@ -135,6 +138,35 @@ case("topics: some only come on later nights, and always in the same order", fun
 			equal(topic, last[i], "in the same order")
 		end
 	end
+end)
+
+case("errands: products that exist, words that fit, and spread over the night", function()
+	local seen = {}
+	for _, name in NAMES do
+		assert(#PEOPLE[name].Errands >= 2, `{name} always wants the same`)
+		for _, errand in PEOPLE[name].Errands do
+			assert(#errand.Wants >= 1 and #errand.Wants <= 4 and #errand.Say >= 1, name)
+			for _, id in errand.Wants do
+				assert(Products.ById[id], `{name} wants {id}`)
+			end
+			for _, text in errand.Say do
+				assert(#text <= 48 and not seen[text], text)
+				seen[text] = true
+			end
+		end
+		local customer = Customers[name]
+		assert(customer.IsRegular and customer.Case.category == "Normal" and not customer.Case.tell, name)
+		assert(#customer.Lines.Refused > 0, name)
+	end
+	math.randomseed(4)
+	for _ = 1, 500 do
+		local times = Residents.errandTimes(ResidentConfig, 3, math.random)
+		for i, at in times do
+			assert(at > 0.05 and at < 0.85, at)
+			assert(i == 1 or at > times[i - 1] + 0.1, "two at once")
+		end
+	end
+	equal(#Residents.errandTimes(ResidentConfig, 0, math.random), 0)
 end)
 
 case("coming back: only from far away, and only once", function()
@@ -746,7 +778,308 @@ case("sounds: Dale's radio answers steps, the payphone hums beside Sienna, and b
 	assertClean(engine)
 end)
 
-case("the game goes on as if they were not there", function()
+---------------------------------------------------------------- as customers
+
+local function customer(engine, name: string)
+	for _, model in tagged(engine, "Customer") do
+		if model:GetAttribute("Style") == name then
+			return model
+		end
+	end
+	return nil
+end
+local function countOf(engine, name: string): number
+	return (if resident(engine, name) then 1 else 0) + (if customer(engine, name) then 1 else 0)
+end
+
+-- One after another, with nobody else in the store. `each` is called ten times a second until they are back.
+local function visitStore(engine, player, name: string, each: ((any) -> ())?)
+	local walls = {}
+	for _, part in engine.workspace.Map:GetDescendants() do
+		if part:IsA("BasePart") and part.CanCollide and part.Size.Y > 1.5 and not part:HasTag("Boundary") then
+			if not part:HasTag("Door") and not part:HasTag("AutoDoor") then
+				table.insert(walls, part)
+			end
+		end
+	end
+	engine.walls = walls
+	table.clear(engine.collisions)
+	Play.send(engine, player, "DebugRun", `Guest:{name}`)
+	waitUntil(engine, 5, `{name} gets up`, function()
+		equal(countOf(engine, name), 1, `{name} is in two places, or nowhere`)
+		return customer(engine, name)
+	end)
+	Bot.run(engine, { Bot.new(engine, player, { jobs = { register = true } }) }, 400, function()
+		equal(countOf(engine, name), 1, `{name} is in two places, or nowhere`)
+		if each then
+			each(customer(engine, name))
+		end
+		return resident(engine, name) ~= nil
+	end)
+	assert(resident(engine, name), `{name} never came back`)
+	engine.walls = nil
+	local met = {}
+	for wall, where in engine.collisions do
+		-- Whoever takes something from a shelf, or works at the desk, stands right in front of it.
+		local isBeside = false
+		for _, part in { "ShelfSpine", "Refrigerator", "MotelDeskBlock" } do
+			isBeside = isBeside or wall:sub(-#part) == part
+		end
+		if not isBeside then
+			table.insert(met, `{wall} at {where}`)
+		end
+	end
+	equal(table.concat(met, ", "), "", `{name} walks through something`)
+	engine:run(3)
+end
+
+for part = 1, 4 do
+	local pair = { NAMES[part], NAMES[part + 4] }
+	case(`{table.concat(pair, " and ")}: from their place to the counter and back`, function()
+		local engine, player = visit(4, "Everyone", { draws = false })
+		local at = spots()
+		for _, name in pair do
+			local said, items = {}, 0
+			visitStore(engine, player, name, function(model)
+				if not model then
+					return
+				end
+				local text = model:GetAttribute("Speech")
+				if text and said[#said] ~= text then
+					table.insert(said, text)
+				end
+				local goods = model:GetAttribute("Goods")
+				items = math.max(items, if goods then #goods:split(",") else 0)
+			end)
+			local errand = PEOPLE[name].Errands[1]
+			equal(items, #errand.Wants, `what {name} buys`)
+			for i, text in errand.Say do
+				equal(said[i], text, `{name} says`)
+			end
+			equal(said[#said], Customers[name].Lines.Thanks[1])
+			-- Back where they were, sitting if they sat, and ready to talk.
+			local model = resident(engine, name)
+			if not PEOPLE[name].Walks then
+				local feet = model.PrimaryPart.Position - v(0, model.Humanoid.HipHeight + 1, 0)
+				assert((feet - at[name].CFrame.Position).Magnitude < 0.05, `{name} is somewhere else`)
+				equal(model:GetAttribute("Seat"), at[name]:GetAttribute("Seat"))
+				equal(model:GetAttribute("Moving"), nil)
+			end
+			equal(model.PrimaryPart.ProximityPrompt.Enabled, true)
+		end
+		assertClean(engine)
+	end)
+end
+
+case("a night: each of tonight's regulars comes once, and wants something else the next time", function()
+	-- A real night, with everything that can happen in it.
+	local engine, players = boot({ "Casey", "Robin" }, 600, 5, function(engine)
+		engine.workspace:SetAttribute("TestNight", 2)
+	end)
+	engine.draws, engine.frame = false, 1 / 20
+	local came, isIn = {}, {}
+	local bots = {}
+	for i, player in players do
+		bots[i] = Bot.new(engine, player)
+	end
+	Bot.run(engine, bots, 620, function()
+		for _, name in ResidentConfig.Nights[2] do
+			local is = customer(engine, name) ~= nil
+			if is and not isIn[name] then
+				came[name] = (came[name] or 0) + 1
+			end
+			isIn[name] = is
+			assert(countOf(engine, name) <= 1, `{name} is in two places`)
+		end
+		return Play.state(engine, "State") ~= "Shift"
+	end)
+	for _, name in ResidentConfig.Nights[2] do
+		equal(came[name], 1, `how often {name} came`)
+	end
+	equal(#tagged(engine, "Resident"), 0, "still there after the shift")
+	assertClean(engine)
+end)
+
+case("Mr. Briggs and Sienna: another errand the second time", function()
+	local engine, player = visit(4, "Everyone", { draws = false })
+	for turn = 1, 3 do
+		local errand = PEOPLE.Sienna.Errands[(turn - 1) % 2 + 1]
+		local hasSaid = false
+		visitStore(engine, player, "Sienna", function(model)
+			hasSaid = hasSaid or (model and model:GetAttribute("Speech") == errand.Say[1])
+		end)
+		assert(hasSaid, `turn {turn}`)
+	end
+	-- Mr. Briggs is as slow at the counter as anywhere else.
+	local frontSince, spokeAfter = nil, nil
+	local slot
+	for _, part in tagged(engine, "QueueSlot") do
+		slot = if part:GetAttribute("Slot") == 1 then part.Position else slot
+	end
+	visitStore(engine, player, "Briggs", function(model)
+		if not model or spokeAfter then
+			return
+		end
+		local isFront = ((model.HumanoidRootPart.Position - slot) * v(1, 0, 1)).Magnitude < 1.7
+		if isFront and not frontSince then
+			frontSince = engine.time
+		end
+		if frontSince and model:GetAttribute("Speech") == PEOPLE.Briggs.Errands[1].Say[1] then
+			spokeAfter = engine.time - frontSince
+		end
+	end)
+	near(spokeAfter, PEOPLE.Briggs.Delay, 0.5, "seconds before he says anything")
+	assertClean(engine)
+end)
+
+case("refused: they say so, leave by the road, and are not seen again that night", function()
+	local engine, player = visit(4, "Dale", { draws = false })
+	Play.send(engine, player, "DebugRun", "Guest:Dale")
+	local dale = waitUntil(engine, 5, "him", function()
+		return customer(engine, "Dale")
+	end)
+	equal(dale.HumanoidRootPart:FindFirstChild("ProximityPrompt"), nil, "reported before he is on his way")
+	local prompt = waitUntil(engine, 30, "his prompt", function()
+		return dale.HumanoidRootPart:FindFirstChild("ProximityPrompt")
+	end)
+	equal(prompt.ObjectText, PEOPLE.Dale.Called)
+	Play.place(player, 26, 8)
+	trigger(engine, tagged(engine, "Register")[1], player)
+	local decide = Play.item(player, "Register", "Decide")
+	waitUntil(engine, 200, "him at the counter", function()
+		local at = dale.HumanoidRootPart.Position
+		if not Play.isShowing(decide) then
+			return false
+		elseif (at - v(18, at.Y, 8)).Magnitude > 1.7 then
+			Play.press(engine, decide.Refuse) -- somebody else is before him
+			return false
+		end
+		return true
+	end)
+	Play.press(engine, decide.Refuse)
+	equal(dale:GetAttribute("Speech"), Customers.Dale.Lines.Refused[1])
+	waitUntil(engine, 90, "him gone", function()
+		return customer(engine, "Dale") == nil
+	end)
+	engine:run(20)
+	equal(countOf(engine, "Dale"), 0)
+	assertClean(engine)
+end)
+
+case("nobody gets up while they are hushed, and the end of the night is the end of it everywhere", function()
+	local engine, player = visit(4, "Everyone", { draws = false })
+	-- In the middle of getting up, on the way, in the store, and on the way back.
+	for i, seconds in { 0.4, 6, 30, 55 } do
+		if i > 1 then
+			engine, player = visit(4, "Everyone", { draws = false })
+		end
+		for _, name in { "Tomasz", "Ray", "Elena" } do
+			Play.send(engine, player, "DebugRun", `Guest:{name}`)
+		end
+		engine:run(seconds)
+		command(engine, player, "Dawn")
+		waitUntil(engine, 90, "the end", function()
+			return Play.state(engine, "State") ~= "Shift"
+		end)
+		engine:run(5)
+		equal(#tagged(engine, "Resident"), 0, "a regular after the night")
+		equal(#tagged(engine, "Customer"), 0, "a customer after the night")
+		assertClean(engine)
+	end
+	local quiet = boot({ "Casey" }, 600, 5, function(other)
+		other.workspace:SetAttribute("TestNight", 2)
+	end)
+	quiet.draws, quiet.frame = false, 1 / 20
+	-- The first of them is due after about 130 seconds. A night without power is lost after a while.
+	quiet:run(80)
+	setState(quiet, "Power", false)
+	quiet:run(90)
+	equal(Play.state(quiet, "State"), "Shift")
+	for _, name in ResidentConfig.Nights[2] do
+		assert(resident(quiet, name), `{name} went out in the dark`)
+	end
+	setState(quiet, "Power", true)
+	-- The store may be full first: nobody has served anyone.
+	waitUntil(quiet, 150, "somebody who gets up now", function()
+		for _, name in ResidentConfig.Nights[2] do
+			if customer(quiet, name) then
+				return true
+			end
+		end
+		return false
+	end)
+	assertClean(quiet)
+end)
+
+case("in the store they have the same detailed body, on legs that physics moves", function()
+	local engine, player = visit(1, nil, { props = true })
+	stand(player, resident(engine, "Briggs"), -7)
+	engine:run(1)
+	Play.send(engine, player, "DebugRun", "Guest:Briggs")
+	local model = waitUntil(engine, 5, "him", function()
+		return customer(engine, "Briggs")
+	end)
+	stand(player, model, 6)
+	engine:run(1)
+	local meshes, hidden = 0, 0
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			meshes += if part.Name == "Skin" then 1 else 0
+			equal(part.Anchored, false, part.Name)
+			equal(part.CollisionGroup == "Customers" or part.Name == "Skin", true, part.Name)
+		end
+	end
+	for limb in CastManifest.Briggs.Limbs do
+		hidden += if model:FindFirstChild(limb).LocalTransparencyModifier == 1 then 1 else 0
+	end
+	equal(meshes, 17)
+	equal(hidden, 15, "plain limbs under the detailed ones")
+	assertClean(engine)
+end)
+
+case("getting up and sitting down is one movement, not a jump", function()
+	local engine, player = visit(1)
+	local briggs = resident(engine, "Briggs")
+	stand(player, briggs, -7)
+	engine:run(1)
+	engine.frame = 1 / 60
+	Play.send(engine, player, "DebugRun", "Guest:Briggs")
+	local last, most = briggs.Head.CFrame.Position, 0
+	for _ = 1, 150 do
+		engine:run(1 / 60)
+		local model = resident(engine, "Briggs") or customer(engine, "Briggs")
+		local at = model.Head.CFrame.Position
+		most = math.max(most, (at - last).Magnitude)
+		last = at
+	end
+	print(string.format("        (his head moves %.2f studs in one frame at most)", most))
+	assert(most < 0.3, `{most} studs in one frame`)
+	-- And back again. He pays nobody this time: it is only about the last steps.
+	engine.draws, engine.frame = false, 1 / 20
+	Bot.run(engine, { Bot.new(engine, player, { jobs = { register = true } }) }, 300, function()
+		local model = customer(engine, "Briggs")
+		return model
+			and model:GetAttribute("Speech") == Customers.Briggs.Lines.Thanks[1]
+			and (model.HumanoidRootPart.Position * v(1, 0, 1) - v(16.8, 0, 0.6)).Magnitude < 14
+	end)
+	stand(player, customer(engine, "Briggs"), -6)
+	engine.draws, engine.frame = true, 1 / 60
+	engine:run(1) -- until he is drawn where he is
+	last, most = customer(engine, "Briggs").Head.CFrame.Position, 0
+	for _ = 1, 540 do
+		engine:run(1 / 60)
+		local model = resident(engine, "Briggs") or customer(engine, "Briggs")
+		local at = model.Head.CFrame.Position
+		most = math.max(most, (at - last).Magnitude)
+		last = at
+	end
+	print(string.format("        (%.2f studs on the way back)", most))
+	assert(resident(engine, "Briggs"):GetAttribute("Seat"), "he sits")
+	assert(most < 0.35, `{most} studs in one frame`)
+	assertClean(engine)
+end)
+
+case("talking to them does not touch the game", function()
 	local engine, player = visit(4, "Everyone", { draws = false })
 	local threat, earnings = Play.state(engine, "Danger"), Play.state(engine, "Earnings")
 	for _, name in NAMES do

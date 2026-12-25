@@ -1,6 +1,6 @@
 --[[
 	Two things about the people of the motel that are only heard. Both are soft, and only on this device.
-	  Dale's radio crackles at each step this player takes near him, for a while, and then it stops.
+	  Dale's radio crackles at each step this player takes near him, for a while, and then it stops. Also in the store.
 	  The payphone behind Sienna is off the hook while she is there.
 	Neither is heard while they are hushed. See ResidentConfig and server/Services/ResidentService.
 ]]
@@ -73,7 +73,7 @@ local function add(model: Instance)
 			radios[model] = { loop = Sounds.from("Radio", chest), till = 0 }
 		end
 	end
-	if person.DialTone then
+	if person.DialTone and model:HasTag(RuntimeTags.Resident) then
 		local root = model:WaitForChild("HumanoidRootPart", 10)
 		local phone = root and nearest(person.DialTone, root.Position)
 		if phone then
@@ -96,10 +96,12 @@ local function step()
 end
 
 function ResidentController.start()
-	CollectionService:GetInstanceAddedSignal(RuntimeTags.Resident):Connect(add)
-	CollectionService:GetInstanceRemovedSignal(RuntimeTags.Resident):Connect(remove)
-	for _, model in CollectionService:GetTagged(RuntimeTags.Resident) do
-		task.spawn(add, model)
+	for _, tag in { RuntimeTags.Resident, RuntimeTags.Customer } do
+		CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(remove)
+		for _, model in CollectionService:GetTagged(tag) do
+			task.spawn(add, model)
+		end
 	end
 	StepsController.onOwnStep(onStep)
 	RunService.RenderStepped:Connect(step)

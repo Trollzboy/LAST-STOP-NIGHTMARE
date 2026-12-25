@@ -22,6 +22,12 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | The motel and its eight people (part 1 of 3 of your entity bible) | Done | **Waiting for you**: import `LastStopMotel.fbx` and `LastStopPeople.fbx`, then meet them ([checklist](CAST.md#studio-checklist)) |
 | The three ghosts (part 2 of 3) | Done | **Waiting for you**: import `LastStopGhosts.fbx`, then find them ([checklist](CAST.md#studio-checklist)) |
 | The three creatures (part 3 of 3) | Done | **Waiting for you**: import `LastStopCreatures.fbx`, upload the newest `NightSounds.ogg`, then meet them ([checklist](CAST.md#studio-checklist)) |
+| **The crew takes over the station** | | Decided: jobs are free, anyone can help anywhere. Players keep their own avatar, in a work uniform. False regulars: yes. Your approval comes between the steps |
+| 1. The eight regulars are customers | Done | **Waiting for you**: send them to the counter ([checklist](CAST.md#studio-checklist)) |
+| 2. The coffee counter as a job | Not started | |
+| 3. The motel desk and the rooms as a job | Not started | |
+| 4. The mechanic, choosing a job in the lobby, and uniforms | Not started | |
+| 5. False regulars: someone who only looks like a person you know | Not started | |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
 ## 1. Concept analysis
@@ -117,7 +123,7 @@ docs/
 | ResidentService *(added)* | The people of the motel: who is there, what they say, where they walk | Entity bible |
 | GhostService *(added)* | The three ghosts: when they come, where they stand, how they walk while nobody looks | Entity bible |
 | PayphoneService *(added)* | The motel's payphone, which rings for one of the creatures and can be answered | Entity bible |
-| CustomerService | Spawning, queues, movement, patience | Phase 2 |
+| CustomerService | Spawning, queues, movement, patience. Asks ResidentService who of the regulars can come | Phase 2 |
 | StockService *(added)* | Shelf stock, supply boxes, restocking | Phase 2 |
 | RegisterService *(added)* | The queue, scanning and payment | Phase 2 |
 | FuelService *(added)* | Pumps: fuelling and payment | Phase 2 |

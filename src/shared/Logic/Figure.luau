@@ -51,6 +51,7 @@ export type Input = {
 local SIDES = { { name = "Left", sign = -1 }, { name = "Right", sign = 1 } }
 local LONGEST_FRAME = 0.1
 local IMPATIENT = 0.35
+local SIT_SECONDS = 0.6
 local ANGLES = CFrame.fromOrientation
 -- For the own eyes
 local OWN_CHEST = 0.25 -- so much of the leaning is left, or the chest would come into view
@@ -93,6 +94,7 @@ function Figure.new(skeleton: Skeleton, style: any, config: any, seed: number)
 		pose = {} :: Pose,
 		_seed = math.floor(seed) % 2147483646 + 1,
 		_isNew = true,
+		_sat = 0,
 		_time = 0,
 		_drop = 0, -- how far the hips are below where they are when standing straight
 		_dropSpeed = 0,
@@ -469,13 +471,20 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 		end
 	end
 	support = if weights > 0 then support / weights else 0
-	if seat then
+	-- Getting up and sitting down takes a moment. From 0, standing, to 1.
+	local sits = if seat then 1 else 0
+	self._sat = if isNew
+		then sits
+		else self._sat + math.clamp(sits - self._sat, -dt / SIT_SECONDS, dt / SIT_SECONDS)
+	local sat = self._sat * self._sat * (3 - 2 * self._sat)
+	if sat > 0 then
 		-- Feet on the rail, wherever they would stand.
-		local sits = self.config.Seat
+		local config = self.config.Seat
 		for i, side in SIDES do
-			local across = side.sign * math.abs(bones.RightHip.X) * sits.Wide
-			ankles[i] = Vector3.new(across, skeleton.ground + sits.Rail + skeleton.sole, -sits.Ahead)
-			soles[i] = CFrame.Angles(0, -side.sign * style.Splay, 0)
+			local across = side.sign * math.abs(bones.RightHip.X) * config.Wide
+			local rail = Vector3.new(across, skeleton.ground + config.Rail + skeleton.sole, -config.Ahead)
+			ankles[i] = ankles[i]:Lerp(rail, sat)
+			soles[i] = soles[i]:Lerp(CFrame.Angles(0, -side.sign * style.Splay, 0), sat)
 		end
 	end
 
@@ -509,7 +518,8 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 	-- Resting on one leg, the other hip sinks.
 	hipRoll += self._aside / math.max(gait.half, 0.1) * 0.09 * (1 - moving)
 	local bow = style.Hunch + lean
-	local back = if seat then self.config.Seat.Back else math.sin(bow) * leg * 0.12
+	local stands = math.sin(bow) * leg * 0.12
+	local back = stands + (self.config.Seat.Back - stands) * sat
 	local hips = CFrame.new(self._aside, straight - self._drop, back)
 		* ANGLES(-bow * 0.3 - crouch * 0.25, hipYaw, hipRoll)
 
@@ -517,7 +527,8 @@ function Figure:walk(root: CFrame, input: Input, dt: number): Pose
 	for i, side in SIDES do
 		local name = side.name
 		local hipTurn = turnOf(hips)
-		local out = if seat then -side.sign * style.Splay else (feet[i].yaw - yaw) * 0.8
+		local out = (feet[i].yaw - yaw) * 0.8
+		out += (-side.sign * style.Splay - out) * sat
 		local toes = CFrame.Angles(0, out + hipYaw * 0.2, 0)
 		local thigh, shin = Limb.solve(
 			hips * bones[name .. "Hip"],

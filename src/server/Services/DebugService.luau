@@ -29,8 +29,16 @@ local DAWN_IN_SECONDS = 5
 local DebugService = {}
 
 local ghost = 0 -- the last one "Ghost:Next" brought
+local regular = 0 -- the last one "Regular:Next" sent
+local REGULARS = {}
+for name, archetype in Customers do
+	if archetype.IsRegular then
+		table.insert(REGULARS, name)
+	end
+end
+table.sort(REGULARS)
 
--- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Resident:Maren", "Ghost:Vacancy", "Weather:Storm", "Down",
+-- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Regular:Next", "Resident:Maren", "Ghost:Vacancy", "Weather:Storm", "Down",
 -- "Coins", "Nights", "Pages" or "Dawn"
 local function execute(player: Player, command: string)
 	local kind, name = command:match("^(%a+):?(%a*)$")
@@ -46,9 +54,20 @@ local function execute(player: Player, command: string)
 		end
 	elseif kind == "Guest" then
 		if Customers[name] and Customers[name].Case and SharedState.get("State") == "Shift" then
-			CustomerService.invite(name)
-			Notify.player(player, `Test: {name} is coming`, "Info")
+			local isComing = CustomerService.invite(name)
+			Notify.player(player, `Test: {name} is {if isComing then "coming" else "here already"}`, "Info")
 		end
+	elseif kind == "Regular" then
+		-- "Regular:Next" sends those who are at their place to the counter, by turns.
+		for _ = 1, #REGULARS do
+			regular = regular % #REGULARS + 1
+			local who = REGULARS[regular]
+			if ResidentService.isReady(who) and CustomerService.invite(who) then
+				Notify.player(player, `Test: {who} is coming`, "Info")
+				return
+			end
+		end
+		Notify.player(player, "Nobody can come now. Try Resident:Everyone first", "Info")
 	elseif kind == "Resident" then
 		ResidentService.show(name)
 	elseif kind == "Ghost" then

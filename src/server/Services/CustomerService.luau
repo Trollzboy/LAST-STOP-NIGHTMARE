@@ -4,7 +4,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Archetypes = require(Shared.Config.Customers)
 local StationConfig = require(Shared.Config.StationConfig)
+local ResidentConfig = require(Shared.Config.ResidentConfig)
 local ArrivalSchedule = require(Shared.Logic.ArrivalSchedule)
+local Residents = require(Shared.Logic.Residents)
 local Server = script.Parent.Parent
 local Customer = require(Server.Customers.Customer)
 local Rig = require(Server.Customers.Rig)
@@ -14,6 +16,7 @@ local TestMode = require(Server.TestMode)
 local AnomalyService = require(script.Parent.AnomalyService)
 local FuelService = require(script.Parent.FuelService)
 local NightService = require(script.Parent.NightService)
+local ResidentService = require(script.Parent.ResidentService)
 local ShiftService = require(script.Parent.ShiftService)
 
 local CHECK_SECONDS = 0.5
@@ -133,28 +136,52 @@ function CustomerService.clear()
 	end
 end
 
--- Brings in a guest now. Returns false if their body has not loaded yet.
+local function isHere(name: string): boolean
+	for customer in live do
+		if customer.archetypeName == name then
+			return true
+		end
+	end
+	return false
+end
+
+-- Brings in a guest now. Returns false if their body has not loaded yet, or if they are in the store already.
 function CustomerService.invite(name: string): boolean
-	local isReady = Rig.isReady(name)
+	local isReady = Rig.isReady(name) and not isHere(name)
 	if isReady then
 		admit(name)
 	end
 	return isReady
 end
 
--- Tonight's guests, each at their own time, once there is room for them.
-local function expectGuests(): (number) -> ()
-	local coming = if TestMode.isCalm() then {} else table.clone(NightService.current().Guests or {})
+-- Tonight's guests and regulars, each at their own time, once there is room for them.
+local function expectGuests(schedule: any): (number) -> ()
+	local coming: { any }? = nil
 	return function(progress: number)
-		local guest = coming[1]
+		if not coming then
+			-- Not before the first time: by then it is known which regulars are here.
+			coming = if TestMode.isCalm() then {} else table.clone(NightService.current().Guests or {})
+			local regulars = if TestMode.isCalm() then {} else ResidentService.tonight()
+			for i, at in Residents.errandTimes(ResidentConfig, #regulars, math.random) do
+				table.insert(coming :: any, { Name = regulars[i], At = at })
+			end
+		end
 		local most = ArrivalSchedule.maxShoppers(StationConfig.Arrivals, Presence.activeCount())
-		if
-			guest
-			and progress >= guest.At
-			and countShoppers() < most
-			and CustomerService.invite(guest.Name)
-		then
-			table.remove(coming, 1)
+		for i, guest in coming :: any do
+			-- One regular who cannot get up now keeps nobody else waiting.
+			if
+				progress >= guest.At
+				and progress < StationConfig.Arrivals.LastCall
+				and countShoppers() < most
+				and (not Archetypes[guest.Name].IsRegular or ResidentService.isReady(guest.Name))
+				and CustomerService.invite(guest.Name)
+			then
+				table.remove(coming :: any, i)
+				if Archetypes[guest.Name].IsRegular then
+					schedule:giveWay(progress, Presence.activeCount())
+				end
+				break
+			end
 		end
 	end
 end
@@ -170,7 +197,7 @@ function CustomerService.start()
 		cleanup:add(CustomerService.clear)
 		local schedule =
 			ArrivalSchedule.new(StationConfig.Arrivals, workspace:GetServerTimeNow(), math.random)
-		local welcome = expectGuests()
+		local welcome = expectGuests(schedule)
 		cleanup:add(task.spawn(function()
 			while true do
 				task.wait(CHECK_SECONDS)

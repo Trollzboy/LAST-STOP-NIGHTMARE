@@ -274,15 +274,18 @@ case("config: products and customers are complete", function()
 		assert(c.Patience > 20 and (c.Weight == 0) == isGuest, name)
 		for _, kind in { "Greeting", "Thanks", "WalkOut" } do
 			if kind == "Greeting" and isGuest then
-				assert(#c.Story > 0, `{name} has nothing to say`)
+				-- What a regular says is checked in tests/cast.
+				assert(c.IsRegular or #c.Story > 0, `{name} has nothing to say`)
 			else
 				assert(#c.Lines[kind] > 0, `{name} has no {kind} line`)
 			end
 		end
 		if c.Behaviour == "Shopper" then
 			shoppers += if isGuest then 0 else 1
-			assert(c.Look and c.WalkSpeed and c.CardChance and #c.Lines.SoldOut > 0, name)
-			assert(c.Items[1] >= 1 and c.Items[2] <= 4, `{name} items`)
+			assert(c.WalkSpeed and c.CardChance and #c.Lines.SoldOut > 0, name)
+			if not c.IsRegular then
+				assert(c.Look and c.Items[1] >= 1 and c.Items[2] <= 4, `{name} items`)
+			end
 		end
 	end
 	equal(shoppers, 3)
@@ -447,6 +450,20 @@ case("arrivals: rate rises through the night and with players, and never overfil
 	local first = schedule:poll(301, 0.3, { players = 1, shoppers = 3, freePumps = 0 })
 	equal(first, "Shopper", "comes as soon as there is room, as a kind that fits")
 	equal(schedule:poll(301.5, 0.3, { players = 1, shoppers = 3, freePumps = 2 }), nil, "no backlog")
+
+	-- Three regulars in a night: as many customers as without them, give or take one.
+	local plain, shared =
+		ArrivalSchedule.new(A, 0, randomSource(3)), ArrivalSchedule.new(A, 0, randomSource(3))
+	local without, with = 0, 3
+	for t = 0, length, 0.5 do
+		if t == 300 or t == 500 or t == 700 then
+			shared:giveWay(t / length, 1)
+		end
+		local room = { players = 1, shoppers = 0, freePumps = 2 }
+		without += if plain:poll(t, t / length, room) then 1 else 0
+		with += if shared:poll(t, t / length, room) then 1 else 0
+	end
+	assert(math.abs(without - with) <= 1, `{without} without them, {with} with them`)
 end)
 
 case("routes: shortest path both ways, and unknown links are reported", function()

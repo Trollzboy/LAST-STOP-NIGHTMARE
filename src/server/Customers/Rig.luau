@@ -1,11 +1,13 @@
 --[[
 	Builds customer bodies: standard R15 characters in plain colours.
-	One template per archetype is made at startup, then cloned.
+	One template per archetype is made at startup, then cloned. The regulars have bodies of their own (Cast).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Archetypes = require(ReplicatedStorage.Shared.Config.Customers)
+local ResidentConfig = require(ReplicatedStorage.Shared.Config.ResidentConfig)
+local Cast = require(script.Parent.Parent.Residents.Cast)
 
 -- Used only if the rig comes without its own Animate script.
 local FALLBACK_ANIMATIONS = {
@@ -104,15 +106,31 @@ function Rig.start()
 end
 
 function Rig.isReady(name: string): boolean
-	return templates[name] ~= nil
+	return templates[name] ~= nil or Archetypes[name].IsRegular == true
+end
+
+-- One of the regulars, on their own legs.
+local function regular(name: string): Model
+	local model = Cast.build(name, ResidentConfig.People[name].Paint, CFrame.identity)
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	humanoid.EvaluateStateMachine = true
+	local root = model.PrimaryPart :: BasePart
+	root.Anchored = false
+	root.CanCollide = true
+	root.Massless = false -- the one part that physics moves
+	tidy(model)
+	return model
 end
 
 function Rig.create(name: string): Model
-	local look = looks[name]
-	local model = templates[name]:Clone()
+	local isRegular = Archetypes[name] and Archetypes[name].IsRegular
+	local model = if isRegular then regular(name) else templates[name]:Clone()
 	model.Name = "Customer"
 	model:SetAttribute("Style", name)
-	Rig.paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
+	if not isRegular then
+		local look = looks[name]
+		Rig.paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
+	end
 	return model
 end
 

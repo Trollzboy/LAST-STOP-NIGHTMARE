@@ -32,6 +32,22 @@ function Residents.topics(person: any, night: number): { any }
 	return topics
 end
 
+-- How far through the night each of `count` people comes to the counter, one after another.
+function Residents.errandTimes(config: any, count: number, random: () -> number): { number }
+	local errands, times = config.Errands, {}
+	for i = 1, count do
+		local middle = errands.From + (errands.To - errands.From) * (i - 0.5) / count
+		times[i] = middle + (random() * 2 - 1) * errands.Vary
+	end
+	return times
+end
+
+-- What somebody says in the store with this errand, if they are served.
+function Residents.counterLines(person: any, errand: number, customer: any): { string }
+	local lines = table.clone(person.Errands[errand].Say)
+	return table.move(customer.Lines.Thanks, 1, #customer.Lines.Thanks, #lines + 1, lines)
+end
+
 -- How long one bubble needs to be read, or spoken.
 function Residents.seconds(config: any, text: string): number
 	return config.LineSeconds + #text * config.SecondsPerLetter

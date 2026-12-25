@@ -400,7 +400,7 @@ case("Earl tells his story in his own voice, one line after the other", function
 	end)
 	place(p, table.unpack(Play.REGISTER_SPOT))
 	local story = Customers.Earl.Story
-	waitUntil(engine, 120, "the whole story", function()
+	waitUntil(engine, 240, "the whole story", function() -- others may be in line before him
 		return earl:GetAttribute("Speech") == story[#story]
 	end)
 	engine:run(6)
@@ -492,6 +492,7 @@ case("a busy night never asks for more than Roblox allows, and those who are clo
 		)
 		assertClean(engine)
 	end
+	print(`        ({allHeard} of {lines} lines near a player were heard)`)
 	assert(allHeard >= 0.8 * lines, `{allHeard} of {lines} lines were heard`)
 end)
 
@@ -899,20 +900,29 @@ case("the regulars: what they can be asked is made ready, and a guest of the sto
 		assert(line.text ~= people.Arthur.Topics[#people.Arthur.Topics].Say[1], "for a later night")
 	end
 	equal(#VoiceCast.residents(VoiceConfig, people, {}, 1, Residents.topics), 0)
+	-- What Arthur comes for goes before the questions, and only what he wants tonight.
+	local counter = { Arthur = Residents.counterLines(people.Arthur, 2, Customers.Arthur) }
+	list = VoiceCast.residents(VoiceConfig, people, { "Arthur", "Maren" }, 1, Residents.topics, counter)
+	equal(list[2].text, people.Arthur.Errands[2].Say[1])
+	equal(list[4].text, Customers.Arthur.Lines.Thanks[1])
+	equal(#list, count + #counter.Arthur)
 
 	local engine, players = bootHearing({ "Ana" }, nil, function(engine)
 		engine.workspace:SetAttribute("TestNight", 1)
 	end)
 	local p = players[1]
 	place(p, 60, 60)
-	engine:run(200)
-	local made = {}
-	for _, request in engine.voices.asked do
-		made[request.text] = true
+	local function isMade(text: string): boolean
+		for _, request in engine.voices.asked do
+			if request.text == text then
+				return true
+			end
+		end
+		return false
 	end
-	assert(made[people.Maren.Greets], "Maren's greeting")
-	assert(made[people.Arthur.Topics[1].Say[1]], "Arthur's first answer")
-
+	engine:run(200)
+	assert(isMade(people.Maren.Greets), "Maren's greeting")
+	assert(isMade(people.Arthur.Errands[1].Say[1]), "what Arthur comes for")
 	-- Somebody who asks one thing after the other leaves a voice for the guest who may come in now.
 	local arthur
 	for _, model in Play.tagged(engine, "Resident") do

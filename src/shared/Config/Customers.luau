@@ -10,9 +10,20 @@
 	Guests come only when NightConfig says so, never by chance. They also have
 	Case       what they are: { category = "Normal" } or { category = "Anomalous" }, which then breaks no rule
 	Story      what they say at the counter, in order, before they put anything on it
+
+	Regulars are guests who live here (IsRegular): each comes once every night they are there, from their own place.
+	What they buy and say there is in ResidentConfig.
 ]]
 local function skin(r, g, b)
 	return Color3.fromRGB(r, g, b)
+end
+
+local function regular(customer: any): any
+	customer.Behaviour = "Shopper"
+	customer.Weight = 0
+	customer.Case = { category = "Normal" }
+	customer.IsRegular = true
+	return customer
 end
 
 return table.freeze({
@@ -149,6 +160,95 @@ return table.freeze({
 			Refused = { "Thank you." },
 		},
 	},
+	-- The regulars. Who they are, where they come from and what they want is in ResidentConfig.
+	Arthur = regular({
+		WalkSpeed = 7,
+		Patience = 130,
+		CardChance = 0,
+		Lines = {
+			SoldOut = { "No {product}. The guests will ask." },
+			Thanks = { "Good night. Call if you need a room." },
+			WalkOut = { "I have to be at the desk." },
+			Refused = { "Nineteen years, and now this." },
+		},
+	}),
+	Tomasz = regular({
+		WalkSpeed = 8,
+		Patience = 140,
+		CardChance = 0.2,
+		Lines = {
+			SoldOut = { "No {product}. It is the storm." },
+			Thanks = { "Good. Now I wait." },
+			WalkOut = { "I will wait at the counter." },
+			Refused = { "I only wait here. I do nothing." },
+		},
+	}),
+	Maren = regular({
+		WalkSpeed = 9,
+		Patience = 120,
+		CardChance = 0,
+		Lines = {
+			SoldOut = { "Out of {product}, hon? Since when?" },
+			Thanks = { "Thanks, hon." },
+			WalkOut = { "I cannot leave the pot on, hon." },
+			Refused = { "You know me, hon. You know me." },
+		},
+	}),
+	Ray = regular({
+		WalkSpeed = 9,
+		Patience = 120,
+		CardChance = 0,
+		Lines = {
+			SoldOut = { "No {product}. I had some. Somewhere." },
+			Thanks = { "Put it in the book." },
+			WalkOut = { "Something is running out there." },
+			Refused = { "Then fix it yourself." },
+		},
+	}),
+	Elena = regular({
+		WalkSpeed = 4.2,
+		Patience = 150,
+		CardChance = 0,
+		Lines = {
+			SoldOut = { "No {product}? They will notice." },
+			Thanks = { "Quietly now." },
+			WalkOut = { "I hear a door." },
+			Refused = { "Please. Not so loud." },
+		},
+	}),
+	Briggs = regular({
+		WalkSpeed = 6,
+		Patience = 160,
+		CardChance = 0,
+		Lines = {
+			SoldOut = { "No {product}. It is all right." },
+			Thanks = { "Thank you. Keep the light on." },
+			WalkOut = { "Another night, then." },
+			Refused = { "That is what they said to him." },
+		},
+	}),
+	Sienna = regular({
+		WalkSpeed = 10,
+		Patience = 110,
+		CardChance = 0.9,
+		Lines = {
+			SoldOut = { "No {product}? Of course not." },
+			Thanks = { "Okay. Thanks. Ten minutes." },
+			WalkOut = { "I think that's my truck." },
+			Refused = { "I just want to go home." },
+		},
+	}),
+	Dale = regular({
+		WalkSpeed = 8,
+		Patience = 120,
+		CardChance = 0.3,
+		Lines = {
+			SoldOut = { "No {product}. Long night, then." },
+			Thanks = { "Watch the lot for me." },
+			WalkOut = { "Got a call. Maybe." },
+			Refused = { "I'm on your side, you know." },
+		},
+	}),
 	Motorist = {
 		Behaviour = "Driver",
 		Weight = 1,

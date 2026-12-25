@@ -36,7 +36,29 @@ At most three at once, so that every one of them is somebody.
 | 7 | **Nobody** |
 | After the story | Three, by chance |
 
-They are not customers. Nobody serves, marks or reports them, and the Handbook says in one line that the regulars are odd and always were. So nobody can lose money or grade because of them, and they teach nothing wrong about who is human.
+### They are customers too
+
+Once a night each of them gets up, walks to the store, takes what they want from the shelves, waits in line, pays and goes back to their place. The Handbook says: the regulars are odd, they always were, serve them all the same.
+
+| Who | Wants, by turns |
+|---|---|
+| Arthur | Cup noodles and batteries. Or milk and a candy bar, "for fourteen" |
+| Tomasz | Iced coffee and jerky. Or water and chips, for the road |
+| Maren | Milk for her machine. Or an iced coffee and a candy bar, "for the window" |
+| Ray | Motor oil. Or batteries and a soda |
+| Elena | Water for the mats. Or milk and a candy bar, for a guest |
+| Mr. Briggs | A candy bar. Or cup noodles. At the counter, too, he says nothing for five seconds |
+| Sienna | Water and chips. Or batteries |
+| Dale | Motor oil and a soda. Or jerky and an iced coffee |
+
+- They come one after another, spread over the night, and only while the store has room for one more. They take the place of a stranger, so there is not more work than before.
+- Nobody is ever in two places. While Arthur is in the store, his desk is empty.
+- They count like every customer: they pay, they get impatient, and they can walk out.
+- **They are always real people now.** To refuse or report one is a mistake like with any other person. They say so, leave by the road, and are not seen again that night.
+- Nobody gets up while the Attendant is about or the power is out.
+- With *TestCalm* on, they come only when you call them, with `Regular:Next` in the test menu.
+
+What is still to come, with your approval between the steps: the coffee counter as a job for players, the motel desk, the mechanic, and false regulars.
 
 ## What is wrong with each of them
 
@@ -178,7 +200,12 @@ The dial tone, the 11 sounds of the ghosts and the 11 of the creatures are at th
 
 ## Studio checklist
 
-The test menu has **Resident:Everyone**, which brings all eight at once, on any night.
+The test menu has **Resident:Everyone**, which brings all eight at once, on any night, and **Regular:Next**, which sends the next of them to the counter: Arthur, Mr. Briggs, Dale, Elena, Maren, Ray, Sienna, Tomasz.
+
+- [ ] **As customers:** press `Resident:Everyone`, then `Regular:Next` twice: Arthur goes, then Mr. Briggs. He gets off his stool without a jump, walks to the shelf, waits in line, says nothing for five seconds, then speaks. Serve him. He goes back and sits down.
+- [ ] Go on with `Regular:Next`, and follow Arthur, Ray and Elena on their way. They walk through no wall, no car and no fence, and do not get stuck.
+- [ ] What they hold (Maren's cup, Ray's wrench, Sienna's phone) and what they carry do not go through each other.
+- [ ] Refuse one. They are gone for the rest of the night.
 
 - [ ] Each of them stands on the floor, or sits on the stool with the feet on the rail and the hands on the counter, not in it.
 - [ ] No gap shows at neck, wrists, waist or knees when they turn their head, breathe and walk.
@@ -221,6 +248,8 @@ The test menu has **Resident:Everyone**, which brings all eight at once, on any 
 | What | Where |
 |---|---|
 | What they say, who comes on which night, how late, how near | `src/shared/Config/ResidentConfig.luau` |
+| What they buy, what they say there, which way they walk | The same file: `Errands` and `Way` |
+| How fast they walk as customers, how patient they are, thanks and complaints | `src/shared/Config/Customers.luau` |
 | How they stand, sit, breathe, turn | `Styles` and `Poses` in `src/shared/Config/MotionConfig.luau` |
 | Voices | `Characters` in `src/shared/Config/VoiceConfig.luau` |
 | Where they are | The parts `Spot...` in `Map > Motel`: feet on the floor, looking along the front of the part |
