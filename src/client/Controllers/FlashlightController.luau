@@ -17,7 +17,9 @@ local Client = script.Parent.Parent
 local Sounds = require(Client.Audio.Sounds)
 local Torch = require(Client.Motion.Torch)
 local OwnView = require(Client.OwnView)
+local Place = require(Client.Place)
 local Settings = require(Client.Settings)
+local Weather = require(Client.Weather)
 local Focus = require(Client.UI.Focus)
 local EyeController = require(script.Parent.EyeController)
 local LightsController = require(script.Parent.LightsController)
@@ -115,6 +117,17 @@ local function isOn(player: Player): boolean
 	return player:GetAttribute("Flashlight") == true
 end
 
+-- How see-through the light in the air is, here and now.
+local function airClear(): number
+	local shaft, weather = FlashlightConfig.Shaft, Weather.now()
+	local place = Place.main()
+	if place == "Store" or place == "Back" or place == "Security" or place == "Lobby" then
+		return shaft.Indoors
+	end
+	return shaft.Clear
+		+ (shaft.Thick - shaft.Clear) * math.clamp(weather.Fog * 0.9 + weather.Rain * 0.7, 0, 1)
+end
+
 local function step(dt: number)
 	local localPlayer = Players.LocalPlayer
 	-- When the server has had time to answer and says something else, it is right.
@@ -127,6 +140,7 @@ local function step(dt: number)
 	local _, persons = MotionController.movers()
 	local eyes = EyeController.lastDrawn.Position
 	local hasShadows = Settings.get("Effects") == FULL
+	local clear = airClear()
 	for _, player in Players:GetPlayers() do
 		local torch = torches[player]
 		if not torch and not isOn(player) then
@@ -149,6 +163,7 @@ local function step(dt: number)
 		end
 		local far = if isOwn then 0 else (beam.Position - eyes).Magnitude
 		local most = if isOwn then share elseif far < FlashlightConfig.Far then 1 else 0
+		torch:shine(clear, most)
 		torch:show(beam, most, isOwn and hasShadows, far > FlashlightConfig.Far / 4)
 	end
 	LightsController.reserve(if torches[localPlayer] and hasShadows then 1 else 0)

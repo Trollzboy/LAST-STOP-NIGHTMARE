@@ -39,6 +39,8 @@ return table.freeze({
 	Puddle = "Puddle", -- a flat disc that grows with the rain
 	Mirror = "Mirror", -- shows in the wet ground, MirrorWidth studs wide; lamps with a LampBeam do anyway
 	Window = "Window", -- a pane that rain runs down
+	Highway = "Highway", -- the deck of the new highway, along X, that cars pass on far away
+	UneaseSpot = "UneaseSpot", -- where a quiet scare can happen: Kind says which; see Controllers/UneaseController
 	Scene = "Scene", -- tells a bit of the story and changes with the nights; see Controllers/SceneController
 	HuntSpawn = "HuntSpawn", -- where the Attendant first appears; must also be a HuntNode
 })

@@ -41,8 +41,27 @@ return table.freeze({
 	MistInClear = 0.6,
 	MistInRain = 0.5,
 
+	-- It is cold out there: the crew sees its breath. Seconds between two, Puffs in each.
+	Breath = { Every = { 3.4, 4.6 }, Running = 1.7, Puffs = 3, Near = 45 },
+
 	-- Rate is for a whole AirZone box or lamp. The rest are properties of a ParticleEmitter.
 	Emitters = {
+		Breath = {
+			Texture = PUFF,
+			Rate = 0, -- only when somebody breathes out
+			Lifetime = NumberRange.new(1, 1.7),
+			Size = NumberSequence.new(0.18, 0.95),
+			Transparency = fade(0.93),
+			Color = ColorSequence.new(Color3.fromRGB(206, 214, 222)),
+			LightInfluence = 1,
+			LightEmission = 0,
+			Speed = NumberRange.new(1.1, 1.7),
+			Drag = 2.2,
+			SpreadAngle = Vector2.new(9, 9),
+			EmissionDirection = Enum.NormalId.Front,
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-20, 20),
+		},
 		Mist = {
 			Texture = PUFF,
 			Rate = 2.6,

@@ -26,6 +26,7 @@ local PropController = {}
 type Piece = { mesh: BasePart, offset: CFrame }
 local dressed: { [BasePart]: { Piece } } = {}
 local moving: { [BasePart]: { Piece } } = {} -- doors, and boxes in someone's hands
+local shifted: { [BasePart]: CFrame } = {} -- small things that lie somewhere else than they should
 local swaying: { [BasePart]: { Piece } } = {} -- trees and weeds: WindController moves them
 
 local function glow(spec): Part
@@ -61,7 +62,7 @@ local function dress(part: BasePart)
 	local count, step = part:GetAttribute("PropCount") or 1, part:GetAttribute("PropStep") or Vector3.zero
 	local pieces = {}
 	local function add(mesh: BasePart, offset: CFrame)
-		mesh.CFrame = part.CFrame * offset
+		mesh.CFrame = part.CFrame * (shifted[part] or CFrame.identity) * offset
 		mesh.Parent = part
 		table.insert(pieces, { mesh = mesh, offset = offset })
 	end
@@ -128,6 +129,30 @@ end
 -- The copies of everything in WeatherConfig.Wind.Sway, by the part they stand on.
 function PropController.swaying(): { [BasePart]: { Piece } }
 	return swaying
+end
+
+-- Where a thing is drawn now, or nil if its prop is not there.
+function PropController.placeOf(part: BasePart): CFrame?
+	local pieces = dressed[part]
+	return if pieces and pieces[1] then part.CFrame * (shifted[part] or CFrame.identity) else nil
+end
+
+-- Draws a small thing somewhere else: as if its part were at this place. For looks only; the part stays.
+function PropController.shift(part: BasePart, place: CFrame)
+	shifted[part] = part.CFrame:ToObjectSpace(place)
+	for _, piece in dressed[part] or {} do
+		piece.mesh.CFrame = place * piece.offset
+	end
+end
+
+-- Puts everything back.
+function PropController.unshift()
+	for part in shifted do
+		shifted[part] = nil
+		for _, piece in dressed[part] or {} do
+			piece.mesh.CFrame = part.CFrame * piece.offset
+		end
+	end
 end
 
 function PropController.start()

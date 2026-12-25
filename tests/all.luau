@@ -24,6 +24,7 @@ for _, file in
 		"tests/ui",
 		"tests/voice",
 		"tests/weather",
+		"tests/unease",
 	}
 do
 	for i = 1, SHARDS do

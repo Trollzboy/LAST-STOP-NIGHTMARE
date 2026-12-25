@@ -57,6 +57,10 @@ local function goingOn(engine, player): { [string]: number }
 	return found
 end
 
+local CALM = { Rain = 0, Wind = 0.2, Wet = 0 }
+-- Files the user still has to upload (docs/SOUND.md). Until then what is in them stays silent.
+local NOT_YET = { NightSounds = true }
+
 local function heardSince(engine, from: number, player, file: string): { any }
 	local found = {}
 	for _, start in engine.heard do
@@ -94,10 +98,30 @@ case("every sound has its files, and every file has a use", function()
 		end
 	end
 	local count = 0
-	for file in Hear.Levels do
+	for file, level in Hear.Levels do
+		if level.file then
+			used[level.file] = true
+			local region, whole = SoundConfig.Regions[file], Hear.Levels[level.file]
+			equal(region.File, level.file, file)
+			near(region.From, level.from, 0.001, file)
+			near(region.To - region.From, level.seconds, 0.001, file)
+			assert(region.To < whole.seconds, `{file} ends after its file`)
+			assert(not whole.stereo, "most of its parts have a place")
+			for other, one in SoundConfig.Regions do
+				local isApart = one.From > region.To + 0.2 or one.To < region.From - 0.2
+				assert(other == file or one.File ~= region.File or isApart, `{file} runs into {other}`)
+			end
+		end
+	end
+	for file, level in Hear.Levels do
 		assert(used[file], `{file} is never heard`)
-		assert(fs.isFile(`assets/audio/{file}.ogg`), file)
-		count += 1
+		if not level.file then
+			assert(fs.isFile(`assets/audio/{file}.ogg`), file)
+			count += 1
+		end
+	end
+	for file in SoundConfig.Regions do
+		assert(Hear.Levels[file], file)
 	end
 	for _, entry in fs.readDir("assets/audio") do
 		local file = entry:match("^(.*)%.ogg$")
@@ -127,6 +151,21 @@ case("every warning has a sound, and what changes the mix is within limits", fun
 end)
 
 ---------------------------------------------------------------- logic
+
+case("silence: for a quarter of a minute, not often, the same for everybody, and it comes softly", function()
+	local quiet, last, starts = 0, 0, {}
+	for second = 0, 7200 do
+		local now = Ambience.lull(1.7e9 + second)
+		assert(now >= 0 and now <= 1 and math.abs(now - last) < 0.5)
+		if now > 0 and last == 0 then
+			table.insert(starts, second)
+		end
+		quiet += if now > 0.9 then 1 else 0
+		last = now
+	end
+	assert(#starts >= 25 and #starts <= 35, `{#starts} in two hours`)
+	assert(quiet / #starts > 6 and quiet / #starts < 14, `{quiet / #starts} seconds`)
+end)
 
 case("a bag never gives the same version twice in a row, and uses all of them", function()
 	for count = 2, 5 do
@@ -170,12 +209,23 @@ case("the background follows the place, the power and the danger", function()
 			isHunted = false,
 			isHushed = false,
 			isTitle = false,
+			weather = CALM,
+			lull = 0,
 		}
 		for key, value in more or {} do
 			now[key] = value
 		end
 		return Ambience.beds(now)
 	end
+	local rain = { Rain = 0.8, Wind = 0.6, Wet = 1 }
+	assert(beds("Outside", { weather = rain }).Rain > 0.8 and beds("Outside").Rain == 0)
+	equal(beds("Outside", { weather = rain }).RainRoof, 0, "no roof")
+	assert(beds("Store", { weather = rain }).RainRoof > 0.8)
+	equal(beds("Lobby", { weather = rain }).Rain, 0, "no weather in the lobby")
+	equal(beds("Outside", { weather = rain }).Drips, 0, "not while it pours")
+	assert(beds("Outside", { weather = { Rain = 0, Wind = 0, Wet = 0.9 } }).Drips > 0.5, "but after it")
+	assert(beds("Outside", { weather = rain }).Crickets > 0.4, "they are never silent without a reason")
+	assert(beds("Store", { lull = 1 }).BedStore < 0.4 and beds("Outside", { lull = 1 }).Crickets == 1)
 	equal(beds("Store").BedStore, 1)
 	equal(beds("Store").BedDread, 0)
 	equal(beds("Store", { hasPower = false }).BedStore, 0, "its machines stand still")
@@ -196,7 +246,7 @@ case("small sounds come now and then, never close together, and never near an al
 	local last, count, sounds = -math.huge, 0, {}
 	for second = 0, 3600 do
 		local isCalm = second % 600 > 60 -- something happens every ten minutes
-		local found = rare:update(1, "Store", true, isCalm)
+		local found = rare:update(1, "Store", true, isCalm, { Rain = 0, Wind = 0.4 })
 		if found then
 			assert(isCalm, "heard during an alert")
 			assert(second % 600 > 60 + 10, "heard right after an alert")
@@ -209,8 +259,17 @@ case("small sounds come now and then, never close together, and never near an al
 	end
 	assert(count > 60 and count < 220, `{count} in an hour`)
 	assert(sounds.Owl and sounds.Tick and sounds.Compressor and not sounds.Gust)
+	assert(sounds.Groan and not sounds.Thunder, "no thunder without rain")
+	local storm = Ambience.rare(SoundConfig.Rare :: any, dice(8))
+	local thunders = 0
+	for _ = 1, 1800 do
+		local found = storm:update(1, "Outside", true, true, { Rain = 1, Wind = 1 })
+		assert(not (found and found.Sound == "Owl"), "an owl in the pouring rain")
+		thunders += if found and found.Sound == "Thunder" then 1 else 0
+	end
+	assert(thunders > 8 and thunders < 45, `{thunders} in half an hour`)
 	for _ = 1, 600 do
-		local found = rare:update(1, "Store", false, true)
+		local found = rare:update(1, "Store", false, true, CALM)
 		assert(not (found and found.HasPlug), "a machine without power")
 	end
 end)
@@ -299,8 +358,11 @@ end)
 
 case("every sound was uploaded, each has its own number, and the game uses them", function()
 	local files, seen = {}, {}
-	for file in Hear.Levels do
+	for file, level in Hear.Levels do
 		local id = SoundIds[file]
+		if level.file or (NOT_YET[file] and not id) then
+			continue
+		end
 		assert(id, `{file} was not uploaded: see docs/SOUND.md`)
 		assert(id:match("^rbxassetid://%d+$"), `{file}: {id}`)
 		assert(not seen[id], `{file} and {seen[id]} have the same number`)
@@ -354,8 +416,8 @@ case("the sounds are found by the names of their files, wherever they were put",
 			count += 1
 		end
 		local all = 0
-		for _ in Hear.Levels do
-			all += 1
+		for _, level in Hear.Levels do
+			all += if level.file then 0 else 1
 		end
 		equal(count, all, where)
 		assertClean(engine)
@@ -387,13 +449,19 @@ case("every place has its own background, and a door lets the next one in", func
 	local function at(x: number, z: number)
 		place(p, x, z)
 		engine:run(4)
+		while Ambience.lull(engine.time + 1.7e9) > 0 or Ambience.lull(engine.time + 1.7e9 - 3) > 0 do
+			engine:run(1) -- not in one of the quiet moments
+		end
 		return goingOn(engine, p)
 	end
 	local store = at(0, 6)
-	assert(store.BedStore > 0.3 and store.BedNight < 0.25, "the store")
+	assert(store.BedStore > 0.3 and store.BedNight < 0.25, `the store: {store.BedStore}, {store.BedNight}`)
 	assert(not store.BedLobby)
 	local outside = at(10, 34)
-	assert(outside.BedNight > 0.4 and outside.Crickets > 0.1, "outside")
+	assert(
+		outside.BedNight > 0.28 and outside.Crickets > 0.1, -- a calm night is a quiet one
+		`outside: {outside.BedNight}, {outside.Crickets}`
+	)
 	assert(not outside.BedStore, "outside")
 	local back = at(-20, -20)
 	assert(
@@ -598,6 +666,32 @@ case("the birds and the crickets fall silent with the warning, not before and no
 	place(p, 10, 34)
 	engine:run(3)
 	assert(goingOn(engine, p).Crickets, "they sing again")
+	assertClean(engine)
+end)
+
+case("a warning pushes the background down for as long as it sounds, and then lets it back", function()
+	local engine, players = bootHearing({ "Ana" })
+	local p = players[1]
+	place(p, 0, 6)
+	engine:run(3)
+	local function ambience(): number
+		for _, start in engine.heard do
+			if start.owner == p and start.sound.SoundGroup.Name == "Ambience" then
+				return start.sound.SoundGroup.Volume
+			end
+		end
+		error("no background")
+	end
+	local before = ambience()
+	command(engine, p, "Event:Blackout")
+	engine:run(1)
+	assert(#heardSince(engine, 0, p, "Warning") == 1)
+	local low = ambience()
+	assert(low < 0.6 * before, `{before}, then {low}`)
+	engine:run(12)
+	assert(#heardSince(engine, 0, p, "PowerOff") == 1)
+	engine:run(10)
+	assert(ambience() > 0.95 * before, `{ambience()} after it`)
 	assertClean(engine)
 end)
 

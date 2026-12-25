@@ -14,6 +14,27 @@ local CLEARLY = 0.6
 
 Look.Outside = "Outside"
 
+-- How bright it is where these places meet. See LookConfig.Eyes.
+function Look.bright(weights: { [string]: number }, bright: { [string]: number }): number
+	local sum, rest = 0, 1
+	for place, weight in weights do
+		sum += (bright[place] or bright.Outside) * weight
+		rest -= weight
+	end
+	return sum + math.max(rest, 0) * bright.Outside
+end
+
+-- Lets the eyes follow the light. Returns what they are used to now, and how much that changes the exposure.
+function Look.adapt(usedTo: number, bright: number, eyes: any, seconds: number): (number, number)
+	local takes = if bright > usedTo then eyes.ToBright else eyes.ToDark
+	usedTo = bright + (usedTo - bright) * math.exp(-seconds / takes)
+	if math.abs(usedTo - bright) < 0.01 then
+		usedTo = bright
+	end
+	local gap = bright - usedTo
+	return usedTo, gap * (if gap > 0 then eyes.Glare else eyes.Dark)
+end
+
 -- The hour alone, from keys like those in MoodConfig.
 function Look.at(keys: { any }, hour: number): Look
 	local from, to, alpha = Keyframes.at(keys, hour)

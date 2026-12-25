@@ -3,6 +3,7 @@
 It decodes every file and fails when a loop has a seam, when something is too loud or clips, when a file is not
 what levels.json says, or when the versions of one sound are too alike or differ too much in loudness.
 """
+import functools
 import json
 import os
 import re
@@ -15,8 +16,15 @@ from lib import HERE, SR, band, decode, loudness, sharpness
 FOLDER = os.path.join(HERE, "..", "..", "assets", "audio")
 
 
+@functools.cache
 def load(name):
     return decode(os.path.join(FOLDER, name + ".ogg"))
+
+
+def part(level):
+    """One sound out of a longer file."""
+    whole, at = load(level["file"]), round(level["from"] * SR)
+    return whole[:, at : at + round(level["seconds"] * SR)]
 
 
 def seam(x):
@@ -35,13 +43,13 @@ def seam(x):
 def main():
     levels = json.load(open(os.path.join(FOLDER, "levels.json")))
     files = {f[:-4] for f in os.listdir(FOLDER) if f.endswith(".ogg")}
-    wrong = [f"{name}: no file" for name in levels if name not in files]
+    wrong = [f"{name}: no file" for name, level in levels.items() if level.get("file", name) not in files]
     wrong += [f"{name}: not in levels.json" for name in files if name not in levels]
     size, sounds = 0, {}
     for name, level in levels.items():
-        x = load(name)
+        x = part(level) if "file" in level else load(name)
         sounds[name] = x
-        size += os.path.getsize(os.path.join(FOLDER, name + ".ogg"))
+        size += 0 if "file" in level else os.path.getsize(os.path.join(FOLDER, name + ".ogg"))
         seconds, peak = x.shape[1] / SR, 20 * np.log10(np.abs(x).max())
         loud = loudness(x) if level["loop"] else loudness(x, 0.2)
         note = ""

@@ -79,8 +79,9 @@ case("expected number of key objects", function()
 			HuntSpawn = 3,
 			HidingSpot = 3,
 			PageSpot = 14,
-			LightZone = 6,
+			LightZone = 8,
 			AirZone = 8,
+			Highway = 1,
 			LampBeam = 7,
 		}
 	do

@@ -1,0 +1,20 @@
+-- Which seconds of a longer file each sound is. Written by tools/audio/make.py: change it there.
+return table.freeze({
+	Rain = { File = "NightSounds", From = 0.35, To = 16.35 },
+	RainRoof = { File = "NightSounds", From = 17.45, To = 29.45 },
+	RainGlass = { File = "NightSounds", From = 30.55, To = 38.55 },
+	Drips = { File = "NightSounds", From = 39.65, To = 53.65 },
+	WindTrees = { File = "NightSounds", From = 54.75, To = 74.75 },
+	Highway = { File = "NightSounds", From = 75.5, To = 88.522 },
+	Thunder1 = { File = "NightSounds", From = 88.9224, To = 96.5434 },
+	Thunder2 = { File = "NightSounds", From = 96.9432, To = 103.3312 },
+	Groan1 = { File = "NightSounds", From = 103.731, To = 107.093 },
+	Groan2 = { File = "NightSounds", From = 107.4932, To = 110.9872 },
+	Clang1 = { File = "NightSounds", From = 111.3869, To = 113.3009 },
+	Clang2 = { File = "NightSounds", From = 113.7005, To = 115.5525 },
+	Knock1 = { File = "NightSounds", From = 115.9528, To = 117.3748 },
+	Knock2 = { File = "NightSounds", From = 117.7752, To = 119.6042 },
+	Rattle = { File = "NightSounds", From = 120.0042, To = 121.8512 },
+	Ajar = { File = "NightSounds", From = 122.2508, To = 123.3948 },
+	Dying = { File = "NightSounds", From = 123.7946, To = 125.5856 },
+})

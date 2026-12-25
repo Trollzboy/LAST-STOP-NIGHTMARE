@@ -70,6 +70,9 @@ for _, name in
 		"CrewController",
 		"CallOutController",
 		"OptionsController",
+		"BreathController",
+		"HighwayController",
+		"UneaseController",
 		"DebugController",
 		"TitleScreenController", -- last: it takes the loading screen away
 	}

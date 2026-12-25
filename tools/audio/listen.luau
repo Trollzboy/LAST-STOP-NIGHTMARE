@@ -5,6 +5,7 @@
 	rojo build -o build/LastStop.rbxl && lune run tools/audio/listen [folder] [SCENE ...]
 
 	Scenes: Title, Work, Outside, Blackout, Hunt, End. Each is written to folder/SCENE.json (build/audio).
+	WEATHER=Clearing (a plan of WeatherConfig) before the command plays them in that weather.
 	It is not Roblox: the way loudness falls with distance and the filters are rebuilt from the documentation.
 ]]
 local fs = require("@lune/fs")
@@ -191,6 +192,10 @@ end
 
 local function station(): (any, any, any)
 	local engine, players = Play.boot({ "Casey" }, 1080, nil, prepare)
+	if process.env.WEATHER then
+		Play.command(engine, players[1], `Weather:{process.env.WEATHER}`)
+		engine:run(20) -- it takes a while to come up
+	end
 	engine.frame = FRAME
 	return engine, players[1], Recorder.new(engine, players[1])
 end

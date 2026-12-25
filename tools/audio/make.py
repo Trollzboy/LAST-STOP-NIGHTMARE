@@ -1,7 +1,8 @@
 """Makes every sound of the game: python make.py [NAME ...]   (needs numpy, scipy and ffmpeg)
 
 Writes assets/audio/NAME.ogg and assets/audio/levels.json. Without names it makes all of them. The same code
-always makes the same sound. Most are made from nothing; those that use a recording say which one. All of the
+always makes the same sound. Those in NIGHT are written into one long file, NightSounds.ogg, because Roblox lets an
+account upload only so many files a month; src/shared/Config/SoundRegions.luau says which seconds each one is. Most are made from nothing; those that use a recording say which one. All of the
 recordings are by Kenney (kenney.nl) and in the public domain (CC0).
 """
 import json
@@ -19,6 +20,7 @@ from lib import (
 )
 
 OUT = os.path.join(HERE, "..", "..", "assets", "audio")
+REGIONS = os.path.join(HERE, "..", "..", "src", "shared", "Config", "SoundRegions.luau")
 LOOP, SHOT = -23.0, -17.0  # LUFS: of a whole loop, and of the loudest 0.2 seconds of anything else
 PEAK = -1.5
 
@@ -936,6 +938,187 @@ def CameraLost(rng):
     return x * 0.5 + sweep(620 * np.exp(-t * 2.4)) * np.interp(t, [0, 0.03, 0.8], [0, 1, 0]) * 0.6
 
 
+# ================================================================ the weather and the quiet scares, in one file
+
+
+@sound(loop=True)
+def Rain(rng):
+    """Rain on an empty road: near drops in a wide, even rush."""
+    s = 16
+    swell = wander(s, 3, rng, 0.8, 1)
+    rush = hiss(s, shape([(180, -34), (600, -13), (1500, -5), (3800, 0), (7000, -5), (12000, -20)]), rng) * swell
+    low = hiss(s, shape([(80, -26), (220, -4), (420, 0), (900, -14), (2500, -44)]), rng)
+    near = grains(s, 2600, 1300, 7500, rng, loop=True, length=(0.0012, 0.005))
+    near /= np.sqrt(np.mean(near**2))
+    return rush * 0.6 + low * 0.35 + near * 0.32 * np.sqrt(np.mean(rush**2))
+
+
+@sound(loop=True)
+def RainRoof(rng):
+    """Rain on the tin over the shop: dull, close, and never quite even."""
+    s = 12
+    drum = grains(s, 5200, 170, 1500, rng, loop=True, length=(0.003, 0.012))
+    drum /= np.sqrt(np.mean(drum**2))
+    layers = []
+    for _ in range(70):  # a heavier drop here and there makes the sheet ring
+        hertz = rng.uniform(380, 900)
+        drop = ring(0.12, [(hertz, 0, 0.05), (hertz * 1.9, -8, 0.03)], rng)
+        layers.append((drop, rng.random() * s, rng.uniform(-14, 0)))
+    ringing = mix(s, *layers, loop=True)
+    bed = hiss(s, shape([(70, -20), (180, -2), (420, 0), (1100, -13), (4000, -40)]), rng)
+    bed /= np.sqrt(np.mean(bed**2))
+    return (drum * 0.7 + bed * 0.55) * wander(s, 4, rng, 0.72, 1) + ringing * 0.8
+
+
+@sound(loop=True)
+def RainGlass(rng):
+    """Drops against a window pane."""
+    s = 8
+    layers = []
+    for _ in range(150):
+        hertz = rng.uniform(1700, 3600)
+        tap = ring(0.05, [(hertz, 0, 0.012), (hertz * 0.41, -5, 0.02), (hertz * 1.7, -9, 0.008)], rng, 0.0004)
+        layers.append((tap, rng.random() * s, -rng.exponential(6)))
+    soft_ = grains(s, 900, 1200, 6000, rng, loop=True)
+    return mix(s, *layers, loop=True) + soft_ * 0.16 / np.sqrt(np.mean(soft_**2)) * 0.2
+
+
+@sound(loop=True)
+def Drips(rng):
+    """The rain is over, and everything still drips."""
+    s = 14
+    layers = []
+    for k, every in enumerate((1.4, 2.0, 2.8, 3.5)):  # four gutters, each with a beat of its own
+        base = rng.uniform(850, 1900)
+        for n in range(int(round(s / every))):
+            t = clock(0.09)
+            pitch = base * (1 + 0.9 * t / 0.09) * rng.uniform(0.96, 1.04)
+            plink = sweep(pitch) * np.minimum(t / 0.0015, 1) * np.exp(-t / 0.016)
+            splat = band(rng.normal(size=len(t)), 900, 5200) * np.exp(-t / 0.006) * 0.3
+            at = (n * every + rng.uniform(-0.12, 0.12)) % s
+            layers.append((plink + splat, at, -3 * k - rng.uniform(0, 6)))
+    return room(mix(s, *layers, loop=True), 0.5, -13, rng, 3500, loop=True)
+
+
+@sound(loop=True)
+def WindTrees(rng):
+    """Wind in the pines behind the road: a rush that comes and goes, without a tone."""
+    s = 20
+    swell = wander(s, 4, rng, 0.12, 1)
+    needles = hiss(s, shape([(300, -30), (900, -7), (2200, 0), (4200, -5), (9000, -24)]), rng) * swell**1.6
+    body = hiss(s, shape([(60, -20), (160, -2), (380, 0), (900, -12), (2600, -40)]), rng) * swell
+    return needles * 0.5 + body * 0.8
+
+
+@sound(tail=1.5)
+def Highway(rng):
+    """One car on the new highway, far behind the trees."""
+    s = 13
+    comes = curve(s, [(0, 0), (2.5, 0.16), (5.5, 0.75), (6.6, 1), (8, 0.62), (10.5, 0.15), (13, 0)], 1.3)
+    tyres = hiss(s, shape([(90, -22), (260, -2), (520, 0), (1100, -9), (3000, -32)]), rng)
+    motor = hiss(s, shape([(35, -20), (62, 0), (110, -3), (210, -16), (500, -46)]), rng)
+    t = clock(s)
+    hertz = 92 - 7 * np.tanh((t - 6.6) / 1.2)  # lower once it is past
+    x = (tyres * 0.6 + motor * 0.8) / np.sqrt(np.mean(tyres**2)) + 0.25 * sweep(hertz) + 0.12 * sweep(hertz * 2.01)
+    return room(x * comes, 1.4, -8, rng, 900)
+
+
+@variants(["Thunder1", "Thunder2"], tail=2)
+def thunder(rng, i):
+    """Thunder far away. It only rolls: no crack, and nobody ever sees a flash."""
+    s = (8.0, 6.5)[i]
+    x = np.zeros(count(s))
+    at = 0.15
+    while at < s * 0.62:
+        length = rng.uniform(1.2, 2.6)
+        roll = band(rng.normal(size=count(length)), 24, rng.uniform(110, 240), 3)
+        n = min(len(roll), len(x) - count(at))
+        shape_ = np.sin(np.pi * np.linspace(0, 1, len(roll)) ** 0.55) ** 1.4
+        x[count(at) : count(at) + n] += (roll * shape_)[:n] * rng.uniform(0.35, 1) * np.exp(-at / 3.2)
+        at += rng.uniform(0.3, 0.8)
+    x *= np.minimum(1, (s - clock(s)) / 2.5)
+    return carry(room(x, 2.6, -5, rng, 600), -13)
+
+
+@variants(["Groan1", "Groan2"])
+def groan(rng, i):
+    """The building gives a little, high up in its frame. Recordings: creak1, creak2."""
+    s = 3.4
+    wood = band(speed(recording(("creak2", "creak1")[i]), (0.3, 0.26)[i]), 60, 1300)
+    t = clock(s)
+    frame = sweep((78, 69)[i] * (1 - 0.1 * t / s)) * np.sin(np.pi * np.clip(t / s, 0, 1)) ** 2
+    return carry(room(mix(s, (wood, 0.1, 0), (frame * 0.4, 0, -10)), 1.1, -6, rng, 1100), -14)
+
+
+@variants(["Clang1", "Clang2"])
+def clang(rng, i):
+    """A piece of metal, somewhere out there. Recordings: impactMetal_heavy, impactPlate_heavy."""
+    hits = ((0, 0), (0.34, -9), (0.52, -15)) if i == 0 else ((0, -4), (0.19, 0))
+    layers = []
+    for at, level in hits:
+        hit = band(speed(recording(("impactMetal_heavy_001", "impactPlate_heavy_002")[i]), 0.72), 120, 3600)
+        base = (331, 254)[i]
+        tone = ring(1.6, [(base, 0, 1.1), (base * 2.41, -5, 0.8), (base * 4.13, -13, 0.4)], rng)
+        layers += [(hit, at, level), (tone, at, level - 13)]
+    return room(mix(2.2, *layers), 1.8, -7, rng, 1900, early=0.05)
+
+
+@variants(["Knock1", "Knock2"])
+def knock(rng, i):
+    """Somebody knocks, without any hurry. Recordings: impactWood_heavy, impactSoft_heavy."""
+    layers = []
+    for k, at in enumerate(((0, 0.62), (0, 0.5, 1.02))[i]):
+        hand = band(speed(recording("impactWood_heavy_00" + "013"[k]), 0.8), 90, 1500)
+        weight = band(speed(recording("impactSoft_heavy_00" + "012"[k]), 0.9), 60, 500)
+        layers += [(hand, at, -1.5 * k), (weight, at, -6 - 1.5 * k)]
+    return room(mix(1.9, *layers), 0.8, -8, rng, 1300)
+
+
+@sound()
+def Rattle(rng):
+    """Something shakes a wire fence, and lets go. Recordings: impactMetal_light, impactTin_medium."""
+    layers = []
+    for start, many, level in ((0, 15, 0), (0.95, 8, -7)):
+        at = start
+        for k in range(many):
+            name = ("impactMetal_light_00" + "013"[k % 3]) if k % 2 else f"impactTin_medium_00{k % 5}"
+            one = band(speed(recording(name), rng.uniform(0.85, 1.35)), 700, 6500)
+            layers.append((one, at, level - 0.9 * k - rng.uniform(0, 5)))
+            at += rng.uniform(0.028, 0.06) + 0.003 * k
+    return room(mix(2.4, *layers), 1.0, -10, rng, 3200, early=0.04)
+
+
+@sound()
+def Ajar(rng):
+    """A door that nobody touched. Recordings: metalLatch, creak3."""
+    latch = band(speed(recording("metalLatch"), 0.85), 300, 5000)
+    hinge = band(speed(recording("creak3"), 0.5), 240, 2600)
+    return room(mix(2.3, (latch, 0, -11), (hinge, 0.22, 0)), 0.7, -9, rng, 2200)
+
+
+@sound()
+def Dying(rng):
+    """An old street lamp gives up: its hum sinks, spits twice, and is gone."""
+    s = 1.9
+    t = clock(s)
+    pitch = 120 * (1 - 0.3 * (t / s) ** 2)
+    x = sum(db(level) * sweep(pitch * k) for k, level in ((1, -8), (2, 0), (3, -7), (4, -6), (6, -12), (9, -18)))
+    x = x * np.interp(t, [0, 0.05, 0.7, 1.35, 1.5, 1.9], [0, 0.6, 0.7, 0.35, 0, 0])
+    spit = grains(0.22, 50, 1800, 8000, rng)
+    spit = spit / np.abs(spit).max()
+    click = ring(0.12, [(1150, 0, 0.05), (2700, -5, 0.03), (430, -4, 0.06)], rng)
+    return room(mix(s, (x * 0.4, 0, 0), (spit, 0.62, -9), (spit[::-1], 1.18, -11), (click, 1.46, -5)), 0.5, -14, rng, 2600)
+
+
+NIGHT = [
+    "Rain", "RainRoof", "RainGlass", "Drips", "WindTrees", "Highway", "Thunder1", "Thunder2", "Groan1", "Groan2",
+    "Clang1", "Clang2", "Knock1", "Knock2", "Rattle", "Ajar", "Dying",
+]
+TOGETHER = "NightSounds"
+AROUND = 0.35  # seconds of the loop's own other end before and after it, so that its seam is as smooth as its middle
+APART = 0.4  # seconds of silence between two
+
+
 # ================================================================ writing
 
 
@@ -959,11 +1142,48 @@ def finish(x, isLoop, tail):
     return x
 
 
-def produce(name):
+def create(name):
     make, isLoop, tail = SOUNDS[name]
-    x = finish(make(np.random.default_rng(zlib.crc32(name.encode()))), isLoop, tail)
+    return finish(make(np.random.default_rng(zlib.crc32(name.encode()))), isLoop, tail)
+
+
+def produce(name):
+    if name == TOGETHER:
+        return together()
+    x = create(name)
     encode(x, os.path.join(OUT, name + ".ogg"))
-    return name, {
+    return name, describe(x, SOUNDS[name][1])
+
+
+def together():
+    """All of NIGHT one after another. In one channel: most of them have a place, and Roblox turns only mono to
+    where it comes from. Those that are all around are played twice, left and right (Wide in SoundConfig)."""
+    pieces, inside, at = [], {}, 0
+    for name in NIGHT:
+        x, isLoop = create(name), SOUNDS[name][1]
+        inside[name] = describe(x, isLoop)
+        before = count(AROUND) if isLoop else 0
+        if isLoop:
+            x = np.concatenate([x[-before:], x, x[:before]])
+        inside[name] |= {"file": TOGETHER, "from": round((at + before) / SR, 4)}
+        pieces += [x, np.zeros(count(APART))]
+        at += len(x) + count(APART)
+    whole = np.concatenate(pieces)
+    encode(whole, os.path.join(OUT, TOGETHER + ".ogg"))
+    lines = [
+        "-- Which seconds of a longer file each sound is. Written by tools/audio/make.py: change it there.",
+        "return table.freeze({",
+    ]
+    for name, one in inside.items():
+        to = round(one["from"] + one["seconds"], 4)
+        lines.append(f'\t{name} = {{ File = "{TOGETHER}", From = {one["from"]}, To = {to} }},')
+    with open(REGIONS, "w") as file:
+        file.write("\n".join(lines) + "\n})\n")
+    return TOGETHER, describe(whole, False) | {"inside": inside}
+
+
+def describe(x, isLoop):
+    return {
         "seconds": round(x.shape[-1] / SR, 3),
         "loop": isLoop,
         "stereo": x.ndim > 1,
@@ -977,10 +1197,13 @@ def main():
     listing = os.path.join(OUT, "levels.json")
     levels = json.load(open(listing)) if os.path.exists(listing) else {}
     with multiprocessing.Pool(min(4, os.cpu_count() or 1)) as pool:
-        for name, level in pool.imap_unordered(produce, sys.argv[1:] or list(SOUNDS)):
+        alone = [name for name in SOUNDS if name not in NIGHT]
+        names = [TOGETHER if name in NIGHT else name for name in sys.argv[1:]] or [*alone, TOGETHER]
+        for name, level in pool.imap_unordered(produce, dict.fromkeys(names)):
+            levels |= level.pop("inside", {})
             levels[name] = level
             print(name, level, flush=True)
-    levels = {name: levels[name] for name in sorted(SOUNDS) if name in levels}
+    levels = {name: levels[name] for name in sorted([*SOUNDS, TOGETHER]) if name in levels}
     json.dump(levels, open(listing, "w"), indent=1)
 
 

@@ -38,9 +38,18 @@ def split(x):
     return low, x - low - high, high
 
 
+LEVELS = json.load(open(os.path.join(FILES, "levels.json")))
+
+
 def load(name, cache={}):
+    """A file, or a part of a longer one."""
     if name not in cache:
-        cache[name] = np.atleast_2d(lib.decode(os.path.join(FILES, name + ".ogg")))
+        level = LEVELS[name]
+        x = np.atleast_2d(lib.decode(os.path.join(FILES, level.get("file", name) + ".ogg")))
+        if "file" in level:
+            at = round(level["from"] * SR)
+            x = x[:, at : at + round(level["seconds"] * SR)]
+        cache[name] = x
     return cache[name]
 
 
@@ -56,7 +65,7 @@ def play(track, seconds):
         return 0, np.zeros((2, 0))
     t = track["at"] + np.arange(n) / SR
     volume, side, speed, middle, high = (np.interp(t, points[:, 0], points[:, i]) for i in range(1, 6))
-    place = track["from"] * SR + np.concatenate([[0], np.cumsum(speed[:-1])])
+    place = (track["from"] - LEVELS[track["file"]].get("from", 0)) * SR + np.concatenate([[0], np.cumsum(speed[:-1])])
     size = x.shape[1]
     if track["loop"]:
         place %= size

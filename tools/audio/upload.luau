@@ -122,8 +122,10 @@ end
 
 local names = { table.unpack(process.args, 3) }
 if #names == 0 then
-	for name in serde.decode("json", fs.readFile("assets/audio/levels.json")) do
-		table.insert(names, name)
+	for name, level in serde.decode("json", fs.readFile("assets/audio/levels.json")) do
+		if not level.file then -- else it is a part of a longer file
+			table.insert(names, name)
+		end
 	end
 	table.sort(names)
 end

@@ -11,6 +11,7 @@ local DoorConfig = require(Shared.Config.DoorConfig)
 local MapTags = require(Shared.Config.MapTags)
 
 local DONE = 0.002 -- radians, and radians a second
+local SLOW = 0.16 -- of the usual speed, for a door that nobody touches
 
 local DoorController = {}
 
@@ -23,6 +24,8 @@ type Door = {
 	goal: number,
 	waits: number, -- seconds until the lever is down
 	open: number, -- how far it opens
+	lean: number, -- how far it stands ajar while it is shut
+	isSlow: boolean, -- moved by nobody
 }
 local doors: { [BasePart]: Door } = {}
 local moving: { [BasePart]: Door } = {}
@@ -40,8 +43,8 @@ local function step(dt: number)
 		end
 		-- A door that opens swings a little past its end; one that shuts meets its frame.
 		local isOpening = door.goal ~= 0
-		local speed = DoorConfig.Speed
-		local rub = if isOpening then 2 - DoorConfig.Settle * 2 else 2
+		local speed = DoorConfig.Speed * (if door.isSlow then SLOW else 1)
+		local rub = if isOpening and not door.isSlow then 2 - DoorConfig.Settle * 2 else 2
 		local left = math.min(dt, 0.1)
 		while left > 0 do -- in small parts, so that a slow device sees the same
 			local part_ = math.min(left, 1 / 120)
@@ -74,17 +77,32 @@ local function add(part: BasePart)
 		goal = if isOpen then open else 0,
 		waits = 0,
 		open = open,
+		lean = 0,
+		isSlow = false,
 	}
 	doors[part] = door
 	part:GetAttributeChangedSignal("IsOpen"):Connect(function()
 		if doors[part] ~= door then
 			return
 		end
+		door.lean, door.isSlow = 0, false
 		door.goal = if part:GetAttribute("IsOpen") then door.open else 0
 		door.waits = if door.angle == 0 then DoorConfig.LatchSeconds else 0
 		moving[part] = door
 		part.CFrame = place(door, door.angle) -- not for one frame where the server has put it
 	end)
+end
+
+-- Lets a shut door stand open by a few degrees, or shuts it again with 0. Only to look at: for everything else
+-- it is still shut. As soon as somebody uses it, it is a door like any other.
+function DoorController.lean(part: BasePart, degrees: number)
+	local door = doors[part]
+	if not door or part:GetAttribute("IsOpen") then
+		return
+	end
+	door.lean = math.rad(degrees) * math.sign(door.open)
+	door.goal, door.isSlow, door.waits = door.lean, true, 0
+	moving[part] = door
 end
 
 function DoorController.start()

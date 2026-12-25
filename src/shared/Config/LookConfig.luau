@@ -108,6 +108,27 @@ return table.freeze({
 		},
 	},
 
+	--[[
+		Eyes take a moment to get used to another light. Bright is how much light there is in each place, from 0 to
+		1. Whoever comes out into the night sees less for a moment, and the shop is dazzling at first.
+		Glare and Dark are the most it changes the exposure; ToBright and ToDark the seconds it lasts.
+	]]
+	Eyes = {
+		Bright = {
+			Store = 1,
+			Canopy = 0.75,
+			Lobby = 0.8,
+			Back = 0.65,
+			Security = 0.5,
+			Yard = 0,
+			Outside = 0.15,
+		},
+		Glare = 0.28,
+		Dark = 0.42,
+		ToBright = 0.7,
+		ToDark = 1.9,
+	},
+
 	-- One step of the Brightness option.
 	BrightnessStep = 0.4,
 })

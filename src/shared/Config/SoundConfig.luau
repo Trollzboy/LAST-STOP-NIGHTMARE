@@ -16,6 +16,7 @@
 	  Ducks    how far it pushes the background down while it is heard, in dB
 	  IsSudden softer for players who choose softer sudden sounds
 	  Caption  the words for players who choose sound captions
+	  Wide     a loop that is all around: one on the left and one on the right, never in step
 	  Loop     repeats until it is stopped. Fade: seconds it takes to come and go
 ]]
 local MapTags = require("./MapTags")
@@ -25,6 +26,9 @@ local SoundConfig = {}
 -- Uploaded by tools/audio/upload. To use another sound for one of the files, change its id there:
 -- for example StepTile1 = "rbxassetid://1234567890".
 SoundConfig.Ids = require("./SoundIds") :: { [string]: string }
+
+-- Sounds that are parts of one longer file, with the seconds they begin and end at. Written by tools/audio/make.py.
+SoundConfig.Regions = require("./SoundRegions") :: { [string]: { File: string, From: number, To: number } }
 
 -- Most: how many sounds of a group can be heard at once. IsBackground: goes with the option "Background sound".
 SoundConfig.Groups = table.freeze({
@@ -123,7 +127,7 @@ SoundConfig.Sounds = {
 	Hour = { Files = files("Hour", 1), Group = "Alerts", Level = -10 },
 	Survived = { Files = files("Survived", 1), Group = "Alerts", Level = -5, Ducks = -12 },
 	Failed = { Files = files("Failed", 1), Group = "Alerts", Level = -5, Ducks = -12 },
-	Heartbeat = { Files = files("Heartbeat", 1), Group = "Self", Level = -2 },
+	Heartbeat = { Files = files("Heartbeat", 1), Group = "Self", Level = -3.5 },
 
 	---------------------------------------------------------------- the player's own body. Nobody else hears it
 	Winded = { Files = files("Winded", 1), Group = "Self", Level = -9, Loop = true, Fade = 1.1 },
@@ -140,7 +144,36 @@ SoundConfig.Sounds = {
 	BedBack = { Files = files("BedBack", 1), Group = "Ambience", Level = -7, Loop = true, Fade = 0.9 },
 	BedLobby = { Files = files("BedLobby", 1), Group = "Ambience", Level = -7, Loop = true, Fade = 0.9 },
 	BedDread = { Files = files("BedDread", 1), Group = "Ambience", Level = -5, Loop = true, Fade = 4 },
-	BedHunt = { Files = files("BedHunt", 1), Group = "Ambience", Level = 1, Loop = true, Fade = 0.8 },
+	BedHunt = { Files = files("BedHunt", 1), Group = "Ambience", Level = -0.5, Loop = true, Fade = 0.8 },
+	-- The weather. The nearest parts of it come from the windows; see WeatherConfig for how hard it rains
+	Rain = { Files = files("Rain", 1), Group = "Ambience", Wide = true, Level = -8, Loop = true, Fade = 2 },
+	RainRoof = { Files = files("RainRoof", 1), Group = "Ambience", Level = -11, Loop = true, Fade = 1.2 },
+	RainGlass = {
+		Files = files("RainGlass", 1),
+		Group = "Ambience",
+		Level = -14,
+		Near = 8,
+		Far = 40,
+		Fade = 1.5,
+	},
+	Drips = { Files = files("Drips", 1), Group = "Ambience", Wide = true, Level = -15, Loop = true, Fade = 3 },
+	WindTrees = {
+		Files = files("WindTrees", 1),
+		Group = "Ambience",
+		Wide = true,
+		Level = -10,
+		Loop = true,
+		Fade = 2,
+	},
+	-- A car on the new highway, far behind the trees
+	Highway = {
+		Files = files("Highway", 1),
+		Group = "Ambience",
+		Level = -10,
+		Near = 170,
+		Far = 900,
+		Fade = 2,
+	},
 	Static = { Files = files("Static", 1), Group = "World", Level = -13, Loop = true, Fade = 0.15 },
 
 	---------------------------------------------------------------- now and then. See Rare below
@@ -165,6 +198,82 @@ SoundConfig.Sounds = {
 		Near = 12,
 		Far = 70,
 	},
+
+	Thunder = {
+		Files = files("Thunder", 2),
+		Group = "Ambience",
+		Level = -5,
+		Pitch = 0.08,
+		Near = 160,
+		Far = 900,
+		Through = 0.6,
+		Caption = "Thunder, far away",
+	},
+	Groan = { Files = files("Groan", 2), Group = "Ambience", Level = -11, Pitch = 0.08, Near = 20, Far = 110 },
+
+	---------------------------------------------------------------- quiet scares. See UneaseConfig
+	GhostTile = {
+		Files = files("StepTile", 4),
+		Group = "Steps",
+		Level = -10,
+		Speed = 0.94,
+		Pitch = 0.04,
+		Near = 13,
+		Far = 90,
+		Through = 0.55,
+		Caption = "Footsteps",
+	},
+	GhostStone = {
+		Files = files("StepStone", 4),
+		Group = "Steps",
+		Level = -10,
+		Speed = 0.94,
+		Pitch = 0.04,
+		Near = 13,
+		Far = 90,
+		Through = 0.55,
+		Caption = "Footsteps",
+	},
+	Clang = {
+		Files = files("Clang", 2),
+		Group = "World",
+		Level = -9,
+		Pitch = 0.08,
+		Near = 22,
+		Far = 170,
+		Through = 0.6,
+		Caption = "Metal, somewhere outside",
+	},
+	Knock = {
+		Files = files("Knock", 2),
+		Group = "World",
+		Level = -10,
+		Pitch = 0.03,
+		Near = 14,
+		Far = 90,
+		Through = 0.5,
+		Caption = "A knock",
+	},
+	Rattle = {
+		Files = files("Rattle", 1),
+		Group = "World",
+		Level = -11,
+		Pitch = 0.06,
+		Near = 20,
+		Far = 150,
+		Through = 0.6,
+		Caption = "Something rattles",
+	},
+	Ajar = {
+		Files = files("Ajar", 1),
+		Group = "World",
+		Level = -14,
+		Pitch = 0.05,
+		Near = 12,
+		Far = 70,
+		Caption = "A hinge creaks",
+	},
+	Dying = { Files = files("Dying", 1), Group = "World", Level = -9, Pitch = 0.05, Near = 26, Far = 190 },
 
 	---------------------------------------------------------------- machines and cars. See Machines below
 	Cooler = { Files = files("Cooler", 1), Group = "Machines", Level = -9, Near = 7, Far = 55 },
@@ -364,11 +473,38 @@ SoundConfig.Machines = table.freeze({
 	  Every     seconds between two of them, from and to
 	  From      where it comes from: "Trees" far away, "Around" the player, "Above" them, or the name of a prop
 	  HasPlug   not in a blackout
+	  Rain      only while it rains between so hard and so hard; Wind the same. See WeatherConfig
 ]]
 SoundConfig.Rare = table.freeze({
-	{ Sound = "Owl", Places = { "Outside", "Store", "Back" }, Every = { 55, 130 }, From = "Trees" },
-	{ Sound = "Gust", Places = { "Outside", "Back", "Security" }, Every = { 25, 70 }, From = "Around" },
-	{ Sound = "Creak", Places = { "Outside", "Store" }, Every = { 45, 110 }, From = "StoreSign" },
+	{
+		Sound = "Owl",
+		Places = { "Outside", "Store", "Back" },
+		Every = { 55, 130 },
+		From = "Trees",
+		Rain = { 0, 0.3 },
+	},
+	{
+		Sound = "Gust",
+		Places = { "Outside", "Back", "Security" },
+		Every = { 25, 70 },
+		From = "Around",
+		Wind = { 0.12, 1 },
+	},
+	{
+		Sound = "Creak",
+		Places = { "Outside", "Store" },
+		Every = { 45, 110 },
+		From = "StoreSign",
+		Wind = { 0.08, 1 },
+	},
+	{
+		Sound = "Thunder",
+		Places = { "Outside", "Store", "Back", "Security" },
+		Every = { 40, 100 },
+		From = "Sky",
+		Rain = { 0.55, 1 },
+	},
+	{ Sound = "Groan", Places = { "Store", "Back", "Security" }, Every = { 70, 160 }, From = "Above" },
 	{ Sound = "Tick", Places = { "Store", "Back", "Security" }, Every = { 30, 80 }, From = "Above" },
 	{ Sound = "Pipe", Places = { "Back", "Security" }, Every = { 40, 100 }, From = "Around" },
 	{ Sound = "Compressor", Places = { "Store" }, Every = { 50, 120 }, From = "Cooler", HasPlug = true },

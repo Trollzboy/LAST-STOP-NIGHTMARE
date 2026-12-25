@@ -2,6 +2,7 @@
 	Plays the sounds in SoundConfig: everywhere, at a place, or from a thing. See docs/SOUND.md.
 
 	Until the files are in Studio, nothing here does anything, and no caller needs to know.
+	A "file" can also be a part of a longer one: see SoundConfig.Regions.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
@@ -22,10 +23,12 @@ local LOOK_AGAIN = 0.2 -- seconds between looking what is between a machine and 
 local BACKGROUND = { 0, 0.4, 1 } -- the choices of the option
 local SOFTER, CAPTIONS = 2, 2 -- the choices that switch these on
 local DUCKS_IN, DUCKS_OUT = 0.06, 0.9 -- seconds
-local DUCKED = { Music = 1, Ambience = 1, Machines = 1, World = 0.6, Steps = 0.6 } -- share of a duck
+local DUCKED = { Music = 1, Ambience = 1, Machines = 1, World = 0.6, Steps = 0.6, Self = 0.5 } -- share of a duck
 local PRESS_WAITS = 0.03 -- seconds
 local TOO_SOFT = { World = -36, Steps = -34 } -- dB. Nobody would hear these, so they are not played
 local SILENT = 0.0008
+local SIDE = Vector3.new(14, 0, -4) -- studs from the ear to the right one of a sound that is all around
+local BOTH = 3 -- dB. Two of them are louder than one
 local HARDLY = 0.0015 -- a change of volume too small to send to the engine
 local MID, HIGH = -11, -40 -- dB that the dullest sound loses there
 
@@ -55,6 +58,20 @@ local loops: { any } = {}
 local everywhere: { [string]: any } = {}
 local listeners: { (string, Vector3?) -> () } = {}
 local duckGoal, duckUntil, duck = 0, 0, 0
+
+local function idOf(file: string): string?
+	local region = SoundConfig.Regions[file]
+	return ids[if region then region.File else file]
+end
+
+-- Where a file begins and how long it is, in seconds.
+local function lengthOf(sound: Sound, file: string): (number, number)
+	local region = SoundConfig.Regions[file]
+	if region then
+		return region.From, region.To - region.From
+	end
+	return 0, sound.TimeLength
+end
 
 local function gain(level: number): number
 	return 10 ^ (level / 20)
@@ -95,9 +112,21 @@ end
 local function newVoice(file: string, spec: any, parent: Instance?): Voice
 	local sound = Instance.new("Sound")
 	sound.Name = file
-	sound.SoundId = ids[file]
+	sound.SoundId = idOf(file) :: string
+	local region = SoundConfig.Regions[file]
+	if region then
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(region.From, region.To)
+		sound.LoopRegion = sound.PlaybackRegion
+	end
 	sound.SoundGroup = groups[spec.Group]
 	local spot = nil
+	if spec.Wide then
+		spot = Instance.new("Attachment")
+		spot.Name = "Sound"
+		spot.Parent = workspace.Terrain
+		sound.RollOffMinDistance = SIDE.X * 4 -- never softer from so near
+	end
 	if spec.Near then
 		sound.RollOffMode = Enum.RollOffMode.InverseTapered
 		sound.RollOffMinDistance, sound.RollOffMaxDistance = spec.Near, spec.Far
@@ -154,12 +183,12 @@ end
 local function chooseFile(name: string, spec: any): string?
 	local list = spec.Files
 	if #list == 1 then
-		return if ids[list[1]] then list[1] else nil
+		return if idOf(list[1]) then list[1] else nil
 	end
 	if not bags[name] then
 		local have = {}
 		for _, file in list do
-			if ids[file] then
+			if idOf(file) then
 				table.insert(have, file)
 			end
 		end
@@ -186,7 +215,7 @@ end
 -- Whether a file for it is there.
 function Sounds.has(name: string): boolean
 	for _, file in SoundConfig.Sounds[name].Files do
-		if ids[file] then
+		if idOf(file) then
 			return true
 		end
 	end
@@ -254,12 +283,13 @@ function Sounds.play(name: string, options: Options?): boolean
 	sound.Volume = gain(level)
 	makeDull(voice, dull)
 	voice.startedAt = now
-	sound.TimePosition = 0
+	sound.TimePosition = lengthOf(sound, file)
 	sound:Play()
 
 	if spec.Ducks and not isSofter then
+		local _, length = lengthOf(sound, file)
 		duckGoal = math.min(duckGoal, spec.Ducks)
-		duckUntil = math.max(duckUntil, now + sound.TimeLength * 0.6)
+		duckUntil = math.max(duckUntil, now + length * 0.6)
 	end
 	tell(name, spec, at)
 	return true
@@ -293,13 +323,15 @@ local function positionOf(parent: any): Vector3
 	return if parent:IsA("Attachment") then parent.WorldPosition else parent.Position
 end
 
-local function newLoop(name: string, parent: Instance?): any
+-- `side` is -1 or 1 for the left and the right one of a sound that is all around.
+local function newLoop(name: string, parent: Instance?, side: number?): any
 	local spec = assert(SoundConfig.Sounds[name], `Unknown sound "{name}"`)
 	assert(spec.Loop or parent, `{name} is not a loop`)
 	local self = setmetatable({
 		name = name,
 		spec = spec,
 		parent = parent,
+		side = side,
 		voice = nil :: Voice?,
 		goal = 0,
 		level = 0,
@@ -375,10 +407,14 @@ function Loop:_update(dt: number, now: number)
 		self.voice = voice
 	end
 	local sound = voice.sound
+	if self.side then
+		(voice.spot :: Attachment).WorldPosition = Ear.at() * (SIDE * Vector3.new(self.side, 1, 1))
+	end
 	if not sound.IsPlaying then
 		self._loss, self._speed = self.loss, self.speed
 		sound:Play()
-		sound.TimePosition = math.random() * sound.TimeLength -- two of the same must not run in step
+		local from, length = lengthOf(sound, sound.Name)
+		sound.TimePosition = from + math.random() * length -- two of the same must not run in step
 		if parent then
 			tell(self.name, spec, positionOf(parent))
 		end
@@ -386,7 +422,7 @@ function Loop:_update(dt: number, now: number)
 	local quick = 1 - math.exp(-7 * dt)
 	self._loss += (self.loss - self._loss) * quick
 	self._speed += (self.speed - self._speed) * quick
-	setVolume(sound, self.level * gain(spec.Level - self._loss))
+	setVolume(sound, self.level * gain(spec.Level - self._loss - (if self.side then BOTH else 0)))
 	local speed = self._speed * (spec.Speed or 1)
 	if math.abs(sound.PlaybackSpeed - speed) > 0.004 then
 		sound.PlaybackSpeed = speed
@@ -402,16 +438,20 @@ function Sounds.loop(name: string, level: number, speed: number?, loss: number?,
 	if not isReady then
 		return
 	end
-	local loop = everywhere[name]
-	if not loop then
+	local pair = everywhere[name]
+	if not pair then
 		if level == 0 then
 			return
 		end
-		loop = newLoop(name)
-		everywhere[name] = loop
+		pair = if SoundConfig.Sounds[name].Wide
+			then { newLoop(name, nil, -1), newLoop(name, nil, 1) }
+			else { newLoop(name) }
+		everywhere[name] = pair
 	end
-	loop:set(level, speed)
-	loop.loss, loop.dull = loss or 0, dull or 0
+	for _, loop in pair do
+		loop:set(level, speed)
+		loop.loss, loop.dull = loss or 0, dull or 0
+	end
 end
 
 -- Something that goes on and comes from a part or an attachment. Silent until set() is called.
@@ -476,7 +516,7 @@ function Sounds.start()
 		local first = {}
 		for _, spec in SoundConfig.Sounds do
 			for _, file in spec.Files do
-				if ids[file] and not (spec.Loop or first[file]) then
+				if idOf(file) and not (spec.Loop or first[file]) then
 					first[file] = freeVoice(file, spec).sound
 				end
 			end

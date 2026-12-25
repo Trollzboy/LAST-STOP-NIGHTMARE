@@ -655,8 +655,10 @@ case("look: faulty lights dip and recover together, and stay steady with reduced
 		for _ = 1, seconds / 0.1 do
 			engine:run(0.1)
 			for part, was in normal do
+				-- An old tube is always a little weaker, but only a dip is dark.
 				local dimmed = was.light.Brightness < was.brightness * 0.5
-				equal(dimmed, not closeTo(part.Color, was.color), "the tube and its light go together")
+				local isGrey = math.abs(part.Color.R - was.color.R) > 0.25
+				equal(dimmed, isGrey, "the tube and its light go together")
 				if dimmed then
 					dips += 1
 					which[part] = true
@@ -703,7 +705,7 @@ case("lamps: go out from the far end, the red ones follow, and all come back", f
 	engine:run(0.4)
 	assert(level(3, -17) > 0 and level(2, 55) == 0, "back from the generator outwards")
 	engine:run(PowerSweep.Seconds)
-	near(level(2, 55), canopy, 0.02)
+	near(level(2, 55), canopy, canopy * 0.18, "as before: an old tube is never quite the same")
 	assert(level(3, -17) > hall * 0.15)
 	equal(red.Enabled, false)
 	assertClean(engine)
@@ -791,6 +793,9 @@ local function particles(engine): number
 	for _, emitter in emitters(engine) do
 		sum += if emitter.Enabled then emitter.Rate * emitter.Lifetime.Max else 0
 	end
+	for _, puff in engine.puffs do
+		sum += if engine.time - puff.at < puff.emitter.Lifetime.Max then puff.count else 0
+	end
 	return sum
 end
 local function runsAny(engine, name: string): boolean
@@ -822,6 +827,7 @@ case(
 		assert(most > 200, `only {most}: is anything there?`)
 		-- What did not happen on this night: two cars leaving, a blackout and the Attendant at once.
 		local extra = 0
+		extra += 4 * EffectConfig.Breath.Puffs -- the whole crew breathes out
 		for name, count in { Exhaust = 2, Smoke = 1, Dread = 1 } do
 			extra += EffectConfig.Emitters[name].Rate * EffectConfig.Emitters[name].Lifetime.Max * count
 		end

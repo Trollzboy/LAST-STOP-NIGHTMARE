@@ -13,6 +13,9 @@ local UI = script.Parent.Parent.UI
 local Chat = require(UI.Chat)
 local Create = require(UI.Create)
 local Focus = require(UI.Focus)
+local UneaseConfig = require(Shared.Config.UneaseConfig)
+local NoticeController = require(script.Parent.NoticeController)
+local UneaseController = require(script.Parent.UneaseController)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 
@@ -43,6 +46,9 @@ function DebugController.start()
 	for name in WeatherConfig.Plans do
 		table.insert(commands, `Weather:{name}`)
 	end
+	for kind in UneaseConfig.Kinds do
+		table.insert(commands, `Quiet:{kind}`)
+	end
 	table.sort(commands)
 
 	local run = Net.remote(Net.Names.DebugRun)
@@ -70,7 +76,18 @@ function DebugController.start()
 			Parent = panel,
 		}).Activated
 			:Connect(function()
-				run:FireServer(command)
+				local quiet = command:match("^Quiet:(%a+)$")
+				if quiet then -- only on this screen, so the server has no part in it
+					panel.Visible = false
+					task.wait(0.1)
+					local isFine = UneaseController.force(quiet)
+					NoticeController.show(
+						if isFine then `Test: {quiet}` else `{quiet} does not fit here`,
+						"Info"
+					)
+				else
+					run:FireServer(command)
+				end
 			end)
 	end
 	local toggle = Create.button({

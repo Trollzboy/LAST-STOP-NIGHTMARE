@@ -28,6 +28,17 @@ return table.freeze({
 	Near = 11, -- studs. Closer walls get less light, so that they are never white
 	Dimmest = 0.32,
 
+	-- The light that hangs in the air before it: Clear is how see-through that is on a clear night, Thick in fog
+	-- or rain, and Indoors where there is only dust.
+	Shaft = table.freeze({
+		Texture = "rbxasset://textures/particles/smoke_main.dds", -- the same as Beam in EffectConfig
+		Length = 17,
+		Width = { 0.25, 6.5 },
+		Clear = 0.955,
+		Thick = 0.86,
+		Indoors = 0.985,
+	}),
+
 	-- Where it is when both hands are busy: clipped to the chest. From the eyes.
 	Clip = Vector3.new(-0.42, -0.78, -0.75),
 	-- In the hand: from its middle to the middle of the flashlight, along the beam. Up is in halves of the hand's

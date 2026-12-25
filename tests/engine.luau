@@ -187,6 +187,7 @@ function Engine.new(placePath: string)
 		freeLook = false, -- set to true to let players look where they last looked, and not where their body faces
 		walls = nil, -- set to a list of parts to record customers walking through them
 		collisions = {},
+		puffs = {}, -- every ParticleEmitter:Emit
 		heard = {}, -- every sound that was started. See Methods.Sound
 		soundSeconds = {}, -- [SoundId] = how long it is
 		spoken = {}, -- every line that a voice said. See Methods.AudioTextToSpeech
@@ -952,6 +953,17 @@ function Engine:_buildInstanceApi()
 		Sounds take as long as `engine.soundSeconds` says for their id, by default a second, and are never heard
 		here. `engine.heard` lists every start: when, which file, for whom and the Sound itself.
 	]]
+	-- What a script puffs out by hand. `data.emitted` is how many particles that were.
+	Methods.ParticleEmitter = {
+		Emit = function(self, count: number)
+			local data = dataOf[self]
+			data.emitted = (data.emitted or 0) + count
+			table.insert(
+				engine.puffs,
+				{ at = engine.time, count = count, emitter = self, owner = engine.owner }
+			)
+		end,
+	}
 	Methods.Sound = {
 		Play = function(self)
 			local data = dataOf[self]
@@ -959,7 +971,7 @@ function Engine:_buildInstanceApi()
 			data.run = (data.run or 0) + 1
 			data.values.IsPlaying = true
 			data.values.TimeLength = engine.soundSeconds[self.SoundId] or 1
-			data.values.TimePosition = 0
+			-- TimePosition stays: Play starts from the last value a script has set.
 			table.insert(engine.heard, {
 				at = engine.time,
 				file = self.Name,
@@ -971,7 +983,11 @@ function Engine:_buildInstanceApi()
 			})
 			if not self.Looped then
 				local run = data.run
-				engine.globals.task.delay(data.values.TimeLength / self.PlaybackSpeed, function()
+				local region = self.PlaybackRegion
+				local length = if self.PlaybackRegionsEnabled
+					then region.Max - region.Min
+					else data.values.TimeLength
+				engine.globals.task.delay(length / self.PlaybackSpeed, function()
 					if data.run == run and data.values.IsPlaying then
 						data.values.IsPlaying = false
 						signal(self, "Ended"):fire()

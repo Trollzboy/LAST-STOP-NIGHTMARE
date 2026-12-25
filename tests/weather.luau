@@ -6,11 +6,13 @@
 local roblox = require("@lune/roblox")
 local Check = require("./check")
 local Engine = require("./engine")
+local Hear = require("./hear")
 local Importer = require("./importer")
 local Play = require("./play")
 local load = require("./load")
 local EffectConfig = load("src/shared/Config/EffectConfig")
 local NightConfig = require("../src/shared/Config/NightConfig")
+local Traffic = require("../src/shared/Logic/Traffic")
 local OpenSky = require("../src/shared/Logic/OpenSky")
 local Weather = load("src/shared/Logic/Weather")
 local WeatherConfig = load("src/shared/Config/WeatherConfig")
@@ -398,6 +400,53 @@ case("trees: bend with the wind and stand still without it; their feet never mov
 	assert((pine.CFrame.Position - rest.Position).Magnitude < 0.001, "still with Reduced Motion")
 	assertClean(engine)
 end)
+
+case(
+	"highway: now and then one car, fewer at 3, the same for everybody, and never when he is there",
+	function()
+		local function count(hour: number): number
+			local cars, last = 0, nil
+			for t = 0, 7200 do
+				local car, along, way = Traffic.at(1.7e9 + t, hour)
+				if car then
+					assert(math.abs(along) <= 600 and math.abs(way) == 1)
+					if car ~= last then
+						cars += 1
+						last = car
+					end
+				end
+			end
+			return cars
+		end
+		local early, late = count(0), count(3)
+		assert(early > 100 and early < 170, `{early} in two hours at midnight`)
+		assert(late > 30 and late < early * 0.6, `{late} at 3`)
+
+		local engine = boot({ "Casey" }, nil, nil, function(engine)
+			Hear.import(engine)
+		end)
+		local function lights()
+			return engine.workspace:FindFirstChild("HighwayCar")
+		end
+		local xs, seen = {}, 0
+		for _ = 1, 700 do
+			engine:run(0.2)
+			if lights() then
+				seen += 1
+				table.insert(xs, lights().Head.CFrame.Position.X)
+				assert(lights().Head.CFrame.Position.Z > 300)
+			end
+		end
+		assert(seen > 20 and seen < 500, `{seen} of 700`)
+		assert(math.min(table.unpack(xs)) < -400 and math.max(table.unpack(xs)) > 400, "all the way")
+		assert(Hear.since(engine, 0, engine.players:GetPlayers()[1]).Highway, "never heard")
+		Play.waitUntil(engine, 200, "a car", lights)
+		engine.game:GetService("ReplicatedStorage").GameState:SetAttribute("Danger", "Watching")
+		engine:run(0.3)
+		equal(lights(), nil)
+		assertClean(engine)
+	end
+)
 
 case("test menu: shows any weather, and gives the night its own back", function()
 	local engine, players = boot({ "Casey" })

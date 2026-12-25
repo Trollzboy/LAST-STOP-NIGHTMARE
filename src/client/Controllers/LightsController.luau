@@ -3,6 +3,7 @@
 	  PowerLight      goes out with the power, along with any sign on the same part
 	  EmergencyLight  the opposite
 	  FlickerLight    dims now and then
+	  (Worn)          an attribute, 0 to 0.3: how much weaker an old tube gets at times
 	  LampBeam        has light in the air under it; see EffectsController
 	  PlaceShadow     casts shadows only while the camera is in the right place
 
@@ -37,6 +38,7 @@ local DREAD = EffectConfig.Dread
 local MOST_SHADOWS = 4 -- lamps with shadows at once. They cost the most, above all on phones
 local STATION = 150 -- studs from the generator. The lobby is farther, and must not count
 local TOO_SMALL = 0.01
+local SAG_PER_SECOND = 1.2
 
 local LightsController = {}
 
@@ -45,6 +47,9 @@ type Fixture = {
 	level: number?, -- as last drawn
 	dread: number, -- 1, or less near the Attendant
 	far: number, -- see PowerSweep
+	worn: number,
+	seed: number,
+	sunk: { level: number, goal: number, perSecond: number }?, -- see LightsController.sink
 	color: Color3,
 	brightness: { [Instance]: number },
 }
@@ -122,6 +127,13 @@ end
 
 ---------------------------------------------------------------- every frame
 
+local mains = 1
+
+-- How much power the station gets, from 0.6 to 1. See Flicker.sag.
+function LightsController.mains(): number
+	return mains
+end
+
 local function levelOf(
 	part: BasePart,
 	fixture: Fixture,
@@ -133,12 +145,15 @@ local function levelOf(
 	if fixture.is[MapTags.EmergencyLight] then
 		return PowerSweep.emergency(hasPower, since) * emergencyLevel
 	end
-	local level = fixture.dread
+	local level = fixture.dread * (if fixture.sunk then fixture.sunk.level else 1)
 	if fixture.is[MapTags.PowerLight] then
-		level *= PowerSweep.lamp(fixture.far, hasPower, since)
+		level *= PowerSweep.lamp(fixture.far, hasPower, since) * mains
 	end
 	if not isSteady and fixture.is[MapTags.FlickerLight] then
 		level *= Flicker.level(part:GetAttribute("FlickerId"), now)
+	end
+	if not isSteady and fixture.worn > 0 then
+		level *= 1 - fixture.worn * Flicker.worn(fixture.seed, now)
 	end
 	return level
 end
@@ -147,15 +162,38 @@ local function step(seconds: number)
 	local now = workspace:GetServerTimeNow()
 	local hasPower, isSteady = SharedState.get("Power"), GuiService.ReducedMotionEnabled
 	local him = if isSteady then nil else findAttendant()
+	local canSag = hasPower
+		and not isSteady
+		and SharedState.get("State") == "Shift"
+		and not SharedState.get("Danger")
+	local goal = if canSag then Flicker.sag(now) else 1
+	mains += math.clamp(goal - mains, -SAG_PER_SECOND * seconds, SAG_PER_SECOND * seconds)
 	for part, fixture in fixtures do
 		if him or fixture.dread < 1 then
 			moveDread(part, fixture, him, seconds)
+		end
+		local sunk = fixture.sunk
+		if sunk then
+			local most = sunk.perSecond * seconds
+			sunk.level += math.clamp(sunk.goal - sunk.level, -most, most)
+			if sunk.level == 1 and sunk.goal == 1 then
+				fixture.sunk = nil
+			end
 		end
 		local level = levelOf(part, fixture, now, hasPower, isSteady)
 		local old = fixture.level
 		if not old or math.abs(level - old) > TOO_SMALL or (level ~= old and (level == 0 or level == 1)) then
 			apply(part, fixture, level)
 		end
+	end
+end
+
+-- Lets one lamp go out and come back by itself: `level` from 0 to 1 is reached in `seconds`, at least 1.
+function LightsController.sink(part: BasePart, level: number, seconds: number)
+	local fixture = fixtures[part]
+	if fixture then
+		local now = if fixture.sunk then fixture.sunk.level else 1
+		fixture.sunk = { level = now, goal = level, perSecond = 1 / math.max(seconds, 1) }
 	end
 end
 
@@ -200,8 +238,16 @@ function LightsController.start()
 			shadowsAt = nil
 			return
 		end
-		local fixture =
-			{ is = { [tag] = true }, level = 1, dread = 1, far = 0, color = part.Color, brightness = {} }
+		local fixture = {
+			is = { [tag] = true },
+			level = 1,
+			dread = 1,
+			far = 0,
+			worn = part:GetAttribute("Worn") or 0,
+			seed = (part.Position.X * 0.37 + part.Position.Z * 0.59) % 100,
+			color = part.Color,
+			brightness = {},
+		}
 		fixtures[part] = fixture
 		-- Its light, or something that hangs on it, can come later.
 		part.DescendantAdded:Connect(function()

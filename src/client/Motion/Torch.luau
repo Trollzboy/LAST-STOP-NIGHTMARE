@@ -45,6 +45,8 @@ function Torch.new(isOwn: boolean): any
 		_pieces = {} :: { { part: BasePart, at: CFrame } },
 		_lights = {} :: { { light: SpotLight, brightness: number } },
 		_glass = nil :: any,
+		_shaft = nil :: any, -- the light in the air, and how see-through it is
+		_clear = 1,
 		_lamp = nil :: any,
 		_lit = nil :: CFrame?, -- where the light was drawn last, and the thing itself
 		_held = nil :: CFrame?,
@@ -83,6 +85,27 @@ function Torch.new(isOwn: boolean): any
 		light.Parent = lamp
 		table.insert(self._lights, { light = light, brightness = spec.Brightness, spec = spec })
 	end
+	local shaft = FlashlightConfig.Shaft
+	local ends = {}
+	for i, z in { -0.05, -shaft.Length } do
+		ends[i] = Instance.new("Attachment")
+		ends[i].Name = `Shaft{i}`
+		ends[i].Position = Vector3.new(0, 0, z)
+		ends[i].Parent = lamp
+	end
+	local beam = Instance.new("Beam")
+	beam.Name = "Shaft"
+	beam.Attachment0, beam.Attachment1 = ends[1], ends[2]
+	beam.FaceCamera = true
+	beam.Width0, beam.Width1 = shaft.Width[1], shaft.Width[2]
+	beam.Texture = shaft.Texture
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.TextureLength, beam.TextureSpeed = 1, 0
+	beam.LightEmission, beam.LightInfluence = 1, 0
+	beam.Color = ColorSequence.new(FlashlightConfig.Color)
+	beam.Transparency = NumberSequence.new(1)
+	beam.Parent = lamp
+	self._shaft = beam
 	folder.Parent = workspace
 	return self
 end
@@ -115,6 +138,19 @@ function Torch:show(beam: CFrame, share: number, hasShadows: boolean, isFar: boo
 		if light.Shadows ~= wants then
 			light.Shadows = wants
 		end
+	end
+end
+
+-- `clear` is how see-through the light in the air is, from FlashlightConfig.Shaft. 1 is not there at all.
+function Torch:shine(clear: number, share: number)
+	clear = 1 - (1 - clear) * self.level * share
+	if math.abs(clear - self._clear) > 0.004 then
+		self._clear = clear
+		self._shaft.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, clear),
+			NumberSequenceKeypoint.new(0.35, 1 - (1 - clear) * 0.7),
+			NumberSequenceKeypoint.new(1, 1),
+		})
 	end
 end
 

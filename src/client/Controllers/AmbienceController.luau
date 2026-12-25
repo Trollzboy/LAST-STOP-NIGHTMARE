@@ -17,10 +17,14 @@ local Client = script.Parent.Parent
 local Ear = require(Client.Audio.Ear)
 local Sounds = require(Client.Audio.Sounds)
 local Focus = require(Client.UI.Focus)
+local Weather = require(Client.Weather)
+local LightsController = require(script.Parent.LightsController)
 
 local UPDATE_SECONDS = 0.1
 local NEAREST_SECONDS = 0.5
-local FROM_OUTSIDE = { "BedNight", "Crickets" } -- walls take from these
+local FROM_OUTSIDE = { "BedNight", "Crickets", "Rain", "Drips", "WindTrees" } -- walls take from these
+local LULL_LEAVES = 0.12 -- of a machine
+local THUNDER = { 260, 420 } -- studs from the ear
 local HUSH_SECONDS = EventConfig.Events.Attendant.Warning.Seconds + 4 -- until he is there, and a little more
 local STATION = 260 -- studs from the ear. The trees of the station must not be heard in the lobby
 local RUNS_DOWN = 1.6 -- seconds that a machine takes to stop or start
@@ -66,7 +70,8 @@ local function findMachines()
 end
 
 -- Only the nearest few of each kind run. `power` is 0 to 1: machines run down when it goes, and up again.
-local function runMachines(power: number)
+-- `lull` is from Ambience.lull.
+local function runMachines(power: number, lull: number)
 	local at = Ear.at().Position
 	for _, kind in SoundConfig.Machines do
 		local near = {}
@@ -79,8 +84,9 @@ local function runMachines(power: number)
 			return a.distance < b.distance
 		end)
 		local share = if kind.HasPlug then power else 1
+		local quiet = if kind.Sound == "Cooler" then 1 - (1 - LULL_LEAVES) * lull else 1
 		for i, each in near do
-			each.machine.loop:set(if i <= kind.Most then share else 0, 0.35 + 0.65 * share)
+			each.machine.loop:set(if i <= kind.Most then share * quiet else 0, 0.35 + 0.65 * share)
 		end
 	end
 end
@@ -107,7 +113,11 @@ end
 
 local function placeOf(from: string): Vector3?
 	local at = Ear.at().Position
-	if from == "Trees" then
+	if from == "Sky" then
+		return at
+			+ anyWay() * (THUNDER[1] + (THUNDER[2] - THUNDER[1]) * math.random())
+			+ Vector3.new(0, 90, 0)
+	elseif from == "Trees" then
 		return at + anyWay() * (TREES[1] + (TREES[2] - TREES[1]) * math.random()) + Vector3.new(0, 14, 0)
 	elseif from == "Above" then
 		return at + anyWay() * 6 + ABOVE
@@ -140,6 +150,14 @@ function AmbienceController.start()
 	end)
 
 	local rare = Ambience.rare(SoundConfig.Rare :: any, math.random)
+	local panes: { [BasePart]: any } = {}
+	local function addPane(pane: BasePart)
+		panes[pane] = panes[pane] or Sounds.from("RainGlass", pane)
+	end
+	CollectionService:GetInstanceAddedSignal(MapTags.Window):Connect(addPane)
+	for _, pane in CollectionService:GetTagged(MapTags.Window) do
+		addPane(pane)
+	end
 	local power, sinceUpdate, sinceNearest = 1, 0, math.huge
 	RunService.RenderStepped:Connect(function(dt: number)
 		sinceUpdate += dt
@@ -153,6 +171,10 @@ function AmbienceController.start()
 		local danger = SharedState.get("Danger")
 		local isHushed = os.clock() - hushedAt < HUSH_SECONDS
 		local isTitle = Focus.has("Menu")
+		local weather = Weather.now()
+		-- Not when it could be taken for a blackout, or for him.
+		local canLull = hasPower and not danger and not isHushed and not isTitle
+		local lull = if canLull then Ambience.lull(workspace:GetServerTimeNow()) else 0
 		local beds = Ambience.beds({
 			weights = Ear.weights(),
 			hasPower = hasPower,
@@ -160,6 +182,8 @@ function AmbienceController.start()
 			isHunted = game:GetService("Players").LocalPlayer:GetAttribute("Hunted") == true,
 			isHushed = isHushed,
 			isTitle = isTitle,
+			weather = weather,
+			lull = lull,
 		})
 		local loss, dull = Ear.lossFrom("Outside")
 		for name, level in beds do
@@ -167,17 +191,22 @@ function AmbienceController.start()
 			Sounds.loop(name, level, 1, if isOutside then loss else 0, if isOutside then dull else 0)
 		end
 
+		for _, loop in panes do
+			loop:set(weather.Rain)
+		end
+
 		local before = power
 		local most = seconds / RUNS_DOWN
 		power += math.clamp((if hasPower then 1 else 0) - power, -most, most)
 		sinceNearest += seconds
-		if power ~= before or sinceNearest >= NEAREST_SECONDS then
+		local mains = LightsController.mains() -- they slow down for a moment when the lamps sink
+		if power ~= before or mains < 1 or lull % 1 ~= 0 or sinceNearest >= NEAREST_SECONDS then
 			sinceNearest = 0
-			runMachines(power)
+			runMachines(power * mains, lull)
 		end
 
 		local isCalm = not danger and not isHushed and not isTitle and Sounds.sinceGroup("Alerts") > 1
-		local item = rare:update(seconds, Ear.room(), hasPower, isCalm)
+		local item = rare:update(seconds, Ear.room(), hasPower, isCalm and lull == 0, weather)
 		local at = item and placeOf(item.From)
 		if item and at then
 			Sounds.play(item.Sound, { at = at })

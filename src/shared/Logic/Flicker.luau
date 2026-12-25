@@ -35,4 +35,31 @@ function Flicker.level(id: number?, now: number): number
 	return if isDim then DIM else 1
 end
 
+--[[
+	A worn tube never dips, but is never quite the same either: over many seconds it gets a little weaker and
+	stronger again. From 0 (as new) to 1. Every lamp has its own `seed`.
+]]
+function Flicker.worn(seed: number, now: number): number
+	local slow = 0.5 + 0.5 * math.sin(now / 17.3 + seed * 2.1)
+	local quick = 0.5 + 0.5 * math.sin(now / 5.9 + seed)
+	return slow * (0.55 + 0.45 * quick)
+end
+
+local SAG_EVERY, SAG_CHANCE = 150, 0.5
+local SAG_DOWN, SAG_UP = 0.7, 1.8
+
+-- Now and then the whole station gets less power for two or three seconds: 1 is normal. It sinks and rises, and
+-- never goes out. That is only the old line. A blackout is always announced in words.
+function Flicker.sag(now: number): number
+	local slot = now // SAG_EVERY
+	if pick(slot, 5) > SAG_CHANCE then
+		return 1
+	end
+	local since = now - slot * SAG_EVERY - 20 - pick(slot, 6) * (SAG_EVERY - 45)
+	local holds, depth = 1 + pick(slot, 7) * 1.6, 0.26 + pick(slot, 8) * 0.14
+	local share = math.min(since / SAG_DOWN, (SAG_DOWN + holds + SAG_UP - since) / SAG_UP)
+	share = math.clamp(share, 0, 1)
+	return 1 - depth * share * share * (3 - 2 * share)
+end
+
 return Flicker

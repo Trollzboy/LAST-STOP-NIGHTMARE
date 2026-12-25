@@ -14,10 +14,18 @@ local FEWEST = 5 -- fewer than this in one place are someone's own sounds with t
 
 local SoundImport = {}
 
+-- Files with many sounds in them. Nobody has something else with such a name, so one alone counts too.
+local long: { [string]: boolean } = {}
+for _, region in SoundConfig.Regions do
+	long[region.File] = true
+end
+
 local function wantedFiles(): ({ [string]: string }, number)
 	local wanted, count = {}, 0
 	for _, spec in SoundConfig.Sounds do
-		for _, file in spec.Files do
+		for _, name in spec.Files do
+			local region = SoundConfig.Regions[name]
+			local file = if region then region.File else name
 			if not wanted[file:lower()] then
 				wanted[file:lower()] = file
 				count += 1
@@ -44,7 +52,7 @@ end
 -- Returns the ids by file name.
 function SoundImport.find(): { [string]: string }
 	local wanted = wantedFiles()
-	local best, most = {}, 0
+	local best, most, alone = {}, 0, {}
 	local places: { [Instance]: { ids: { [string]: string }, count: number } } = {}
 	for _, root in { ReplicatedStorage, SoundService, workspace, ServerStorage } do
 		for _, instance in root:GetDescendants() do
@@ -52,6 +60,9 @@ function SoundImport.find(): { [string]: string }
 				and wanted[plainName(instance.Name)]
 			local id = file and idOf(instance)
 			local parent = instance.Parent
+			if file and id and long[file] then
+				alone[file] = id
+			end
 			if file and id and parent then
 				local place = places[parent] or { ids = {}, count = 0 }
 				places[parent] = place
@@ -66,6 +77,9 @@ function SoundImport.find(): { [string]: string }
 		end
 	end
 	local ids = table.clone(best)
+	for file, id in alone do
+		ids[file] = ids[file] or id
+	end
 	for file, id in SoundConfig.Ids do
 		ids[file] = id
 	end
