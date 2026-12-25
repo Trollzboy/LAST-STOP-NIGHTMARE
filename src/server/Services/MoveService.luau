@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local MoveConfig = require(Shared.Config.MoveConfig)
+local Load = require(Shared.Load)
 local Stamina = require(Shared.Logic.Stamina)
 local Net = require(Shared.Net)
 local Requests = require(script.Parent.Parent.Requests)
@@ -30,8 +31,7 @@ local function mayMove(player: Player, pace: string): boolean
 	elseif not Requests.isAble(player) then
 		return false
 	end
-	local areHandsFull = player:GetAttribute("BoxCount") ~= nil or player:GetAttribute("Tray") ~= nil
-	return pace ~= "Sprint" or (not areHandsFull and breaths[player]:canSprint())
+	return pace ~= "Sprint" or (not Load.isCarrying(player) and breaths[player]:canSprint())
 end
 
 local function set(player: Player, pace: string)
@@ -57,10 +57,12 @@ function MoveService.start()
 		player.CharacterAdded:Connect(function()
 			set(player, "Walk")
 		end)
-		for _, name in { "BoxCount", "Tray", "Downed", "Hiding" } do
-			player:GetAttributeChangedSignal(name):Connect(function()
-				set(player, paceOf(player)) -- if it is still allowed
-			end)
+		for _, names in { Load.Names, { "Downed", "Hiding" } } do
+			for _, name in names do
+				player:GetAttributeChangedSignal(name):Connect(function()
+					set(player, paceOf(player)) -- if it is still allowed
+				end)
+			end
 		end
 	end
 	Players.PlayerAdded:Connect(join)

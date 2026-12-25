@@ -278,17 +278,18 @@ case("cameras: each player has their own view, which ends whenever it should", f
 	equal(gui(q, "Cameras").Enabled, false, "only for the player at the desk")
 	equal(camera.CameraType, roblox.Enum.CameraType.Scriptable)
 	local title, labels = item(p, "Cameras", "Title"), {}
-	for i = 1, 5 do
+	for i = 1, 6 do
 		labels[i] = title.Text
 		press(engine, item(p, "Cameras", "Next"))
 	end
 	equal(labels[1], "CAM 1  Store Floor")
 	equal(labels[4], "CAM 4  Parking Lot")
-	equal(labels[5], labels[1], "wraps around")
+	equal(labels[5], "CAM 5  Motel Office")
+	equal(labels[6], labels[1], "wraps around")
 	press(engine, item(p, "Cameras", "Previous"))
 	equal(title.Text, labels[1])
 	press(engine, item(p, "Cameras", "Previous"))
-	equal(title.Text, labels[4])
+	equal(title.Text, labels[5])
 
 	press(engine, item(p, "Cameras", "Close"))
 	equal(gui(p, "Cameras").Enabled, false)

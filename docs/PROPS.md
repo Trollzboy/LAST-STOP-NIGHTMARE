@@ -86,7 +86,7 @@ I could not see any of this in Roblox, only in Blender, so please look at:
 - [ ] Text is readable and never mirrored: pump, register, handbook, time clock, labels.
 - [ ] The road sign and the store sign show their lit letters on the new boards, and nothing flickers where the two meet.
 - [ ] The ceilings, wall panels, canopy edge and roof edge run on without gaps or steps. Four ceiling panels are stained and have a tile missing: that is on purpose.
-- [ ] The four security cameras hang on the walls, and nothing blocks the picture on the monitors.
+- [ ] The five security cameras hang on the walls (the fifth is in the motel office), and nothing blocks the picture on the monitors.
 - [ ] The soda machines and the name plates on the canopy glow, and go dark in a blackout.
 - [ ] A story page looks like paper and lies flat. Reading it works as before.
 - [ ] The Attendant wears a cap and a name tag that stay on while he walks. I sized the cap for Roblox's standard head, so this is the one most likely to need a small correction. Tell me "too high", "too low" or "too small".

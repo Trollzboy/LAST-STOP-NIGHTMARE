@@ -60,7 +60,8 @@ local function step(dt: number)
 	end
 end
 
-local function add(part: BasePart)
+-- From now on this part swings as its IsOpen says. Every Door does.
+function DoorController.hang(part: BasePart)
 	if doors[part] then
 		return
 	end
@@ -106,13 +107,13 @@ function DoorController.lean(part: BasePart, degrees: number)
 end
 
 function DoorController.start()
-	CollectionService:GetInstanceAddedSignal(MapTags.Door):Connect(add)
+	CollectionService:GetInstanceAddedSignal(MapTags.Door):Connect(DoorController.hang)
 	-- Parts far away are taken out of the game and can come back later.
 	CollectionService:GetInstanceRemovedSignal(MapTags.Door):Connect(function(part)
 		doors[part], moving[part] = nil, nil
 	end)
 	for _, part in CollectionService:GetTagged(MapTags.Door) do
-		add(part)
+		DoorController.hang(part)
 	end
 	RunService.RenderStepped:Connect(step)
 end

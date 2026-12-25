@@ -9,6 +9,7 @@ for _, file in
 	{
 		"tests/cast",
 		"tests/coffee",
+		"tests/motel",
 		"tests/creatures",
 		"tests/ghosts",
 		"tests/firstperson",

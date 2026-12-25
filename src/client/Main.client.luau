@@ -44,6 +44,7 @@ for _, name in
 		"PumpController",
 		"MachineController",
 		"CoffeeController",
+		"MotelController",
 		"CustomerController",
 		"MoveController",
 		"MotionController",

@@ -6,7 +6,6 @@
 	time); a CoffeeSeat has Wants, such as "Cup,Pie"; a player has Tray, the same. Clients only read them.
 ]]
 local CollectionService = game:GetService("CollectionService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -18,7 +17,7 @@ local Server = script.Parent.Parent
 local CoffeeThings = require(Server.Customers.CoffeeThings)
 local Hands = require(Server.Hands)
 local Notify = require(Server.Notify)
-local Requests = require(Server.Requests)
+local Staff = require(Server.Staff)
 local AnomalyService = require(script.Parent.AnomalyService)
 local InteractionService = require(script.Parent.InteractionService)
 local PowerService = require(script.Parent.PowerService)
@@ -265,17 +264,7 @@ end
 
 -- The name of somebody who works here, for a guest who should not know it.
 function CoffeeService.staffName(): string
-	local nearest, best = nil, NEAR_COUNTER
-	for _, player in Players:GetPlayers() do
-		for _, machine in machines do
-			local distance = Requests.reach(player, machine)
-			if distance and distance < best then
-				nearest, best = player, distance
-			end
-		end
-	end
-	nearest = nearest or Players:GetPlayers()[1]
-	return if nearest then nearest.DisplayName else ""
+	return Staff.nameNear(machines, NEAR_COUNTER)
 end
 
 function CoffeeService.start()

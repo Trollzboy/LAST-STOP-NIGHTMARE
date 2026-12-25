@@ -42,6 +42,8 @@ function Tasks.place(id: string): BasePart?
 		return openRearDoor()
 	elseif id == "Cameras" then
 		return CollectionService:GetTagged(MapTags.SecurityConsole)[1]
+	elseif id == "Motel" then
+		return CollectionService:GetTagged(MapTags.MotelDesk)[1]
 	elseif id == "Crate" then
 		return CollectionService:GetTagged(MapTags.SupplyCrate)[1]
 	end
@@ -93,6 +95,18 @@ local function look()
 	for _, seat in CollectionService:GetTagged(MapTags.CoffeeSeat) do
 		guests += if seat:GetAttribute("Wants") then 1 else 0
 	end
+	local lodgers, calls, used = 0, {}, {}
+	for _, desk in CollectionService:GetTagged(MapTags.MotelDesk) do
+		lodgers += if desk:GetAttribute("Wants") then 1 else 0
+	end
+	for _, room in CollectionService:GetTagged(MapTags.MotelRoom) do
+		local state = room:GetAttribute("State")
+		if room:GetAttribute("Needs") then
+			table.insert(if state == "Used" then used else calls, room:GetAttribute("Room"))
+		end
+	end
+	table.sort(calls)
+	table.sort(used)
 	for _, pump in CollectionService:GetTagged(MapTags.FuelPump) do
 		local phase = pump:GetAttribute("FuelPhase")
 		cars += if phase == "Waiting" or phase == "Payment" then 1 else 0
@@ -112,6 +126,9 @@ local function look()
 		queue = SharedState.get("Queue") or 0,
 		hasCashier = Tasks.workerAt("Register") ~= nil,
 		guests = guests,
+		lodgers = lodgers,
+		calls = calls,
+		used = used,
 		cars = cars,
 		areCamerasDown = SharedState.get("CamerasDown") == true,
 		emptyShelves = empty,
@@ -153,6 +170,8 @@ function Tasks.start()
 			[MapTags.FuelPump] = "FuelPhase",
 			[MapTags.Shelf] = "Stock",
 			[MapTags.CoffeeSeat] = "Wants",
+			[MapTags.MotelDesk] = "Wants",
+			[MapTags.MotelRoom] = "Needs",
 		}
 	do
 		local function watch(part: Instance)

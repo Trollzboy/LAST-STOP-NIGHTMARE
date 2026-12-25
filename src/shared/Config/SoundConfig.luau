@@ -607,6 +607,15 @@ SoundConfig.Sounds = {
 	BoxUp = { Files = files("BoxUp", 1), Group = "World", Level = -7, Pitch = 0.05, Near = 14, Far = 60 },
 	BoxDown = { Files = files("BoxDown", 1), Group = "World", Level = -8, Pitch = 0.05, Near = 14, Far = 60 },
 	Stock = { Files = files("Shelf", 3), Group = "World", Level = -8, Pitch = 0.07, Near = 14, Far = 70 },
+	-- Somebody rings the bell on the motel desk. Everybody on the job hears it, wherever they are
+	DeskBell = {
+		Files = files("DoorChime", 1),
+		Group = "Alerts",
+		Level = -15,
+		Speed = 1.7,
+		Gap = 5,
+		Caption = "The bell on the motel desk",
+	},
 	-- The coffee counter, made of sounds that are there already: see CoffeeController
 	Brew = { Files = files("PumpFlow", 1), Group = "World", Level = -17, Speed = 1.35, Near = 6, Far = 34 },
 	Pour = {

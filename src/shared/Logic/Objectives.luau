@@ -10,6 +10,9 @@ export type Facts = {
 	queue: number, -- customers at the register
 	hasCashier: boolean,
 	guests: number?, -- waiting at the coffee counter
+	lodgers: number?, -- waiting at the motel desk
+	calls: { number }?, -- rooms that ask for towels
+	used: { number }?, -- rooms that need clean linen
 	cars: number, -- waiting for a player, not for the pump
 	areCamerasDown: boolean,
 	emptyShelves: number,
@@ -26,6 +29,10 @@ export type Objective = {
 	alert: string?, -- for the bar under the clock: something is wrong
 	mark: string?, -- what is written over it in the world
 }
+
+local function roomsOf(numbers: { number }): string
+	return if #numbers == 1 then `room {numbers[1]}` else `rooms {table.concat(numbers, ", ")}`
+end
 
 function Objectives.list(facts: Facts): { Objective }
 	local list: { Objective } = {}
@@ -70,12 +77,32 @@ function Objectives.list(facts: Facts): { Objective }
 			isUrgent = true,
 		})
 	end
+	if (facts.lodgers or 0) > 0 then
+		table.insert(list, {
+			id = "Motel",
+			text = "Motel desk",
+			value = `{facts.lodgers} waiting`,
+			icon = "Bed",
+			isUrgent = true,
+			mark = "Motel desk",
+		})
+	end
 	if facts.cars > 0 then
 		table.insert(list, {
 			id = "Pumps",
 			text = "Pumps",
 			value = `{facts.cars} waiting`,
 			icon = "Cash",
+			isUrgent = true,
+		})
+	end
+	local calls, used = facts.calls or {}, facts.used or {}
+	if #calls > 0 then
+		table.insert(list, {
+			id = "Towels",
+			text = "Bring clean towels",
+			value = roomsOf(calls),
+			icon = "Bed",
 			isUrgent = true,
 		})
 	end
@@ -103,6 +130,15 @@ function Objectives.list(facts: Facts): { Objective }
 			id = "Shelves",
 			text = if count == 1 then "1 shelf is nearly empty" else `{count} shelves nearly empty`,
 			icon = "Box",
+			isUrgent = false,
+		})
+	end
+	if #used > 0 then
+		table.insert(list, {
+			id = "Rooms",
+			text = "Change the linen",
+			value = roomsOf(used),
+			icon = "Bed",
 			isUrgent = false,
 		})
 	end

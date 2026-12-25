@@ -28,7 +28,7 @@ function Bot.new(engine, player, options)
 		engine = engine,
 		player = player,
 		tapSeconds = 0.8,
-		jobs = { register = true, fuel = true, stock = true, coffee = true },
+		jobs = { register = true, fuel = true, stock = true, coffee = true, motel = true },
 		mistakes = 0, -- how many times to pick the wrong change on purpose
 		judges = true, -- false serves everyone, whatever they look like
 		careful = true, -- false ignores the Attendant and every other event
@@ -115,6 +115,12 @@ local function stateOf(engine, name: string)
 	return engine.game:GetService("ReplicatedStorage").GameState:GetAttribute(name)
 end
 
+-- Whether they stand at the desk of the motel.
+local function isAtDesk(engine, model): boolean
+	local root, desk = model:FindFirstChild("HumanoidRootPart"), tagged(engine, "MotelDesk")[1]
+	return root ~= nil and (root.Position - desk.Position).Magnitude < 7
+end
+
 -- Notes what anyone watching the customers would notice. Run every tick.
 function Bot.observe(engine)
 	local seen = engine.evidence or {}
@@ -143,7 +149,10 @@ function Bot.observe(engine)
 		if model:GetAttribute("Patience") and not engine:isStepping(model) then
 			local isSitting = model:GetAttribute("Seat") ~= nil
 			local register = tagged(engine, if isSitting then "PieStand" else "Register")[1]
-			if isSitting and root.CFrame.LookVector.Z > 0.5 then
+			if isAtDesk(engine, model) then
+				seen[model] = if root.CFrame.LookVector.Z > 0.5 then "FacesAway" else seen[model]
+				continue
+			elseif isSitting and root.CFrame.LookVector.Z > 0.5 then
 				seen[model] = "FacesAway" -- on a stool, with its back to the counter
 			elseif isSitting then
 				continue
@@ -325,9 +334,13 @@ end
 
 function Bot:_customerWaiting(): boolean
 	for _, model in self.engine.game:GetService("CollectionService"):GetTagged("Customer") do
-		-- A walking customer with a patience bar is in the queue, unless they sit at the coffee counter.
-		local isSitting = model:GetAttribute("Seat") ~= nil
-		if model:FindFirstChild("HumanoidRootPart") and model:GetAttribute("Patience") and not isSitting then
+		-- A walking customer with a patience bar is in the queue, unless they sit at the coffee counter or want a room.
+		local isElsewhere = model:GetAttribute("Seat") ~= nil or isAtDesk(self.engine, model)
+		if
+			model:FindFirstChild("HumanoidRootPart")
+			and model:GetAttribute("Patience")
+			and not isElsewhere
+		then
 			return true
 		end
 	end
@@ -394,6 +407,77 @@ function Bot:_pourCoffee(): boolean
 	if seat:GetAttribute("Wants") then
 		self:_prompt(seat)
 	end
+	return true
+end
+
+-- Walks up to one that breaks a rule and says which. Returns whether this one does, as far as anybody saw.
+function Bot:_reportWalker(model, part, offset): boolean
+	local tell = self.judges and self.engine.evidence and self.engine.evidence[model]
+	if not tell then
+		return false
+	end
+	self:_goTo(part, offset)
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root and root:FindFirstChild("ProximityPrompt") then
+		self:_prompt(root)
+		if self.player.PlayerGui:FindFirstChild("Report").Enabled then
+			self:_press(self:_item("Report", `Rule{RULES[tell]}`))
+		end
+	end
+	return true
+end
+
+-- Brings clean linen to a room that needs it: first to one whose guest asked. Returns whether there was one.
+function Bot:_bringLinen(onlyCalls: boolean): boolean
+	local room = nil
+	for _, other in self:_find("MotelRoom") do
+		if other:GetAttribute("Needs") then
+			if other:GetAttribute("State") == "Taken" then
+				room = other
+			elseif not onlyCalls then
+				room = room or other
+			end
+		end
+	end
+	if not room then
+		return false
+	end
+	if not self.player:GetAttribute("Linen") then
+		local cart = self:_find("LinenCart")[1]
+		self:_goTo(cart, roblox.Vector3.new(0, 0, 2.2))
+		self:_prompt(cart)
+	end
+	self:_goTo(room, roblox.Vector3.new(0, 0, 2.6))
+	self:_prompt(room)
+	return true
+end
+
+-- Gives the guest at the motel desk a key, or reports them. Returns whether there was one.
+function Bot:_clerk(): boolean
+	local desk, behind = self:_find("MotelDesk")[1], roblox.Vector3.new(0, 0, -2.4)
+	local wish = desk:GetAttribute("Wants")
+	if not wish then
+		return false
+	end
+	for _, model in tagged(self.engine, "Customer") do
+		if isAtDesk(self.engine, model) and self:_reportWalker(model, desk, behind) then
+			return true
+		end
+	end
+	if not self.player:GetAttribute("Key") then
+		local hook = nil
+		for _, other in self:_find("MotelKey") do
+			local fits = wish == 0 or other:GetAttribute("Room") == wish
+			hook = if fits and other:GetAttribute("State") == "Ready" then other else hook
+		end
+		if not hook then
+			return self:_bringLinen(false)
+		end
+		self:_goTo(hook, roblox.Vector3.new(0, 0, 2.4))
+		self:_prompt(hook)
+	end
+	self:_goTo(desk, behind)
+	self:_prompt(desk)
 	return true
 end
 
@@ -506,8 +590,16 @@ function Bot:_work()
 	if self.jobs.coffee and (not isQueue or self.engine.time % 2 < 1) and self:_pourCoffee() then
 		return
 	end
+	if self.jobs.motel and (not isQueue or self.engine.time % 3 < 1) then
+		if self:_clerk() or self:_bringLinen(true) then
+			return
+		end
+	end
 	if isQueue then
 		self:_serve()
+		return
+	end
+	if self.jobs.motel and self:_bringLinen(false) then
 		return
 	end
 	if self.jobs.stock and self:_restock(3) then

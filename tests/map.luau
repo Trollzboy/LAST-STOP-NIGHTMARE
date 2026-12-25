@@ -65,7 +65,7 @@ case("expected number of key objects", function()
 			LobbySpawn = 4,
 			ShiftSpawn = 4,
 			FuelPump = 2,
-			CCTVCamera = 4,
+			CCTVCamera = 5,
 			Shelf = 10,
 			QueueSlot = 5,
 			Register = 1,

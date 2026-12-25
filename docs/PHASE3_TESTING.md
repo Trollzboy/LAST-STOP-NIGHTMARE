@@ -31,7 +31,7 @@ Use `Tell:` for each one. The question is always: *could you notice it, without 
 
 ## Cameras
 
-- [ ] The desk in the security room shows all four cameras. Each picture is useful, not a wall or a ceiling.
+- [ ] The desk in the security room shows all five cameras. Each picture is useful, not a wall or a ceiling.
 - [ ] Leave with the button and by being put down. Your own view comes back every time.
 
 ## Events

@@ -40,7 +40,7 @@ local CLOTHES = {
 }
 
 local BOX = "StockBox"
-local CARRIED = { [BOX] = true, CoffeeTray = true }
+local CARRIED = { [BOX] = true, CoffeeTray = true, LinenPile = true, RoomKey = true }
 local MOST_THICK = { UpperArm = 0.76, LowerArm = 0.6, Hand = 0.58 } -- studs
 
 local OwnBodyController = {}

@@ -15,14 +15,18 @@ export type Facts = {
 	shelfCapacity: number,
 	cashier: string?, -- who else works the register
 	tray: string?, -- what is on this player's tray, such as "Cup,Pie"
-	wants: string?, -- the same, for what the guest at this stool still wants
+	wants: any, -- of a stool: the same, for what the guest still wants. Of the motel desk: a room, or 0 for any
 	cups: number?, -- in the pot
 	isBrewing: boolean?,
+	key: number?, -- the room whose key this player holds
+	hasLinen: boolean?,
+	room: number?, -- what the prompt is about
+	roomState: string?, -- see MotelJob
 }
 -- What is left out stays as the server says it. `needs` is something in the world the player has to go to first.
 export type Hint = { action: string?, object: string?, isBlocked: boolean?, needs: string? }
 
-local function has(list: string?, name: string): boolean
+local function has(list: any, name: string): boolean
 	return list ~= nil and table.find(list:split(","), name) ~= nil
 end
 
@@ -71,6 +75,37 @@ local KINDS: { [string]: (Facts) -> Hint? } = {
 			action = if has(facts.wants, "Cup") then "Pour a cup first" else "Take a slice first",
 			isBlocked = true,
 		}
+	end,
+	MotelDesk = function(facts)
+		local wish = if facts.wants == 0 then nil else facts.wants
+		if not facts.key then
+			return {
+				action = if wish then `Get key {wish} from the board` else "Get a key from the board",
+				isBlocked = true,
+			}
+		elseif wish and wish ~= facts.key then
+			return { action = `You have key {facts.key}`, isBlocked = true }
+		end
+		return { action = `Hand over key {facts.key}` }
+	end,
+	MotelKey = function(facts)
+		if facts.key and facts.key == facts.room then
+			return { action = "Hang the key back" }
+		elseif facts.roomState == "Used" then
+			return { action = "Needs clean linen first", isBlocked = true }
+		elseif facts.roomState ~= "Ready" then
+			return { action = "The key is not here", isBlocked = true }
+		end
+		return nil
+	end,
+	MotelRoom = function(facts)
+		return if facts.hasLinen then nil else { action = "Get linen from the cart", isBlocked = true }
+	end,
+	LinenCart = function(facts)
+		if facts.hasLinen then
+			return { action = "Put the linen back" }
+		end
+		return facts.box and { object = "Your box goes away" } or nil
 	end,
 	Register = function(facts)
 		return if facts.cashier then { object = `Used by {facts.cashier}` } else nil

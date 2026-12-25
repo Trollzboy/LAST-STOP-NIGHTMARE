@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Load = require(ReplicatedStorage.Shared.Load)
 local SharedState = require(ReplicatedStorage.Shared.SharedState)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
@@ -80,9 +81,7 @@ function TouchController.start()
 		Create.setKind(run, if pace == "Sprint" then "Selected" else "Secondary")
 		Create.setKind(crouch, if pace == "Crouch" then "Selected" else "Secondary")
 		Create.setKind(light, if FlashlightController.isOn() then "Selected" else "Secondary")
-		-- With a box or a tray in the hands nobody runs.
-		run.Interactable = Players.LocalPlayer:GetAttribute("BoxCount") == nil
-			and Players.LocalPlayer:GetAttribute("Tray") == nil
+		run.Interactable = not Load.isCarrying(Players.LocalPlayer)
 		Icons.set(run:FindFirstChild("Icon") :: Frame, "Run", run.TextColor3)
 	end
 	Responsive.onResize(place, gui)
@@ -93,7 +92,8 @@ function TouchController.start()
 	Focus.onChanged(refresh)
 	MoveController.onChanged(refresh)
 	FlashlightController.onChanged(refresh)
-	for _, name in { "Downed", "BoxCount", "Tray" } do
+	Players.LocalPlayer:GetAttributeChangedSignal("Downed"):Connect(refresh)
+	for _, name in Load.Names do
 		Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

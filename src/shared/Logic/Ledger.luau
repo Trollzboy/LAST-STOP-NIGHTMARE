@@ -60,6 +60,11 @@ function Ledger:note(kind: string)
 	self.reputation = math.clamp(self.reputation + change, 0, self._config.ReputationMax)
 end
 
+-- Money that has nothing to do with how a visit ends.
+function Ledger:tip(cents: number)
+	self.earnings += cents
+end
+
 -- Records how a customer's visit ended. Returns false if it was already recorded.
 function Ledger:close(customer: any, outcome: Outcome, cents: number): boolean
 	local kind = assert(OUTCOMES[outcome], `Unknown outcome {outcome}`)

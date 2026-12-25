@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
 local MoveConfig = require(Shared.Config.MoveConfig)
+local Load = require(Shared.Load)
 local Stamina = require(Shared.Logic.Stamina)
 local Net = require(Shared.Net)
 local Client = script.Parent.Parent
@@ -77,8 +78,7 @@ local function choose(humanoid: Humanoid?, dt: number): string
 	if wantsCrouch then
 		return "Crouch"
 	end
-	local isFree = Players.LocalPlayer:GetAttribute("BoxCount") == nil
-		and Players.LocalPlayer:GetAttribute("Tray") == nil
+	local isFree = not Load.isCarrying(Players.LocalPlayer)
 	return if wantsSprint and isMoving and isFree and breath:canSprint() then "Sprint" else "Walk"
 end
 

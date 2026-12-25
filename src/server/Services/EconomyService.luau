@@ -42,6 +42,13 @@ function EconomyService.note(kind: string, text: string)
 	end
 end
 
+function EconomyService.tip(cents: number)
+	if ledger then
+		ledger:tip(cents)
+		publish()
+	end
+end
+
 -- Said to everyone. ServedAnomaly is left out on purpose: players find out from what happens next.
 local ANNOUNCED = {
 	WalkedOut = { "A customer walked out", "Bad" },

@@ -52,19 +52,19 @@ Once a night each of them gets up, walks to the store, takes what they want from
 | Dale | Motor oil and a soda. Or jerky and an iced coffee |
 
 - They come one after another, spread over the night, and only while the store has room for one more. They take the place of a stranger, so there is not more work than before.
-- Nobody is ever in two places. While Arthur is in the store, his desk is empty.
+- Nobody is ever in two places. While Arthur is in the store, nobody stands at the office window.
 - They count like every customer: they pay, they get impatient, and they can walk out.
 - **They are always real people now.** To refuse or report one is a mistake like with any other person. They say so, leave by the road, and are not seen again that night.
 - Nobody gets up while the Attendant is about or the power is out.
 - With *TestCalm* on, they come only when you call them, with `Regular:Next` in the test menu.
 
-Players work at the coffee counter now: see [COFFEE.md](COFFEE.md). What is still to come, with your approval between the steps: the motel desk, the mechanic, and false regulars.
+Players work at the coffee counter and at the motel now: see [COFFEE.md](COFFEE.md) and [MOTEL.md](MOTEL.md). What is still to come, with your approval between the steps: the mechanic, and false regulars.
 
 ## What is wrong with each of them
 
 | Who | Where | What |
 |---|---|---|
-| **Arthur**, night clerk | Motel office | Ask him about the payphone, and he stops blinking until you look away |
+| **Arthur**, night clerk | Motel office, at the window. The desk belongs to the crew now | Ask him about the payphone, and he stops blinking until you look away |
 | **Tomasz**, driver | Coffee counter | His head turns first and his chest follows more than half a second later. His breath catches |
 | **Maren**, waitress | At the store window. The counter belongs to the crew now | Her cup is always exactly level. Whoever comes back hears the same words in the same tone, also in the middle of another sentence |
 | **Ray**, mechanic | Bay 3 | Wipes one wrench all night and never looks at it |

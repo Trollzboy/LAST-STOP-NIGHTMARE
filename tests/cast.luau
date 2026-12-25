@@ -699,10 +699,9 @@ end)
 case("Arthur: does not blink after the question about the payphone, until you look away", function()
 	local engine, player = visit(1, "Arthur", { props = true })
 	local arthur = resident(engine, "Arthur")
-	local topics = PEOPLE.Arthur.Topics
 	stand(player, arthur, 5)
 	engine:run(0.5)
-	while arthur.PrimaryPart.ProximityPrompt.ActionText ~= topics[3].Ask do
+	while arthur.PrimaryPart.ProximityPrompt.ActionText ~= "Ask about the payphone" do
 		trigger(engine, arthur.PrimaryPart, player)
 		waitUntil(engine, 14, "the next question", function()
 			return arthur.PrimaryPart.ProximityPrompt.Enabled

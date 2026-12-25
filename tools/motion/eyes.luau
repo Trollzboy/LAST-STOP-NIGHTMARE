@@ -166,6 +166,55 @@ local Scenes: { [string]: any } = {
 			},
 		},
 	},
+	Motel = { -- a guest asks for a room, gets the key, goes in, and later the bed is made
+		{
+			30,
+			{
+				at = { -55, 1 },
+				look = { 200, -6 },
+				run = function(film)
+					film.send("DebugRun", "Motel:Next")
+				end,
+			},
+		},
+		{ 0.5, { look = { 0, -2 } } },
+		{
+			1.5,
+			{
+				run = function(film)
+					film.key()
+				end,
+			},
+		},
+		{ 1, { look = { 210, -14 } } },
+		{
+			1.5,
+			{
+				run = function(film)
+					film.done("MotelDesk")
+				end,
+			},
+		},
+		{ 1, { look = { 0, -2 } } }, -- the board says where it is
+		{
+			12,
+			{
+				run = function(film)
+					film.watchRoom()
+				end,
+			},
+		},
+		{
+			1.5,
+			{
+				at = { -68.4, 15.8 },
+				look = { 0, -10 },
+				run = function(film)
+					film.done("LinenCart")
+				end,
+			},
+		},
+	},
 	Hide = {
 		{ 0.4, { at = { 4, -16.5 }, look = { 0, 0 } } },
 		{
@@ -188,6 +237,11 @@ if #args < 2 then
 	table.sort(names)
 	print(table.concat(names, " "))
 	process.exit(0)
+end
+
+-- What belongs to the map and is still not always the same.
+local function moves(part): boolean
+	return part:HasTag("Door") or part:HasTag("RoomDoor") or part:HasTag("RoomDark")
 end
 
 -- What an avatar's own walk looks like, roughly.
@@ -264,6 +318,22 @@ local function shoot(name: string)
 					root.CFrame = cf(seat.CFrame.Position.X, root.CFrame.Position.Y, -5.4)
 						* root.CFrame.Rotation
 					engine.signal(seat.ProximityPrompt, "Triggered"):fire(nil, player)
+				end
+			end
+		end,
+		key = function() -- takes the one the guest at the motel desk wants
+			local wish = Play.tagged(engine, "MotelDesk")[1]:GetAttribute("Wants")
+			for _, hook in Play.tagged(engine, "MotelKey") do
+				if hook:GetAttribute("Room") == wish then
+					engine.signal(hook.ProximityPrompt, "Triggered"):fire(nil, player)
+				end
+			end
+		end,
+		watchRoom = function() -- stands outside, in front of the room somebody has taken
+			for _, room in Play.tagged(engine, "MotelRoom") do
+				if room:GetAttribute("State") == "Taken" then
+					root.CFrame = cf(room.CFrame.Position.X + 6, root.CFrame.Position.Y, 16)
+					yaw, pitch = 62, -3
 				end
 			end
 		end,
@@ -373,7 +443,7 @@ local function shoot(name: string)
 						still[part] = true
 					end
 					local far = (part.CFrame.Position - eye).Magnitude - part.Size.Magnitude / 2
-					if far < SEEN and not (isStill and not part:HasTag("Door")) then
+					if far < SEEN and not (isStill and not moves(part)) then
 						table.insert(frame, record(part))
 					end
 				elseif
@@ -402,7 +472,7 @@ local function shoot(name: string)
 	end
 	local map, lamps = {}, {}
 	for part in still do
-		if not part:HasTag("Door") then
+		if not moves(part) then
 			table.insert(map, record(part))
 		end
 		for _, light in part:GetDescendants() do

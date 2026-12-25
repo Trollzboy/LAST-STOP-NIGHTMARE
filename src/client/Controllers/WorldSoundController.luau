@@ -163,6 +163,12 @@ local function watchPlayer(player: Player)
 			play("PutDown")
 		end
 	end)
+	onAttribute(player, "Linen", function(now)
+		play(if now then "Take" else "PutDown")
+	end)
+	onAttribute(player, "Key", function()
+		play("KeysJingle")
+	end)
 	onAttribute(player, "ActSerial", function()
 		local name, at = ACTS[player:GetAttribute("Act")], player:GetAttribute("ActAt")
 		if name and at then

@@ -2,7 +2,7 @@
 	Moves the body of a player on top of the animation of their own avatar: leaning, looking, landing, and what
 	their hands do. Their legs, their speed and the controls stay exactly as they are.
 
-	Attributes of the player: BoxCount, Tray, Job, Doing and DoingAt (what a button is held for), Act with ActAt and
+	Attributes of the player: BoxCount, Tray, Linen, Key, Job, Doing and DoingAt (what a button is held for), Act with ActAt and
 	ActSerial (something done once), Downed, Hunted, Pace, Flashlight.
 
 	The player's own body is seen from inside: its chest stays out of the view, and its hands work where the eyes
@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local EyeConfig = require(Shared.Config.EyeConfig)
 local MotionConfig = require(Shared.Config.MotionConfig)
+local Load = require(Shared.Load)
 local Figure = require(Shared.Logic.Figure)
 local OwnView = require(script.Parent.Parent.OwnView)
 local Body = require(script.Parent.Body)
@@ -151,8 +152,8 @@ function Person:_hands(now: number)
 		layers:set(doing, now - self._doingSince < LONGEST_HOLD, at)
 	end
 	local isUp = not player:GetAttribute("Downed")
-	local areFull = player:GetAttribute("BoxCount") ~= nil or player:GetAttribute("Tray") ~= nil
-	layers:set("Box", areFull and isUp)
+	layers:set("Box", Load.isCarrying(player) and isUp)
+	layers:set("RoomKey", player:GetAttribute("Key") ~= nil and isUp)
 	local isLit = if player == Players.LocalPlayer
 		then OwnView.isLit
 		else player:GetAttribute("Flashlight") == true
@@ -185,8 +186,10 @@ function Person:update(dt: number, weight: number, others: { BasePart })
 	local isLocal = self.player == Players.LocalPlayer
 	local eye = if isLocal then OwnView.eye else nil
 	local pace = if isLocal then OwnView.pace else self.player:GetAttribute("Pace")
-	local hasTray = self.player:GetAttribute("Tray") ~= nil
-	local own, seen = if hasTray then OwnView.tray else OwnView.box, if hasTray then TRAY else BOX
+	local hasLinen = self.player:GetAttribute("Linen") ~= nil
+	local isFlat = hasLinen or self.player:GetAttribute("Tray") ~= nil
+	local own = if hasLinen then OwnView.linen elseif isFlat then OwnView.tray else OwnView.box
+	local seen = if isFlat then TRAY else BOX
 	local played = body:read()
 	-- A leg that points forward looks up or down by the same angle. Which of the two does not matter.
 	self.swing = played.LeftHip.LookVector.Y - played.RightHip.LookVector.Y

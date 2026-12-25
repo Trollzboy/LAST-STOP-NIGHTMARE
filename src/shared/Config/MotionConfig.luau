@@ -922,6 +922,15 @@ local Poses = {
 		Chest = { -16, 0, 0 },
 		Faces = true,
 	},
+	RoomKey = { -- a key of the motel, held up so that its number can be read
+		Order = 2,
+		In = 0.3,
+		Out = 0.3,
+		Low = true,
+		Right = { 0.02, -0.34, 0.6 },
+		RightOut = 14,
+		Eye = { Right = { 0.02, -0.34, 0.8 } },
+	},
 	-- At the coffee counter
 	Sip = { -- the cup goes up to the mouth and down again, always level
 		RightLevel = true,

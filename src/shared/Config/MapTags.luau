@@ -34,6 +34,12 @@ return table.freeze({
 	CoffeeMachine = "CoffeeMachine",
 	PieStand = "PieStand",
 	CoffeeSeat = "CoffeeSeat", -- where a guest's things go; Stool is where they sit, Seat how high. See CoffeeConfig
+	MotelDesk = "MotelDesk", -- the guests' side of it is where they wait. See MotelConfig, also for the next five
+	MotelKey = "MotelKey", -- a hook on the board: Room
+	MotelRoom = "MotelRoom", -- in front of a door: Room; Outside and Inside are where feet go, on the floor
+	RoomDoor = "RoomDoor", -- a door that is only there while it is open: Room, and as for a Door
+	RoomDark = "RoomDark", -- what is behind it: Room
+	LinenCart = "LinenCart",
 	GhostSpot = "GhostSpot", -- where a ghost can stand; Who says which. See GhostConfig
 	CreatureSpot = "CreatureSpot", -- where a creature goes; Who says which. See server/Creatures
 	Payphone = "Payphone", -- a telephone that can ring and be answered. Rings is true while it does

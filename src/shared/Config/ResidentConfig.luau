@@ -31,7 +31,7 @@ local People = {
 	Arthur = {
 		Called = "Arthur, night clerk",
 		Paint = { Skin = rgb(196, 152, 126), Shirt = rgb(84, 92, 54), Pants = rgb(52, 50, 48) },
-		Way = { { -51, 1 }, { -50, 2.5 }, { -50, 38 } },
+		Way = { { -55, 9.2 }, { -49.7, 9.2 }, { -50.3, 16 }, { -50.4, 38 } },
 		Joins = "LotWest",
 		Errands = {
 			{
@@ -47,7 +47,14 @@ local People = {
 			},
 		},
 		Topics = {
-			{ Ask = "Say good evening", Say = { "Welcome to the Last Stop. A room for tonight?" } },
+			{ Ask = "Say good evening", Say = { "Welcome to the Last Stop. The desk is yours now." } },
+			{
+				Ask = "Ask about the desk",
+				Say = {
+					"Nineteen years I gave out keys. You do it now.",
+					"They ask for a room. You give them that key.",
+				},
+			},
 			{
 				Ask = "Ask about Room 14",
 				Say = { "Fourteen is taken. He paid in cash.", "He has not come down yet." },
@@ -59,7 +66,7 @@ local People = {
 			},
 			{
 				Ask = "Ask about the job",
-				Say = { "Nineteen years. Eleven to seven.", "I have never seen anyone check out." },
+				Say = { "Eleven to seven, every night.", "You will see them check out. I never did." },
 				FromNight = 4,
 			},
 		},
@@ -179,6 +186,13 @@ local People = {
 		},
 		Topics = {
 			{ Ask = "Say hello", Say = { "Quietly, please. People are sleeping." } },
+			{
+				Ask = "Ask about the rooms",
+				Say = {
+					"The linen is on the cart. My hands are tired.",
+					"Nobody sleeps in a bed somebody left. Change it.",
+				},
+			},
 			{
 				Ask = "Ask who is staying",
 				Say = { "I knock at every door.", "Nobody has ever said come in." },

@@ -64,6 +64,10 @@ local function hintFor(prompt: ProximityPrompt): PromptHints.Hint?
 		cashier = cashier and shortName(cashier.DisplayName),
 		tray = localPlayer:GetAttribute("Tray"),
 		wants = part and part:GetAttribute("Wants"),
+		key = localPlayer:GetAttribute("Key"),
+		hasLinen = localPlayer:GetAttribute("Linen") == true,
+		room = part and part:GetAttribute("Room"),
+		roomState = part and part:GetAttribute("State"),
 		cups = part and part:GetAttribute("Cups"),
 		isBrewing = part and part:GetAttribute("Brewing") == true,
 	})
@@ -307,7 +311,7 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 			end
 		end),
 	}
-	for _, name in { "Stock", "Wants", "Brewing", "Cups" } do -- of a shelf, a stool and the coffee machine
+	for _, name in { "Stock", "Wants", "Brewing", "Cups", "State" } do -- of whatever it is on
 		table.insert(connections, part:GetAttributeChangedSignal(name):Connect(refresh))
 	end
 
@@ -391,7 +395,7 @@ function PromptController.start()
 		arrange()
 	end
 	Responsive.onResize(arrange)
-	for _, name in { "BoxCount", "Tray" } do
+	for _, name in { "BoxCount", "Tray", "Linen", "Key" } do
 		Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(refreshAll)
 	end
 	SharedState.changed("Upgrades"):Connect(refreshAll)

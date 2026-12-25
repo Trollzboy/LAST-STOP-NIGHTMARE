@@ -19,6 +19,7 @@ return table.freeze({
 			Lines = {
 				"Cars keep their headlights on. Never fuel a dark car. It will leave.",
 				"Coffee guests sit at the counter. Brew a pot, pour a cup, take a slice, then serve it at their stool.",
+				"Motel guests ask for a room. Give them its key from the board. Rooms need clean linen after each guest.",
 				"No power? Reset the generator in the backroom.",
 				"Camera trouble? Reset it at the security desk.",
 				"If the rear exit opens by itself, close it.",
@@ -41,7 +42,7 @@ return table.freeze({
 				Touch = "The round buttons run, crouch and switch your flashlight on.",
 			},
 			Lines = {
-				"Running takes breath, and both hands: not with a box or a tray.",
+				"Running takes breath, and both hands: not with a box, a tray or linen.",
 				"Crouch behind a counter or a car and you are harder to see.",
 			},
 		},

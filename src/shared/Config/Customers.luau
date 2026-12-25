@@ -5,9 +5,11 @@
 	Behaviour  module name in server/Behaviours
 	Weight     how common, compared with others using the same Behaviour
 	Patience   seconds of waiting before walking out
-	Lines      one is picked at random. {product} is replaced where noted. Order...: at the coffee counter
+	Lines      one is picked at random. {product} is replaced where noted. Order...: at the coffee counter.
+	           Room...: at the motel; {room} is a number as a word
 
-	Shoppers who are not guests of the story sometimes go to the coffee counter instead (Behaviours/Diner).
+	Shoppers who are not guests of the story sometimes go to the coffee counter (Behaviours/Diner) or take a room at
+	the motel (Behaviours/Lodger) instead.
 
 	Guests come only when NightConfig says so, never by chance. They also have
 	Case       what they are: { category = "Normal" } or { category = "Anomalous" }, which then breaks no rule
@@ -49,6 +51,11 @@ return table.freeze({
 			OrderCup = { "Coffee. Black." },
 			OrderPie = { "Slice of that pie." },
 			OrderBoth = { "Coffee and a slice. Long way yet." },
+			RoomAsk = { "A bed. {room}, if it is free.", "{room} again. Just till it clears." },
+			RoomAny = { "A bed. Any door you got." },
+			RoomWrong = { "I said {room}." },
+			Towels = { "Good. The others were damp." },
+			RoomOut = { "Key is on the bed. Back to it." },
 			SoldOut = { "No {product}? Figures.", "Out of {product}, huh." },
 			Thanks = { "Drive safe. Well, you know.", "Appreciate it." },
 			WalkOut = { "I got a schedule to keep.", "Forget it." },
@@ -75,6 +82,11 @@ return table.freeze({
 			OrderCup = { "Just a coffee, please." },
 			OrderPie = { "I'll have the pie." },
 			OrderBoth = { "The usual. Coffee and pie." },
+			RoomAsk = { "{room}, please. Mine has no heat.", "Is {room} free tonight?" },
+			RoomAny = { "Any room. It is late." },
+			RoomWrong = { "No, {room}. I always have {room}." },
+			Towels = { "Oh, thank you, dear." },
+			RoomOut = { "I could not sleep there either." },
 			SoldOut = { "You're out of {product}.", "They always had {product} before." },
 			Thanks = { "Night, then.", "Same time tomorrow." },
 			WalkOut = { "I'll come back in daylight.", "Nobody's working here." },
@@ -105,6 +117,11 @@ return table.freeze({
 			OrderCup = { "Could I get a coffee?" },
 			OrderPie = { "Is that pie? One slice, please." },
 			OrderBoth = { "Coffee and pie, please. I'm starving." },
+			RoomAsk = { "Hi. Could we have room {room}?", "A room, please. Is {room} free?" },
+			RoomAny = { "Any room at all, please." },
+			RoomWrong = { "Sorry, I asked for {room}." },
+			Towels = { "Thank you. You're a lifesaver." },
+			RoomOut = { "Thanks. The bed was fine." },
 			SoldOut = { "No {product} at all?", "Oh. I really wanted {product}." },
 			Thanks = { "Thank you so much.", "Great. Back to it." },
 			WalkOut = { "We have to get going.", "Is anyone even here?" },

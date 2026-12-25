@@ -206,8 +206,8 @@ function Shopper.run(customer)
 end
 
 -- Refused or reported by a player. A person complains; anything else just stares, then leaves. A regular leaves too,
--- by the road, and is not seen again that night.
-function Shopper.dismissed(customer, player: Player)
+-- by the road, and is not seen again that night. `getOut` brings them to the paths of the map first, if they are not.
+function Shopper.dismissed(customer, player: Player, getOut: (() -> ())?)
 	customer:halt()
 	customer.model:SetAttribute("Patience", nil)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -221,6 +221,9 @@ function Shopper.dismissed(customer, player: Player)
 		customer:say("Refused")
 		customer:act("Shrug")
 		task.wait(1)
+	end
+	if getOut then
+		getOut()
 	end
 	customer:travel(Routes.randomSpawn())
 end

@@ -34,6 +34,7 @@ return table.freeze({
 		{ Kind = "Fixed", Title = "Handy", Detail = "fixed {n} things", Weight = 1.5 },
 		{ Kind = "Served", Title = "Face of the store", Detail = "served {n}", Weight = 1 },
 		{ Kind = "Poured", Title = "Keeper of the pot", Detail = "{n} at the coffee counter", Weight = 1.6 },
+		{ Kind = "Hosted", Title = "Night clerk", Detail = "{n} at the motel", Weight = 1.7 },
 		{ Kind = "Refueled", Title = "Pump captain", Detail = "refueled {n}", Weight = 1 },
 		{ Kind = "Restocked", Title = "Shelf filler", Detail = "stocked {n} items", Weight = 1 },
 	},

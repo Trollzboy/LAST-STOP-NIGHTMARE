@@ -15,6 +15,8 @@ local OwnView = {
 	box = { at = Vector3.new(0, -0.38, -1.38), half = 1, grip = Vector3.new(0, 0.62, -0.1) },
 	-- A tray is held higher, so that they see what is on it.
 	tray = { at = Vector3.new(0, 0.42, -1.75), half = 0.9, grip = Vector3.new(0, -0.05, 0.25) },
+	-- A pile of linen is thicker, so it is lower again.
+	linen = { at = Vector3.new(0, 0.02, -1.7), half = 0.75, grip = Vector3.new(0, -0.05, 0.2) },
 }
 
 return OwnView

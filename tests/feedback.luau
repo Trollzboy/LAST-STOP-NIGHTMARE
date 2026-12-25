@@ -1044,6 +1044,28 @@ case("every prompt in the game answers within 0.3 seconds", function()
 	use("coffee machine at work", tagged(engine, "CoffeeMachine")[1])
 	use("pie", tagged(engine, "PieStand")[1])
 	use("a second pie", tagged(engine, "PieStand")[1])
+	command(engine, p, "Motel:Next")
+	local desk = tagged(engine, "MotelDesk")[1]
+	local wish = waitUntil(engine, 90, "somebody at the motel desk", function()
+		return desk:GetAttribute("Wants")
+	end)
+	local function ofRoom(tag: string)
+		for _, part in tagged(engine, tag) do
+			if part:GetAttribute("Room") == wish then
+				return part
+			end
+		end
+		return nil
+	end
+	use("the motel desk without a key", desk)
+	use("a key", ofRoom("MotelKey"))
+	use("the motel desk", desk)
+	use("a key that is not there", ofRoom("MotelKey"))
+	-- As if they had slept already.
+	engine:require(engine.game:GetService("ServerScriptService").Server.Services.MotelService).vacate(wish)
+	use("a room without linen", ofRoom("MotelRoom"))
+	use("linen", tagged(engine, "LinenCart")[1])
+	use("a room", ofRoom("MotelRoom"))
 	use("guest book", engine.workspace.Map.Ghosts.GuestBook)
 	use("room 14", engine.workspace.Map.Ghosts.Room14)
 	command(engine, p, "Event:PayphoneCarrier")

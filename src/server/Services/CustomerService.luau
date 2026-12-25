@@ -4,10 +4,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local CoffeeConfig = require(Shared.Config.CoffeeConfig)
 local Archetypes = require(Shared.Config.Customers)
+local MotelConfig = require(Shared.Config.MotelConfig)
 local StationConfig = require(Shared.Config.StationConfig)
 local ResidentConfig = require(Shared.Config.ResidentConfig)
 local ArrivalSchedule = require(Shared.Logic.ArrivalSchedule)
 local CoffeeJob = require(Shared.Logic.CoffeeJob)
+local MotelJob = require(Shared.Logic.MotelJob)
 local Residents = require(Shared.Logic.Residents)
 local Server = script.Parent.Parent
 local Customer = require(Server.Customers.Customer)
@@ -18,12 +20,14 @@ local TestMode = require(Server.TestMode)
 local AnomalyService = require(script.Parent.AnomalyService)
 local CoffeeService = require(script.Parent.CoffeeService)
 local FuelService = require(script.Parent.FuelService)
+local MotelService = require(script.Parent.MotelService)
 local NightService = require(script.Parent.NightService)
 local ResidentService = require(script.Parent.ResidentService)
 local ShiftService = require(script.Parent.ShiftService)
 
 local CHECK_SECONDS = 0.5
-local DINER = "Diner"
+-- The same people as in the store, who want something else tonight.
+local DINER, LODGER = "Diner", "Lodger"
 
 local CustomerService = {}
 
@@ -32,8 +36,8 @@ local live: { [any]: { behaviour: string, thread: thread?, isDismissed: boolean 
 
 -- Picks an archetype for a behaviour, by weight. nil if none has a body yet. Guests of the story are never picked.
 local function chooseArchetype(behaviour: string): string?
-	if behaviour == DINER then
-		behaviour = "Shopper" -- the same people, who want something else tonight
+	if behaviour == DINER or behaviour == LODGER then
+		behaviour = "Shopper"
 	end
 	local choices, total = {}, 0
 	for name, archetype in Archetypes do
@@ -117,7 +121,8 @@ function CustomerService.nearest(position: Vector3, range: number): any
 	local nearest, best = nil, range
 	for customer, entry in live do
 		local model = customer.model
-		if not entry.isDismissed and model and model.Parent and model:GetAttribute("VisitId") then
+		local isThere = model and model.Parent and not customer.isAway
+		if not entry.isDismissed and isThere and model:GetAttribute("VisitId") then
 			local distance = (model:GetPivot().Position - position).Magnitude
 			if distance <= best then
 				nearest, best = customer, distance
@@ -127,10 +132,11 @@ function CustomerService.nearest(position: Vector3, range: number): any
 	return nearest
 end
 
+-- Those who are in a room of the motel need nobody, and nobody sees them.
 local function countShoppers(): number
 	local count = 0
-	for _, entry in live do
-		if entry.behaviour ~= "Driver" then
+	for customer, entry in live do
+		if entry.behaviour ~= "Driver" and not customer.isAway then
 			count += 1
 		end
 	end
@@ -177,6 +183,20 @@ function CustomerService.seat(): boolean
 	local isPossible = name ~= nil and CoffeeService.freeSeats() > 0
 	if name and isPossible then
 		admit(name, DINER)
+	end
+	return isPossible
+end
+
+local function isMotelOpen(): boolean
+	return not TestMode.isCalm() and NightService.number() >= MotelConfig.FromNight and MotelService.hasRoom()
+end
+
+-- Brings somebody to the motel desk now, for the test menu. Returns false if there is no room for them.
+function CustomerService.lodge(): boolean
+	local name = chooseArchetype(LODGER)
+	local isPossible = name ~= nil and MotelService.hasRoom()
+	if name and isPossible then
+		admit(name, LODGER)
 	end
 	return isPossible
 end
@@ -237,6 +257,8 @@ function CustomerService.start()
 					freePumps = FuelService.freePumps(),
 					stools = stoolsFor(crew),
 					coffeeShare = crew.Share,
+					hasRoom = isMotelOpen(),
+					motelShare = MotelJob.crew(MotelConfig, Presence.activeCount()).Share,
 				})
 				local name = kind and chooseArchetype(kind)
 				if name then

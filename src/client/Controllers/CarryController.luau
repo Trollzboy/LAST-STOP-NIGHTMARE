@@ -32,6 +32,13 @@ local THINGS = {
 		place = MotionConfig.TrayPlace,
 		own = OwnView.tray,
 	},
+	LinenPile = {
+		attribute = "Linen",
+		from = Vector3.new(0, -0.4, -0.3),
+		tilt = 0,
+		place = MotionConfig.TrayPlace,
+		own = OwnView.linen,
+	},
 }
 
 local CarryController = {}

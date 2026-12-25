@@ -21,6 +21,7 @@ local Routes = require(script.Parent.Routes)
 
 local STEP_SECONDS = 0.1
 local ARRIVED = 1.6 -- studs; Humanoid:MoveTo may stop about one stud short
+local CLOSE = 0.3 -- studs: not worth a step
 local STUCK_SECONDS = 2.5
 local MOVE_REFRESH_SECONDS = 5 -- Humanoid:MoveTo gives up after 8
 
@@ -41,6 +42,7 @@ function Customer.new(archetypeName: string, archetype: any)
 		habit = nil :: any,
 		hasPaid = false,
 		seat = nil :: { beside: Vector3, stool: Vector3 }?, -- while they sit
+		isAway = false, -- in a room of the motel, where nobody can see or serve them
 		model = nil :: Model?,
 		_speeches = 0,
 	}, Customer)
@@ -210,8 +212,8 @@ function Customer:face(target: Vector3)
 end
 
 -- Over a short way that has something solid in it, such as a stool. Clients draw it, as for ResidentService.
-function Customer:_glide(from: Vector3, to: Vector3, goal: CFrame)
-	local model, seconds = self.model, CoffeeConfig.SitSeconds
+function Customer:_glide(from: Vector3, to: Vector3, goal: CFrame, seconds: number)
+	local model = self.model
 	model:SetAttribute("WalkFrom", from)
 	model:SetAttribute("WalkTo", to)
 	model:SetAttribute("WalkSeconds", seconds)
@@ -239,7 +241,7 @@ function Customer:sit(stool: Vector3, height: number, way: number)
 	self.seat = { beside = beside, stool = stool }
 	local at = stool + over
 	local floor = Vector3.new(root.Position.X, stool.Y, root.Position.Z)
-	self:_glide(floor, stool, CFrame.lookAt(at, at - Vector3.new(0, 0, way)))
+	self:_glide(floor, stool, CFrame.lookAt(at, at - Vector3.new(0, 0, way)), CoffeeConfig.SitSeconds)
 	self.model:SetAttribute("Seat", height)
 end
 
@@ -254,9 +256,27 @@ function Customer:rise()
 	self.model:SetAttribute("Seat", nil)
 	local over = Vector3.new(0, self._humanoid.HipHeight + self._root.Size.Y / 2, 0)
 	local at = seat.beside + over
-	self:_glide(seat.stool, seat.beside, CFrame.lookAt(at, at + Vector3.zAxis))
+	self:_glide(seat.stool, seat.beside, CFrame.lookAt(at, at + Vector3.zAxis), CoffeeConfig.SitSeconds)
+	self:letGo()
+end
+
+-- Physics moves them again, after glideTo().
+function Customer:letGo()
 	self._root.Anchored = false
 	self._root:SetNetworkOwner(nil)
+end
+
+-- In a straight line through whatever is there, such as a door that is too narrow for physics. `place` is on the
+-- floor. They stay exactly there until letGo(). Yields until there.
+function Customer:glideTo(place: Vector3)
+	local root = self._root
+	root.Anchored = true
+	local from = Vector3.new(root.Position.X, place.Y, root.Position.Z)
+	local way = place - from
+	if way.Magnitude > CLOSE then
+		local at = place + Vector3.new(0, self._humanoid.HipHeight + root.Size.Y / 2, 0)
+		self:_glide(from, place, CFrame.lookAt(at, at + way), way.Magnitude / self.archetype.WalkSpeed)
+	end
 end
 
 -- Puts them somewhere at once, for when nobody can see it.

@@ -5,12 +5,15 @@
 local ArrivalSchedule = {}
 ArrivalSchedule.__index = ArrivalSchedule
 
+export type Kind = "Shopper" | "Driver" | "Diner" | "Lodger"
 type Room = {
 	players: number,
 	shoppers: number, -- everybody on foot, wherever they go
 	freePumps: number,
 	stools: number?, -- how many more may sit down at the coffee counter
 	coffeeShare: number?, -- how many of the shoppers go there instead
+	hasRoom: boolean?, -- whether somebody can come to the motel desk
+	motelShare: number?, -- how many of the shoppers go there instead
 }
 
 function ArrivalSchedule.new(config: any, now: number, random: () -> number)
@@ -41,7 +44,7 @@ function ArrivalSchedule:giveWay(progress: number, players: number)
 end
 
 -- Call regularly. `progress` is how far through the shift we are, 0 to 1.
-function ArrivalSchedule:poll(now: number, progress: number, room: Room): ("Shopper" | "Driver" | "Diner")?
+function ArrivalSchedule:poll(now: number, progress: number, room: Room): Kind?
 	local config = self._config
 	if progress >= config.LastCall or now < self._nextAt then
 		return nil
@@ -59,8 +62,14 @@ function ArrivalSchedule:poll(now: number, progress: number, room: Room): ("Shop
 	end
 	local jitter = 1 + (self._random() * 2 - 1) * config.Jitter
 	self._nextAt = now + ArrivalSchedule.interval(config, progress, room.players) * jitter
-	if kind == "Shopper" and (room.stools or 0) > 0 and self._random() < (room.coffeeShare or 0) then
-		return "Diner"
+	if kind == "Driver" then
+		return kind
+	end
+	local coffee = if (room.stools or 0) > 0 then room.coffeeShare or 0 else 0
+	local motel = if room.hasRoom then room.motelShare or 0 else 0
+	if coffee + motel > 0 then
+		local roll = self._random()
+		return if roll < coffee then "Diner" elseif roll < coffee + motel then "Lodger" else kind
 	end
 	return kind
 end

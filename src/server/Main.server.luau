@@ -54,6 +54,7 @@ require(Services.AnomalyService).start()
 require(Services.RegisterService).start()
 require(Services.FuelService).start()
 require(Services.CoffeeService).start()
+require(Services.MotelService).start()
 require(Services.ReportService).start()
 require(Services.CCTVService).start()
 -- After the services its customers use, so that at the end of a shift customers go first.
