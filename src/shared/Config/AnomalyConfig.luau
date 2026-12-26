@@ -5,6 +5,7 @@
 	  Anomalous   breaks exactly one rule. The rule's Id is also the name of the "tell".
 	  Suspicious  has an odd habit but breaks no rule. Reporting them is a mistake.
 	Players report a rule by its position in Rules, so the order here is the order they see.
+	A rule with Regulars is broken only by the false regulars (ImpostorConfig), never by strangers.
 ]]
 return table.freeze({
 	Rules = {
@@ -32,6 +33,13 @@ return table.freeze({
 			Detail = "Compare them with the monitors in the security room. A person is never just a black shape.",
 			Missed = "was a black shape on the cameras",
 			CameraOnly = true, -- harder, so it is never the first one of a shift
+		},
+		{
+			Id = "NotThem",
+			Title = "People you know do not change",
+			Detail = "The regulars have their habits, every night. And nobody is in two places at once.",
+			Missed = "only looked like somebody you know",
+			Regulars = true,
 		},
 	},
 

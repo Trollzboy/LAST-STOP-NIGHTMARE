@@ -262,6 +262,7 @@ function Walker:update(dt: number, weight: number)
 			seat = model:GetAttribute("Seat"),
 			patience = patience,
 			isBusy = doing ~= nil or hasGoods,
+			tips = model:GetAttribute("Tips") == true,
 			isFrozen = self.isFrozen,
 		}, dt),
 		weight

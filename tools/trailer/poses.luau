@@ -5,6 +5,7 @@
 	IN is a list of takes:
 	  id, who     a name in CastManifest
 	  style       a name in MotionConfig.Styles, if it is not `who`
+	  tips        true for a cup that is not level
 	  before      seconds of the first step that happen before the first frame
 	  steps       { seconds, speed, turn (degrees a second), doing (a pose), hands (where), look (where), mode }
 	  bends       { joint, from, to (seconds), angles (degrees), back (seconds; it returns) }: on top of what the game does
@@ -80,6 +81,7 @@ local function perform(take)
 				mode = step.mode or (if (step.speed or 0) > 0 then "Step" else "Stand"),
 				look = look,
 				isBusy = step.doing ~= nil,
+				tips = take.tips,
 			}, dt)
 			now += dt
 			count += 1

@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
 local ResidentConfig = require(Shared.Config.ResidentConfig)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
+local Impostors = require(Shared.Logic.Impostors)
 local Residents = require(Shared.Logic.Residents)
 local SharedState = require(Shared.SharedState)
 local Requests = require(script.Parent.Parent.Requests)
@@ -54,6 +55,7 @@ local residents: { [string]: Resident } = {}
 local isShift = false
 local tonight: { string } = {}
 local asked: { [string]: number } = {} -- the topic each of them offers when they are back
+local away: { [string]: number } = {} -- for how many more nights each of them stays away
 local errands: { [string]: number } = {} -- how often each has been to the counter since the server started
 
 ---------------------------------------------------------------- talking
@@ -406,6 +408,36 @@ function ResidentService.comeBack(name: string, from: Vector3)
 	end
 end
 
+---------------------------------------------------------------- what can happen to them. See ImpostorService
+
+-- They are not here for the next nights.
+function ResidentService.stayAway(name: string, nights: number)
+	away[name] = math.max(away[name] or 0, nights)
+end
+
+-- Where their feet are, while they are at their place.
+function ResidentService.feetOf(name: string): Vector3?
+	local resident = residents[name]
+	return if resident then resident.root.Position * FLAT + resident.spot.Position * Vector3.yAxis else nil
+end
+
+-- Their place is empty from now on.
+function ResidentService.vanish(name: string)
+	leave(name)
+end
+
+-- The nearest of them who is at their place, within `range` studs.
+function ResidentService.nearest(position: Vector3, range: number): string?
+	local best, nearest = range, nil
+	for name, resident in residents do
+		local distance = (resident.root.Position - position).Magnitude
+		if distance <= best then
+			best, nearest = distance, name
+		end
+	end
+	return nearest
+end
+
 -- For the test menu: exactly these are here now. "Everyone" is more than the game ever shows at once.
 function ResidentService.show(who: string)
 	if SharedState.get("State") ~= "Shift" then
@@ -433,7 +465,8 @@ function ResidentService.start()
 	ShiftService.onShift(function(cleanup)
 		isShift = true
 		table.clear(asked)
-		tonight = Residents.tonight(ResidentConfig, NightService.number(), math.random)
+		local absent = Impostors.passNight(away)
+		tonight = Residents.tonight(ResidentConfig, NightService.number(), math.random, absent)
 		for _, name in tonight do
 			appear(name)
 		end

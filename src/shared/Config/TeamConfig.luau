@@ -8,12 +8,21 @@ return table.freeze({
 	--[[
 		Quick messages, for players who cannot type or talk.
 		  Marks   also marks the nearest customer, unless the player is down or hiding
+		  Names   {name} is the nearest regular who is at their place. Nobody says there is none. Only on nights
+		          with false regulars (ImpostorConfig.FromNight)
 	]]
 	CallOuts = {
 		{ Button = "Help!", Text = "I need help", Pose = "CallHelp" },
 		{ Button = "Watch this one", Text = "Watch this customer", Marks = true, Pose = "CallWatch" },
 		{ Button = "On my way", Text = "On my way", Pose = "CallComing" },
 		{ Button = "Hide!", Text = "It is close. Hide!", Pose = "CallHide" },
+		{
+			Button = "Who is here",
+			Text = "{name} is here with me",
+			Nobody = "No regular is here",
+			Names = true,
+			Pose = "CallWatch",
+		},
 	},
 	MarkRange = 22, -- how near a customer must be for "Watch this one"
 

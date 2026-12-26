@@ -196,7 +196,7 @@ return table.freeze({
 		},
 	}),
 	Maren = regular({
-		WalkSpeed = 9,
+		WalkSpeed = 6.5,
 		Patience = 120,
 		CardChance = 0,
 		Lines = {

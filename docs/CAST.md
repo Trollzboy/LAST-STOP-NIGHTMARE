@@ -38,7 +38,7 @@ At most three at once, so that every one of them is somebody.
 
 ### They are customers too
 
-Once a night each of them gets up, walks to the store, takes what they want from the shelves, waits in line, pays and goes back to their place. The Handbook says: the regulars are odd, they always were, serve them all the same.
+Once a night each of them gets up, walks to the store, takes what they want from the shelves, waits in line, pays and goes back to their place. The Handbook says: the regulars are odd, they always were, remember how each of them is.
 
 | Who | Wants, by turns |
 |---|---|
@@ -54,11 +54,13 @@ Once a night each of them gets up, walks to the store, takes what they want from
 - They come one after another, spread over the night, and only while the store has room for one more. They take the place of a stranger, so there is not more work than before.
 - Nobody is ever in two places. While Arthur is in the store, nobody stands at the office window.
 - They count like every customer: they pay, they get impatient, and they can walk out.
-- **They are always real people now.** To refuse or report one is a mistake like with any other person. They say so, leave by the road, and are not seen again that night.
+- **To refuse or report a real one is a mistake**, like with any other person. They say so, leave by the road, and stay away for two nights.
+- **From Night 4 on, some of them are not real.** See [IMPOSTORS.md](IMPOSTORS.md).
+- Maren never puts her cup down and never tips it, not even with goods in her other arm.
 - Nobody gets up while the Attendant is about or the power is out.
 - With *TestCalm* on, they come only when you call them, with `Regular:Next` in the test menu.
 
-Players work at the coffee counter, at the motel and on broken cars now: see [COFFEE.md](COFFEE.md), [MOTEL.md](MOTEL.md), [MECHANIC.md](MECHANIC.md) and [JOBS.md](JOBS.md). What is still to come, with your approval: false regulars.
+Players work at the coffee counter, at the motel and on broken cars now: see [COFFEE.md](COFFEE.md), [MOTEL.md](MOTEL.md), [MECHANIC.md](MECHANIC.md) and [JOBS.md](JOBS.md).
 
 ## What is wrong with each of them
 

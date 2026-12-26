@@ -16,12 +16,14 @@ local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage.Shared
 local Customers = require(Shared.Config.Customers)
+local ImpostorConfig = require(Shared.Config.ImpostorConfig)
 local NightConfig = require(Shared.Config.NightConfig)
 local OutfitConfig = require(Shared.Config.OutfitConfig)
 local ResidentConfig = require(Shared.Config.ResidentConfig)
 local StoryConfig = require(Shared.Config.StoryConfig)
 local VoiceConfig = require(Shared.Config.VoiceConfig)
 local Allowance = require(Shared.Logic.Allowance)
+local Impostors = require(Shared.Logic.Impostors)
 local Outfit = require(Shared.Logic.Outfit)
 local Residents = require(Shared.Logic.Residents)
 local VoiceCast = require(Shared.Logic.VoiceCast)
@@ -383,7 +385,13 @@ local function makeReady()
 		local night = SharedState.get("Night")
 		if night ~= storyOf then
 			storyOf = night
-			story = VoiceCast.story(VoiceConfig, Customers, NightConfig[night] or {}, StoryConfig.Finale)
+			story = VoiceCast.story(
+				VoiceConfig,
+				Customers,
+				NightConfig[night] or {},
+				StoryConfig.Finale,
+				Impostors.lines(ImpostorConfig, night)
+			)
 		end
 		local counter = {}
 		local names = residentNames(counter)

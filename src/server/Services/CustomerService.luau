@@ -22,6 +22,7 @@ local TestMode = require(Server.TestMode)
 local AnomalyService = require(script.Parent.AnomalyService)
 local CoffeeService = require(script.Parent.CoffeeService)
 local FuelService = require(script.Parent.FuelService)
+local ImpostorService = require(script.Parent.ImpostorService)
 local MotelService = require(script.Parent.MotelService)
 local NightService = require(script.Parent.NightService)
 local ResidentService = require(script.Parent.ResidentService)
@@ -88,15 +89,20 @@ local function perform(customer, script: (...any) -> (), ...)
 	end, ...)
 end
 
--- `behaviour`: only if it is another one than in their entry.
-local function admit(name: string, behaviour: string?)
+-- `behaviour`: only if it is another one than in their entry. `fake`: they only look like this regular.
+local function admit(name: string, behaviour: string?, fake: any?)
 	local archetype = Archetypes[name]
+	if fake and fake.WalkSpeed then
+		archetype = table.clone(archetype)
+		archetype.WalkSpeed = fake.WalkSpeed
+	end
 	local customer = Customer.new(name, archetype)
+	customer.fake = fake
 	local does = behaviour or archetype.Behaviour
 	local module = behaviours[does]
 	live[customer] = { behaviour = does, thread = nil, isDismissed = false }
 	if module.dismissed then
-		AnomalyService.deal(customer, archetype.Case)
+		AnomalyService.deal(customer, if fake then ImpostorService.case(name, fake) else archetype.Case)
 	end
 	-- A player refused or reported them: whatever they were doing stops, and they leave.
 	customer.dismiss = function(player: Player)
@@ -184,6 +190,21 @@ function CustomerService.invite(name: string): boolean
 	return isReady
 end
 
+--[[
+	Brings in somebody who only looks like this regular. Not while the real one is on their feet: they would meet on the
+	way. While it is here the real one stays where they are. Returns false if it cannot come now.
+]]
+function CustomerService.impersonate(name: string): boolean
+	local isAtHome = ResidentService.feetOf(name) ~= nil
+	local isPossible = Rig.isReady(name)
+		and not isHere(name)
+		and (not isAtHome or ResidentService.isReady(name))
+	if isPossible then
+		admit(name, nil, ImpostorService.fake(name))
+	end
+	return isPossible
+end
+
 -- How many more may sit down at the coffee counter now.
 local function stoolsFor(crew: any): number
 	if TestMode.isCalm() or NightService.number() < CoffeeConfig.FromNight then
@@ -233,7 +254,17 @@ function CustomerService.breakDown(): boolean
 	return isPossible
 end
 
--- Tonight's guests and regulars, each at their own time, once there is room for them.
+-- Returns whether they are on their way now.
+local function letIn(guest: any): boolean
+	if guest.IsFake then
+		return CustomerService.impersonate(guest.Name)
+	elseif Archetypes[guest.Name].IsRegular and not ResidentService.isReady(guest.Name) then
+		return false
+	end
+	return CustomerService.invite(guest.Name)
+end
+
+-- Tonight's guests, regulars and false regulars, each at their own time, once there is room for them.
 local function expectGuests(schedule: any): (number) -> ()
 	local coming: { any }? = nil
 	return function(progress: number)
@@ -244,17 +275,17 @@ local function expectGuests(schedule: any): (number) -> ()
 			for i, at in Residents.errandTimes(ResidentConfig, #regulars, math.random) do
 				table.insert(coming :: any, { Name = regulars[i], At = at })
 			end
+			for _, visit in ImpostorService.tonight() do
+				table.insert(coming :: any, { Name = visit.Name, At = visit.At, IsFake = true })
+			end
 		end
 		local most = ArrivalSchedule.maxShoppers(StationConfig.Arrivals, Presence.activeCount())
+		if progress >= StationConfig.Arrivals.LastCall or countShoppers() >= most then
+			return
+		end
 		for i, guest in coming :: any do
 			-- One regular who cannot get up now keeps nobody else waiting.
-			if
-				progress >= guest.At
-				and progress < StationConfig.Arrivals.LastCall
-				and countShoppers() < most
-				and (not Archetypes[guest.Name].IsRegular or ResidentService.isReady(guest.Name))
-				and CustomerService.invite(guest.Name)
-			then
+			if progress >= guest.At and letIn(guest) then
 				table.remove(coming :: any, i)
 				if Archetypes[guest.Name].IsRegular then
 					schedule:giveWay(progress, Presence.activeCount())

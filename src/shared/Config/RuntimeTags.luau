@@ -12,6 +12,8 @@ return table.freeze({
 		  Moving        true while its legs walk, otherwise nil
 		  Act, ActAt, ActSerial, Doing, DoingAt   what its hands do. See server/Acts
 		  Goods, GoodsAt   what it has picked. See client/Motion/Goods
+		  Tips          true while the cup in its hand is held at a slant
+		  Silent        true if its radio does not answer steps. See ResidentConfig
 		  Seat, WalkFrom, WalkTo, WalkAt, WalkSeconds   on a stool at the coffee counter, and on the way onto it and
 		                   down again, or through a door of the motel. As for a resident
 	]]

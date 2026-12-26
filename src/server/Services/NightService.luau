@@ -41,15 +41,21 @@ function NightService.worth(): number
 	return NightService.current().Minutes * 60 / ShiftConfig.LengthSeconds
 end
 
--- AnomalyConfig as it is tonight: only the rules in force, and the night's own casting.
+-- AnomalyConfig as it is tonight for strangers: only the rules in force, and the night's own casting.
 function NightService.anomalies(): any
 	local night = NightService.current()
 	local casting = table.clone(AnomalyConfig.Casting)
 	for key, value in night.Casting or {} do
 		casting[key] = value
 	end
+	local rules = {}
+	for i = 1, night.Rules do
+		if not AnomalyConfig.Rules[i].Regulars then
+			table.insert(rules, AnomalyConfig.Rules[i])
+		end
+	end
 	return {
-		Rules = table.move(AnomalyConfig.Rules, 1, night.Rules, 1, {}),
+		Rules = rules,
 		Habits = AnomalyConfig.Habits,
 		Casting = casting,
 	}

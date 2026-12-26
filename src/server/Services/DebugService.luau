@@ -8,6 +8,7 @@ local Customers = require(Shared.Config.Customers)
 local GhostConfig = require(Shared.Config.GhostConfig)
 local NightConfig = require(Shared.Config.NightConfig)
 local PageConfig = require(Shared.Config.PageConfig)
+local ResidentConfig = require(Shared.Config.ResidentConfig)
 local WeatherConfig = require(Shared.Config.WeatherConfig)
 local GhostBrain = require(Shared.Logic.GhostBrain)
 local Story = require(Shared.Logic.Story)
@@ -29,6 +30,7 @@ local DAWN_IN_SECONDS = 5
 local DebugService = {}
 
 local ghost = 0 -- the last one "Ghost:Next" brought
+local falseOne = 0 -- the last one "False:Next" brought
 local regular = 0 -- the last one "Regular:Next" sent
 local REGULARS = {}
 for name, archetype in Customers do
@@ -38,8 +40,8 @@ for name, archetype in Customers do
 end
 table.sort(REGULARS)
 
--- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Regular:Next", "Coffee:Next", "Motel:Next",
--- "Resident:Maren", "Ghost:Vacancy", "Weather:Storm", "Down",
+-- "Event:Blackout", "Tell:NoSteps", "Guest:Earl", "Regular:Next", "False:Next", "False:Arthur", "Coffee:Next",
+-- "Motel:Next", "Resident:Maren", "Ghost:Vacancy", "Weather:Storm", "Down",
 -- "Coins", "Nights", "Pages" or "Dawn"
 local function execute(player: Player, command: string)
 	local kind, name = command:match("^(%a+):?(%a*)$")
@@ -48,7 +50,7 @@ local function execute(player: Player, command: string)
 		Notify.player(player, if started then `Test: {name}` else `{name} cannot start right now`, "Info")
 	elseif kind == "Tell" then
 		for _, rule in AnomalyConfig.Rules do
-			if rule.Id == name then
+			if rule.Id == name and not rule.Regulars then
 				AnomalyService.force(name)
 				Notify.player(player, `Test: the next customer is {name}`, "Info")
 			end
@@ -69,6 +71,23 @@ local function execute(player: Player, command: string)
 			end
 		end
 		Notify.player(player, "Nobody can come now. Try Resident:Everyone first", "Info")
+	elseif kind == "False" then
+		-- "False:Next" brings somebody who only looks like a regular, by turns.
+		if SharedState.get("State") ~= "Shift" then
+			return
+		end
+		for _ = 1, #REGULARS do
+			local who = name
+			if name == "Next" then
+				falseOne = falseOne % #REGULARS + 1
+				who = REGULARS[falseOne]
+			end
+			if ResidentConfig.People[who] and CustomerService.impersonate(who) then
+				Notify.player(player, `Test: a false {who} is coming`, "Info")
+				return
+			end
+		end
+		Notify.player(player, "No false one can come now", "Info")
 	elseif kind == "Coffee" then
 		-- "Coffee:Next" brings somebody to the coffee counter.
 		if SharedState.get("State") == "Shift" then

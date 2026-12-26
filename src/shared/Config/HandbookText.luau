@@ -1,6 +1,7 @@
 -- The Employee Handbook, after the rules about customers (see AnomalyConfig.Rules).
 -- FromNight: the first night of NightConfig whose handbook has the section.
 -- Keys: its first line, which depends on what the player holds in their hands.
+-- HasRegulars: after its lines comes one for each regular, from ImpostorConfig.Known.
 return table.freeze({
 	Intro = "Welcome to the night shift. Most customers are people. Some are not. Those break one of these rules:",
 	Torn = "The next pages have been torn out.", -- while not all the rules are in force
@@ -24,7 +25,19 @@ return table.freeze({
 				"No power? Reset the generator in the backroom.",
 				"Camera trouble? Reset it at the security desk.",
 				"If the rear exit opens by itself, close it.",
-				"The regulars at the motel and the coffee counter are odd. They always were. Serve them all the same.",
+				"The regulars at the motel and the coffee counter are odd. They always were. Remember how each of them is.",
+			},
+		},
+		{
+			Title = "People you know",
+			FromNight = 4,
+			HasRegulars = true,
+			Lines = {
+				"Somebody may look like a regular and not be one. Is anything below wrong? Report them: rule 5.",
+				"Regulars come from their own place, once a night. Never from the road.",
+				"Not sure? See who is at their place, on foot or on the cameras. Or ask the crew: Call out, Who is here.",
+				"Served a false one? It goes to the real one. Keep your eyes on them until it gives up.",
+				"Send a real one away and you will not see them for two nights.",
 			},
 		},
 		{

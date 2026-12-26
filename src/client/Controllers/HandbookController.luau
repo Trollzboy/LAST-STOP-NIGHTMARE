@@ -8,7 +8,10 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local AnomalyConfig = require(Shared.Config.AnomalyConfig)
 local HandbookText = require(Shared.Config.HandbookText)
+local ImpostorConfig = require(Shared.Config.ImpostorConfig)
 local NightConfig = require(Shared.Config.NightConfig)
+local ResidentConfig = require(Shared.Config.ResidentConfig)
+local Residents = require(Shared.Logic.Residents)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local UI = script.Parent.Parent.UI
@@ -32,6 +35,16 @@ local function keysFor(keys: { [string]: string }): string
 		return keys.Touch
 	end
 	return if input == Enum.PreferredInput.Gamepad then keys.Gamepad else keys.Keyboard
+end
+
+-- One line for each regular: what is always so with them.
+local function knownLines(): { string }
+	local lines = {}
+	for name, text in ImpostorConfig.Known do
+		table.insert(lines, `{Residents.shortName(ResidentConfig.People[name])}: {text}`)
+	end
+	table.sort(lines)
+	return lines
 end
 
 local function writePages(parent: Instance)
@@ -70,6 +83,11 @@ local function writePages(parent: Instance)
 			local lines = table.clone(section.Lines)
 			if section.Keys then
 				table.insert(lines, 1, keysFor(section.Keys))
+			end
+			if section.HasRegulars then
+				for _, known in knownLines() do
+					table.insert(lines, known)
+				end
 			end
 			for _, line in lines do
 				local label = write(line)

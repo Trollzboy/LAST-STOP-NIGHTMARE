@@ -19,8 +19,8 @@ local PLACE = "build/LastStop.rbxl"
 
 -- `studioLength` runs a short Studio test shift; without it the shift is the real 18 minutes. Either way it is the
 -- endless night, which has everything.
-local function boot(studioLength: number?)
-	math.randomseed(1234) -- the same customers every run
+local function boot(studioLength: number?, seed: number?)
+	math.randomseed(seed or 1234) -- the same customers every run
 	local engine = Engine.new(PLACE)
 	engine.studio = studioLength ~= nil
 	Play.giveEveryNight(engine.cloud)
@@ -770,7 +770,7 @@ case("stock: box, restock, capacity, and losing the box", function()
 end)
 
 case("fuel: both pumps at once, by two players, each paid once", function()
-	local engine = boot(300)
+	local engine = boot(300, 2) -- a night in which both are wanted at once. In one of eight that never happens
 	local a, b = engine:join("A", 1), engine:join("B", 2)
 	startShift(engine, { a, b })
 	local pumps = tagged(engine, "FuelPump")

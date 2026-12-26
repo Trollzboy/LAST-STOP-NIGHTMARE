@@ -34,7 +34,9 @@ function DebugController.start()
 		table.insert(commands, `Event:{name}`)
 	end
 	for _, rule in AnomalyConfig.Rules do
-		table.insert(commands, `Tell:{rule.Id}`)
+		if not rule.Regulars then
+			table.insert(commands, `Tell:{rule.Id}`)
+		end
 	end
 	for name, archetype in Customers do
 		if archetype.Case and not archetype.IsRegular then
@@ -43,6 +45,7 @@ function DebugController.start()
 	end
 	table.insert(commands, "Resident:Everyone")
 	table.insert(commands, "Regular:Next")
+	table.insert(commands, "False:Next")
 	table.insert(commands, "Coffee:Next")
 	table.insert(commands, "Motel:Next")
 	table.insert(commands, "Mechanic:Next")

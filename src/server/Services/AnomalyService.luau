@@ -25,10 +25,10 @@ local cases: { [any]: CastList.Case } = {}
 local record = nil
 
 -- Without a tell they broke no rule: see the Stranger in Config/Customers.
-local function describe(tell: string?): string
+local function describe(case: CastList.Case): string
 	for i, rule in AnomalyConfig.Rules do
-		if rule.Id == tell then
-			return `One {rule.Missed} (rule {i})`
+		if rule.Id == case.tell then
+			return `{case.wrong or `One {rule.Missed}`} (rule {i})`
 		end
 	end
 	return "One asked you not to serve them"
@@ -88,7 +88,7 @@ function AnomalyService.decide(
 			record.served += 1
 		end
 		if #record.mistakes < MOST_EXPLAINED then
-			table.insert(record.mistakes, describe(case.tell))
+			table.insert(record.mistakes, describe(case))
 		end
 	end
 	return outcome

@@ -46,6 +46,9 @@ end
 ---------------------------------------------------------------- tells and secrecy
 
 for _, rule in AnomalyConfig.Rules do
+	if rule.Regulars then
+		continue -- see tests/impostors
+	end
 	case(`tell: {rule.Id} can be seen in time, and reported from the register`, function()
 		local engine, players = boot({ "Casey", "Robin" })
 		local p, q = players[1], players[2]
@@ -107,6 +110,9 @@ case("nothing on a customer's body says what they are", function()
 	end
 	local normal = describe(customerAtCounter(engine, players[1]))
 	for _, rule in AnomalyConfig.Rules do
+		if rule.Regulars then
+			continue
+		end
 		press(engine, item(players[1], "Register", "Refuse"))
 		equal(describe(customerAtCounter(engine, players[1], rule.Id)), normal, rule.Id)
 	end
@@ -881,6 +887,7 @@ case("every screen fits a 667x375 phone, with buttons big enough to tap", functi
 		},
 		station = { grade = "C", isHeld = true, served = 10, walkedOut = 9, reputation = 0, earnings = 1000 },
 		anomalies = { met = 9, stopped = 2, served = 7, mistakes = { "one", "two" } },
+		regulars = { hurt = { "Mr. Briggs", "Elena" }, taken = { "Arthur", "Maren" } },
 	})
 	engine:run(0.3)
 	check("Results")

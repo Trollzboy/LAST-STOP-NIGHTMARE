@@ -5,7 +5,13 @@
 local CastList = {}
 CastList.__index = CastList
 
-export type Case = { category: "Normal" | "Suspicious" | "Anomalous", tell: string?, habit: any? }
+-- wrong: for the results, instead of what the rule says
+export type Case = {
+	category: "Normal" | "Suspicious" | "Anomalous",
+	tell: string?,
+	habit: any?,
+	wrong: string?,
+}
 
 function CastList.new(config: any, random: () -> number)
 	return setmetatable({

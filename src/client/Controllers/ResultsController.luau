@@ -282,6 +282,12 @@ function ResultsController.start()
 				line(station, mistake, Theme.Bad)
 			end
 		end
+		for _, name in summary.regulars.hurt do
+			line(station, `{name} was sent away, and stays away for two nights`, Theme.Bad)
+		end
+		for _, name in summary.regulars.taken do
+			line(station, `{name} is missing`, Theme.Bad)
+		end
 	end
 
 	local function showCrew(summary)

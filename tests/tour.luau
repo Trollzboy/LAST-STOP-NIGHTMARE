@@ -128,8 +128,12 @@ local function longResults(player)
 			met = 9,
 			stopped = 7,
 			served = 2,
-			mistakes = { "One made no footsteps (rule 1)", "One stood with its back to you (rule 2)" },
+			mistakes = {
+				"One made no footsteps (rule 1)",
+				"One was not Mr. Briggs. It answered at once (rule 5)",
+			},
 		},
+		regulars = { hurt = { "Elena" }, taken = { "Mr. Briggs" } },
 	}
 end
 

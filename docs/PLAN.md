@@ -28,8 +28,8 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | 3. The motel desk and the rooms as a job | Done | Approved |
 | Your Studio feedback: customers with real bodies, better faces, no walking into shelves, cars you notice | Done | **Waiting for you**: import `LastStopCustomers.fbx`, and `LastStopPeople.fbx` again |
 | Your feedback on the trailer: a jumpscare with a setting to turn it off, and a hand that really holds the flashlight | Done | **Waiting for you**: upload the newest `NightSounds.ogg` for the scream, then get caught ([what it does](CAST.md#the-jumpscare)) |
-| 4. The mechanic, choosing a job in the lobby, and uniforms | Done | **Waiting for you**: import `LastStopWork.fbx`, then the checklists for the [mechanic](MECHANIC.md#studio-checklist) and the [jobs](JOBS.md#studio-checklist) |
-| 5. False regulars: someone who only looks like a person you know | Not started | |
+| 4. The mechanic, choosing a job in the lobby, and uniforms | Done | Approved. Still to do in Studio: import `LastStopWork.fbx`, then the checklists for the [mechanic](MECHANIC.md#studio-checklist) and the [jobs](JOBS.md#studio-checklist) |
+| 5. False regulars: someone who only looks like a person you know | Done | **Waiting for you** ([checklist](IMPOSTORS.md#studio-checklist)) |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
 ## 1. Concept analysis
@@ -657,3 +657,18 @@ Part 3 of your entity bible. What each does and how to test it is in [CAST.md](C
 | Changing the job only in the lobby | Otherwise one would switch for each task to collect every bonus. |
 | Uniforms are hung on the avatar by each device | The avatar stays the player's own, nothing is sent, and a slow device can never hold up the others. |
 | The apron is split over the legs | In one piece the knees came through at every step. |
+
+### The false regulars (after the jobs)
+
+What they do and how to test it is in [IMPOSTORS.md](IMPOSTORS.md).
+
+| Choice | Reason |
+|---|---|
+| Not before Night 4 | Nobody can miss a friend they have not met. Players see every regular at least once in the first three nights. |
+| A rule of their own, never given to strangers | The report window stays the one answer to everything that is wrong. |
+| Exactly one thing is wrong with each, and the habits are in the Handbook | It can be learned and is never a guess. A crew that looks something up is doing the right thing. |
+| The first one is Mr. Briggs, with the real one in the same room | The rule explains itself without a word. |
+| It always comes from the road | That gives everybody who watches the parking lot a second way to know, and work for a clerk who has none. |
+| Served, it needs the real one unseen | The mistake can still be made good, by a teammate who is quick. That needs talking. |
+| Taken or hurt people come back after two nights | It should hurt, not spoil the story. Nothing in the story depends on them. |
+| A fifth quick message, filled in by the server | A crew without voice chat could otherwise not ask the one question that matters. |

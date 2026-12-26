@@ -638,7 +638,7 @@ case("no sound gives an anomaly away", function()
 	end
 	local human = soundsOf(nil)
 	for _, rule in AnomalyConfig.Rules do
-		if rule.Id == "NoSteps" then
+		if rule.Id == "NoSteps" or rule.Regulars then
 			continue
 		end
 		for name in soundsOf(rule.Id) do

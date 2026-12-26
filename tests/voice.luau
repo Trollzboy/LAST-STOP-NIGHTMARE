@@ -385,6 +385,9 @@ case("no voice gives an anomaly away", function()
 	-- The voice comes from Style and VisitId alone. An anomaly of every kind has the voice that a person with the
 	-- same number and clothes has, and it is played at the same loudness.
 	for _, rule in AnomalyConfig.Rules do
+		if rule.Regulars then
+			continue -- see tests/impostors
+		end
 		local engine, players = bootHearing({ "Ana" }, Play.ENDLESS)
 		local p = players[1]
 		local model = Play.customerAtCounter(engine, p, rule.Id)

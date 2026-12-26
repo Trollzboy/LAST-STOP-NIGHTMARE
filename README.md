@@ -37,6 +37,7 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | Weather: which night has which, rain, wind, wet ground | `src/shared/Config/WeatherConfig.luau` |
 | Quiet scares: how many, how often, how near | `src/shared/Config/UneaseConfig.luau` |
 | The people of the motel: who comes when, what they say, what is odd | `src/shared/Config/ResidentConfig.luau` |
+| The false regulars: which nights, what is wrong with each, what happens | `src/shared/Config/ImpostorConfig.luau` |
 | The three ghosts: which nights, how often, how near, what light does | `src/shared/Config/GhostConfig.luau` |
 | The three creatures: what each notices, how far, how fast, what players are told | `src/shared/Config/CreatureConfig.luau` |
 | What players can choose in Options | `src/shared/Config/SettingConfig.luau` |
@@ -91,6 +92,7 @@ lune run tests/light     # only the light: can everything be seen, does nothing 
 lune run tests/weather   # only rain, fog, wind and wet ground: the same for all, never under a roof
 lune run tests/unease    # only the quiet scares: rare, never unfair, and nothing left behind
 lune run tests/cast      # only the eight people: who, when, how they sit and talk, what is odd about each
+lune run tests/impostors # only the false regulars: when, what is wrong, and what each decision leads to
 lune run tests/customers # only the bodies of ordinary customers: whole, no twins, and the right voice
 lune run tests/ghosts    # only the three ghosts: when they come, that nobody sees them move, what sends them away
 lune run tests/coffee    # only the coffee counter: brewing, serving, cheating, whole nights with one and four

@@ -72,6 +72,7 @@ local Styles = {
 		LookSpeed = 7,
 		MostLook = 72, -- degrees to the side. Nobody turns their head round
 		-- What they do while they wait
+		-- Keeps: a pose the right hand never leaves, whatever the rest of them does. The left hand does its work
 		Rests = { "Hang", "Pockets" },
 		RestSeconds = { 7, 15 },
 		Fidgets = { "Watch", "Neck" },
@@ -247,6 +248,12 @@ local Styles = {
 	Maren = {
 		Hunch = -1,
 		Stance = 0.95,
+		-- Straight knees and short steps: her skirt is one stiff piece, and leaves little room for them.
+		Bend = 0.004,
+		Reach = 0.998,
+		Stagger = 0.02,
+		Stride = 0.6,
+		StepHeight = 0.06,
 		Splay = 6,
 		BreathSize = 1,
 		ShiftSize = 0.14,
@@ -254,6 +261,7 @@ local Styles = {
 		LookUp = 1,
 		LookSpeed = 5,
 		Rests = { "Mug" },
+		Keeps = "Mug",
 		Fidgets = {},
 		Talks = { "TalkLeft" },
 	},

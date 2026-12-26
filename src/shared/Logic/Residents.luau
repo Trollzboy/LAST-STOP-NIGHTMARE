@@ -1,18 +1,37 @@
 -- Who of the eight people is there tonight, and what they have to say. See Config/ResidentConfig. Pure.
 local Residents = {}
 
+-- What everybody calls them: "Arthur" for "Arthur, night clerk".
+function Residents.shortName(person: any): string
+	return person.Called:match("^[^,]+")
+end
+
 --[[
 	The names for a night. `random` returns a number from 0 to 1. It is only asked on nights without a list.
-	Sorted, so that the same people are always in the same order.
+	Sorted, so that the same people are always in the same order. Whoever is in `absent` stays away, and nobody comes
+	in their place on a night with a list.
 ]]
-function Residents.tonight(config: any, night: number, random: () -> number): { string }
+function Residents.tonight(
+	config: any,
+	night: number,
+	random: () -> number,
+	absent: { [string]: boolean }?
+): { string }
+	local isAbsent = absent or {}
 	local list = config.Nights[night]
-	if list then
-		return table.clone(list)
-	end
 	local names = {}
+	for _, name in list or {} do
+		if not isAbsent[name] then
+			table.insert(names, name)
+		end
+	end
+	if list then
+		return names
+	end
 	for name in config.People do
-		table.insert(names, name)
+		if not isAbsent[name] then
+			table.insert(names, name)
+		end
 	end
 	table.sort(names)
 	while #names > config.Most do

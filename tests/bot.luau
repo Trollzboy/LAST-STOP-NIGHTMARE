@@ -6,9 +6,12 @@
 	has no light on. One that is not `careful` does none of this: it always runs, with its light on.
 
 	It judges customers only by what a player could see: whether they step, which way they face, what they
-	say, and what a camera shows. What one bot sees, the others know, as if they were talking.
+	say, and what a camera shows. It knows the regulars by what they say. What one bot sees, the others know, as if they were talking.
 ]]
 local roblox = require("@lune/roblox")
+local load = require("./load")
+local Customers = load("src/shared/Config/Customers")
+local ResidentConfig = load("src/shared/Config/ResidentConfig")
 
 local Bot = {}
 Bot.__index = Bot
@@ -20,7 +23,7 @@ local SAFE_BEYOND = 58
 local KEYS_WITHIN = 30 -- the same for the Keykeeper, who sees less far and can be heard
 local KEYS_BEYOND = 38
 local RUN_SPEED = 18
-local RULES = { NoSteps = 1, FacesAway = 2, KnowsName = 3, WrongOnCamera = 4 }
+local RULES = { NoSteps = 1, FacesAway = 2, KnowsName = 3, WrongOnCamera = 4, NotThem = 5 }
 local DETOUR = 1.3 -- real routes are longer than straight lines
 
 function Bot.new(engine, player, options)
@@ -121,6 +124,25 @@ local function isAtDesk(engine, model): boolean
 	return root ~= nil and (root.Position - desk.Position).Magnitude < 7
 end
 
+-- Whether somebody who looks like a regular says what that person never says. Their habits are in the Handbook.
+local function isWrongFor(model): boolean
+	local person, text = ResidentConfig.People[model:GetAttribute("Style")], model:GetAttribute("Speech")
+	if not person or not text or text == "..." then
+		return false
+	end
+	for _, errand in person.Errands do
+		if table.find(errand.Say, text) then
+			return false
+		end
+	end
+	for _, lines in Customers[model:GetAttribute("Style")].Lines do
+		if table.find(lines, text) then
+			return false
+		end
+	end
+	return true
+end
+
 -- Notes what anyone watching the customers would notice. Run every tick.
 function Bot.observe(engine)
 	local seen = engine.evidence or {}
@@ -140,6 +162,9 @@ function Bot.observe(engine)
 		slide.from, slide.wasStill = root.Position, isStill
 		if slide.distance > NOTICE_SLIDE then
 			seen[model] = "NoSteps"
+		end
+		if isWrongFor(model) then
+			seen[model] = "NotThem"
 		end
 		for _, player in engine.players:GetPlayers() do
 			if (model:GetAttribute("Speech") or ""):find(player.DisplayName, 1, true) then

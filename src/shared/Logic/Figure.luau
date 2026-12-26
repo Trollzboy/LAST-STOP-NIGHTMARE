@@ -33,6 +33,7 @@ export type Input = {
 	patience: number?,
 	isBusy: boolean?, -- its hands have something to do, so no resting poses
 	seat: number?, -- it sits: how high the seat is over the floor
+	tips: boolean?, -- what it should hold upright is at a slant
 	isFrozen: boolean?, -- it stops in the middle of whatever it does, and does not breathe
 	-- A carried box: its middle in the space of the root, half its width, and where on its sides the hands are
 	box: { at: Vector3, half: number, grip: Vector3? }?,
@@ -62,6 +63,7 @@ local HAND_UP, HAND_DOWN = -0.4, -0.62 -- a hand at work stays between these, in
 local HAND_ASIDE = 0.36 -- arms come from the sides and leave the middle free
 local HAND_NEAR, HAND_FAR = 0.8, 0.98 -- arm lengths. The farther, the less a hand hides
 local GRIP = Vector3.new(0, -0.25, 0.1)
+local SLANT = math.rad(-38) -- a cup that is not level
 local MOST_BENT = math.rad(55) -- a wrist that keeps a cup level
 
 local function turnOf(cframe: CFrame): CFrame
@@ -262,14 +264,21 @@ function Figure:_arms(
 	lower: { [string]: CFrame },
 	wrist: { [string]: CFrame }
 )
-	local pose, bones = self.pose, self.skeleton.bones
+	local pose, bones, keeps = self.pose, self.skeleton.bones, self.style.Keeps
 	local chestTurn = turnOf(chest)
 	for _, side in SIDES do
 		local name, sign = side.name, side.sign
 		local shoulder = chest * bones[name .. "Shoulder"]
 		local upperTurn, lowerTurn, wristTurn = upper[name], lower[name], wrist[name]
 		for _, layer in self.layers.list do
-			local spec, weight = layer.pose[name], layer.weight
+			local spec, weight, out = layer.pose[name], layer.weight, layer.pose[name .. "Out"] or 0
+			if keeps and layer.name ~= keeps then
+				if name == "Right" then
+					continue
+				elseif not spec then
+					spec, out = layer.pose.Right, layer.pose.RightOut or 0
+				end
+			end
 			if not spec or weight <= 0 then
 				continue
 			end
@@ -308,13 +317,18 @@ function Figure:_arms(
 			if along.Magnitude < 1e-3 or weight <= 0 then
 				continue
 			end
-			local out = layer.pose[name .. "Out"] or 0
 			local right = CFrame.fromAxisAngle(along.Unit, -sign * out) * chestTurn.XVector
 			local newUpper, newLower =
 				Limb.solve(shoulder, to, self.upperArm, self.lowerArm, bones[name .. "Elbow"].X, right, -1)
 			upperTurn = upperTurn:Lerp(newUpper, weight)
 			lowerTurn = lowerTurn:Lerp(newLower, weight)
-			local newWrist = if layer.pose[name .. "Level"] then levelWrist(newLower) else CFrame.identity
+			local newWrist = CFrame.identity
+			if layer.pose[name .. "Level"] then
+				newWrist = levelWrist(newLower)
+				if input.tips then
+					newWrist *= CFrame.Angles(0, sign * SLANT, 0)
+				end
+			end
 			wristTurn = wristTurn:Lerp(newWrist, weight)
 		end
 		pose[name .. "Shoulder"] = chestTurn:Inverse() * upperTurn
@@ -383,6 +397,9 @@ function Figure:_idle(input: Input, dt: number)
 	if rest then
 		local isLow = self.config.Poses[rest].Low and input.mode ~= "Slide"
 		layers:set(rest, (canRest or isLow and not input.isBusy) and not isImpatient)
+	end
+	if style.Keeps then
+		layers:hold(style.Keeps)
 	end
 	if now >= self._fidgetAt then
 		self._fidgetAt = now + self:_between(style.FidgetSeconds) * (if isImpatient then 0.6 else 1)

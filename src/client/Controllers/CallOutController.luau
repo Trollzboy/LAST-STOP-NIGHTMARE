@@ -8,8 +8,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
+local ImpostorConfig = require(Shared.Config.ImpostorConfig)
+local ResidentConfig = require(Shared.Config.ResidentConfig)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
 local TeamConfig = require(Shared.Config.TeamConfig)
+local Residents = require(Shared.Logic.Residents)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local MotionController = require(script.Parent.MotionController)
@@ -29,18 +32,33 @@ local KEYS = {
 	[Enum.KeyCode.Two] = 2,
 	[Enum.KeyCode.Three] = 3,
 	[Enum.KeyCode.Four] = 4,
+	[Enum.KeyCode.Five] = 5,
 }
-local ICONS = { "Aid", "Eye", "Right", "Warning" } -- for TeamConfig.CallOuts
+local ICONS = { "Aid", "Eye", "Right", "Warning", "Person" } -- for TeamConfig.CallOuts
 
 local CallOutController = {}
 
-local function onCalledOut(userId: number, number: number)
+-- Whether this message is of any use tonight.
+local function isUseful(callOut: any): boolean
+	return not callOut.Names or SharedState.get("Night") >= ImpostorConfig.FromNight
+end
+
+local function wordsOf(callOut: any, name: string?): string
+	local person = name and ResidentConfig.People[name]
+	if callOut.Names and not person then
+		return callOut.Nobody
+	end
+	return (callOut.Text:gsub("{name}", if person then Residents.shortName(person) else ""))
+end
+
+local function onCalledOut(userId: number, number: number, name: string?)
 	local callOut = TeamConfig.CallOuts[number]
+	local text = wordsOf(callOut, name)
 	for _, player in Players:GetPlayers() do
 		if player.UserId ~= userId then
 			continue
 		end
-		NoticeController.show(`{shortName(player.DisplayName)}: {callOut.Text}`, "Call")
+		NoticeController.show(`{shortName(player.DisplayName)}: {text}`, "Call")
 		MotionController.callOut(player, number)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		-- Someone hiding is under the floor, and their own message needs no marker.
@@ -50,7 +68,7 @@ local function onCalledOut(userId: number, number: number)
 				old:Destroy()
 			end
 			local marker = Create.marker("CallMarker", root, Theme.Call, 4.5, "Speech")
-			marker:FindFirstChild("Text").Text = callOut.Text
+			marker:FindFirstChild("Text").Text = text
 			task.delay(SHOW_SECONDS, marker.Destroy, marker)
 		end
 	end
@@ -109,7 +127,7 @@ function CallOutController.start()
 		setOpen(false)
 		remote:FireServer(number)
 	end
-	local keys = {}
+	local keys, buttons = {}, {}
 	for i, callOut in TeamConfig.CallOuts do
 		local button = Create.button({
 			Name = `Call{i}`,
@@ -121,6 +139,7 @@ function CallOutController.start()
 		button.Activated:Connect(function()
 			call(i)
 		end)
+		buttons[i] = button
 		keys[i] = Create.keycap({
 			Text = tostring(i),
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -128,6 +147,13 @@ function CallOutController.start()
 			Parent = button,
 		})
 	end
+	local function refreshButtons()
+		for i, button in buttons do
+			button.Visible = isUseful(TeamConfig.CallOuts[i])
+		end
+	end
+	SharedState.changed("Night"):Connect(refreshButtons)
+	refreshButtons()
 	local function refreshKeys()
 		for _, key in keys do
 			key.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
@@ -138,7 +164,7 @@ function CallOutController.start()
 	-- With the number keys nobody has to take their eyes off anything.
 	UserInputService.InputBegan:Connect(function(input: InputObject, isUsed: boolean)
 		local number = KEYS[input.KeyCode]
-		if number and gui.Enabled and not isUsed and TeamConfig.CallOuts[number] then
+		if number and gui.Enabled and not isUsed and buttons[number] and buttons[number].Visible then
 			call(number)
 		end
 	end)

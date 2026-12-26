@@ -97,8 +97,15 @@ function VoiceCast.common(config: any, customers: any): { Line }
 	return list
 end
 
--- What the guests of a night will say. It is part of the story, so it has to be ready.
-function VoiceCast.story(config: any, customers: any, night: any, finale: any): { Line }
+-- What the guests of a night will say, and the false regulars (`fakes`: Impostors.lines). It is part of the story, so it
+-- has to be ready.
+function VoiceCast.story(
+	config: any,
+	customers: any,
+	night: any,
+	finale: any,
+	fakes: { { Name: string, Say: { string } } }?
+): { Line }
 	local list, add = newList()
 	local characters = config.Characters
 	for _, guest in night.Guests or {} do
@@ -106,6 +113,9 @@ function VoiceCast.story(config: any, customers: any, night: any, finale: any): 
 		add(voice, customer.Story)
 		add(voice, customer.Lines.Thanks)
 		add(voice, customer.Lines.Refused)
+	end
+	for _, fake in fakes or {} do
+		add(characters[fake.Name], fake.Say)
 	end
 	if night.Finale then
 		add(characters.Attendant, finale.Lines)

@@ -13,6 +13,7 @@ local Net = require(Shared.Net)
 local Requests = require(script.Parent.Parent.Requests)
 local CCTVService = require(script.Parent.CCTVService)
 local CustomerService = require(script.Parent.CustomerService)
+local ResidentService = require(script.Parent.ResidentService)
 local ShiftService = require(script.Parent.ShiftService)
 
 local SHIFT_ONLY = { Shift = true }
@@ -73,7 +74,12 @@ local function onCallOut(player: Player, number: number)
 			mark(player, customer)
 		end
 	end
-	Net.remote(Net.Names.CalledOut):FireAllClients(player.UserId, number)
+	local name = nil
+	if callOut.Names then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		name = root and ResidentService.nearest(root.Position, TeamConfig.MarkRange)
+	end
+	Net.remote(Net.Names.CalledOut):FireAllClients(player.UserId, number, name)
 end
 
 -- From the cameras, where the player taps the customer they mean.

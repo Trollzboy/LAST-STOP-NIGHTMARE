@@ -38,7 +38,7 @@ Net.Names = table.freeze({
 	CameraView = "CameraView", -- server -> client: ({ camera, label, wrong, double } or nil to stop watching)
 	HandbookOpen = "HandbookOpen", -- server -> client: ()
 	PageOpen = "PageOpen", -- server -> client: (Id in PageConfig) the page they just found
-	CalledOut = "CalledOut", -- server -> client: (UserId of the player, number in TeamConfig.CallOuts)
+	CalledOut = "CalledOut", -- server -> client: (UserId of the player, number in TeamConfig.CallOuts, name of a regular or nil)
 	Cue = "Cue", -- server -> client: (name of a sound in SoundConfig)
 })
 

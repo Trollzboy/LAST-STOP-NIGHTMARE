@@ -326,27 +326,59 @@ case("Tomasz: his breaths are not alike, and never go backwards", function()
 	near(hers[1], hers[#hers], 0.1, "hers are")
 end)
 
-case("Maren: her cup stays level, wherever she looks", function()
+-- How far the cup in her hand is from level, in degrees, whatever she does. `tips`: a false one.
+local function cupOf(input: any, does: ((any, number) -> ())?): (number, number)
 	local skeleton = skeletonOf("Maren")
 	local figure = Figure.new(skeleton, MotionConfig.Styles.Maren, MotionConfig, 5)
-	local root = cf(0, -skeleton.ground, 0)
+	local least, most = math.huge, 0
+	local z = 0
 	for i = 1, 40 * 30 do
-		local look = v(6 * math.sin(i / 40), 4.5, -4)
-		local at = placed(
-			skeleton,
-			root,
-			figure:walk(root, { mode = "Stand", mustLook = true, look = look }, 1 / 30)
-		)
+		z -= if input.mode == "Step" then 5 / 30 else 0
+		local root = cf(0, -skeleton.ground, z)
+		if does then
+			does(figure, i)
+		end
+		input.look = v(6 * math.sin(i / 40), 4.5, z - 4)
+		local at = placed(skeleton, root, figure:walk(root, input, 1 / 30))
 		if i > 45 then
 			-- The cup lies in the hand from the little finger to the thumb: see mug() in tools/props/people.py.
-			local up = -at.RightWrist.ZVector
-			assert(
-				up.Y > math.cos(math.rad(4)),
-				`tipped by {math.deg(math.acos(up.Y))} degrees after {i / 30} s`
-			)
+			local tilt = math.deg(math.acos(math.clamp(-at.RightWrist.ZVector.Y, -1, 1)))
+			least, most = math.min(least, tilt), math.max(most, tilt)
 		end
 	end
-end)
+	return least, most
+end
+local ON_THE_WAY: { [string]: { input: any, does: ((any, number) -> ())? } } = {
+	["standing"] = { input = { mode = "Stand", mustLook = true } },
+	["walking"] = { input = { mode = "Step" } },
+	["with goods in her arm"] = {
+		input = { mode = "Step", isBusy = true },
+		does = function(figure)
+			figure.layers:hold("Cradle")
+		end,
+	},
+	["at a shelf"] = {
+		input = { mode = "Stand", isBusy = true },
+		does = function(figure, i)
+			figure.layers:hold("Browse")
+			if i % 60 == 0 then
+				figure.layers:play("Reach", v(1, 4, -2))
+			end
+		end,
+	},
+	["impatient at the counter"] = { input = { mode = "Stand", mustLook = true, patience = 0.1 } },
+}
+
+for what, does in ON_THE_WAY do
+	case(`Maren: her cup stays level {what}, and a false one's never is`, function()
+		local _, most = cupOf(table.clone(does.input), does.does)
+		assert(most < 5, `tipped by {most} degrees`)
+		local input = table.clone(does.input)
+		input.tips = true
+		local least, worst = cupOf(input, does.does)
+		assert(least > 25 and worst < 60, `between {least} and {worst} degrees`)
+	end)
+end
 
 ---------------------------------------------------------------- in the game
 

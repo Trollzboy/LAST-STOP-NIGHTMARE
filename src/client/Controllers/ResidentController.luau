@@ -88,7 +88,8 @@ end
 local function step()
 	local now = os.clock()
 	for model, radio in radios do
-		radio.loop:set(if now < radio.till and not model:GetAttribute("Hushed") then 1 else 0)
+		local isOff = model:GetAttribute("Hushed") or model:GetAttribute("Silent")
+		radio.loop:set(if now < radio.till and not isOff then 1 else 0)
 	end
 	for model, tone in tones do
 		tone.loop:set(if model:GetAttribute("Hushed") then 0 else 1)

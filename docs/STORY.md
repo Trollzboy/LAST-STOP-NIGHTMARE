@@ -35,9 +35,9 @@ Each night adds one new thing to play with and one piece of the story. Players f
 | Night | New to play with | What you learn |
 |---|---|---|
 | 1. Training | Two rules, no Attendant, no blackout | The job ad is dated 1989 |
-| 2. Small things | All four rules, missing stock, the rear exit | The last crew's shift notes stop in the middle of a sentence |
+| 2. Small things | Two more rules, so four, missing stock, the rear exit | The last crew's shift notes stop in the middle of a sentence |
 | 3. Camera four | The cameras show things that are not there, such as you, in a room you are not in | Someone has been watching the crews for years |
-| 4. Old customers | Blackouts. A regular who talks about 1989 as if it were last week | The road was moved. The first clerk's name |
+| 4. Old customers | Blackouts. Rule 5: somebody who only looks like a person you know ([IMPOSTORS.md](IMPOSTORS.md)). A regular who talks about 1989 as if it were last week | The road was moved. The first clerk's name |
 | 5. He comes in | The Attendant arrives early, and twice | Everyone he ever caught woke up safe |
 | 6. The last page | One customer breaks no rule and asks you not to serve them | A sale is permission. What the crews before you let through |
 | 7. Last stop | Everything at once. The final customer of the night is the Attendant | Your ending |

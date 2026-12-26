@@ -1420,7 +1420,7 @@ case("pay: the same for everyone, by the hours they were there", function()
 end)
 
 case("team: messages and titles are complete", function()
-	equal(#TeamConfig.CallOuts, 4, "one row of buttons")
+	equal(#TeamConfig.CallOuts, 5, "one row of buttons, and a number key for each")
 	local kinds = {}
 	for _, title in TeamConfig.Titles do
 		assert(title.Detail:find("{n}", 1, true) and title.Weight > 0)

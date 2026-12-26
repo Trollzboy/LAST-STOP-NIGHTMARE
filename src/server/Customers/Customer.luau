@@ -4,6 +4,8 @@
 	  customer.visit    business that ends when the visit is settled: the queue, the basket, the prompt
 	  customer.cleanup  the body itself, removed last
 
+	customer.fake is what is wrong with somebody who only looks like a regular (see ImpostorConfig), otherwise nil.
+
 	customer.tell and customer.habit say how this one behaves oddly (see AnomalyConfig). They stay on the
 	server. Nothing on the model may give them away except what a player can see it do.
 ]]
@@ -41,6 +43,7 @@ function Customer.new(archetypeName: string, archetype: any)
 		visit = Cleanup.new(),
 		tell = nil :: string?,
 		habit = nil :: any,
+		fake = nil :: any,
 		hasPaid = false,
 		seat = nil :: { beside: Vector3, stool: Vector3 }?, -- while they sit
 		isAway = false, -- in a room of the motel, where nobody can see or serve them
@@ -208,6 +211,11 @@ end
 
 function Customer:position(): Vector3
 	return self._root.Position
+end
+
+-- How far that is above the floor.
+function Customer:height(): number
+	return self._humanoid.HipHeight + self._root.Size.Y / 2
 end
 
 function Customer:face(target: Vector3)

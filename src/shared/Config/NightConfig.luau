@@ -26,7 +26,7 @@ return table.freeze({
 	{
 		Title = "Small things",
 		Minutes = 10,
-		Blurb = "All four rules. Watch the rear exit",
+		Blurb = "Two more rules. Watch the rear exit",
 		Rules = 4,
 		Events = { MissingStock = {}, UnlockedDoor = {} },
 		Budget = 0.45,
@@ -49,8 +49,8 @@ return table.freeze({
 	{
 		Title = "Old customers",
 		Minutes = 14,
-		Blurb = "Someone remembers 1989. The power is failing",
-		Rules = 4,
+		Blurb = "Someone remembers 1989. Someone only pretends",
+		Rules = 5,
 		Events = {
 			MissingStock = {},
 			UnlockedDoor = {},
@@ -68,7 +68,7 @@ return table.freeze({
 		Title = "He comes in",
 		Minutes = 16,
 		Blurb = "He is early tonight, and he will be back",
-		Rules = 4,
+		Rules = 5,
 		Events = {
 			MissingStock = {},
 			UnlockedDoor = {},
@@ -86,7 +86,7 @@ return table.freeze({
 		Title = "The last page",
 		Minutes = 18,
 		Blurb = "Listen to what they ask you for",
-		Rules = 4,
+		Rules = 5,
 		Events = {
 			MissingStock = {},
 			UnlockedDoor = {},
@@ -106,7 +106,7 @@ return table.freeze({
 		Title = "Last stop",
 		Minutes = 18,
 		Blurb = "Everything at once. Someone wants to clock out",
-		Rules = 4,
+		Rules = 5,
 		Events = {
 			MissingStock = {},
 			UnlockedDoor = {},
@@ -127,7 +127,7 @@ return table.freeze({
 		Title = "Endless night",
 		Minutes = 18,
 		Blurb = "The night shift goes on. Everything can happen",
-		Rules = 4,
+		Rules = 5,
 		Doubles = { Chance = 0.12 },
 	},
 })
