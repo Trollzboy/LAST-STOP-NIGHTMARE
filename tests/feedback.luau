@@ -1066,7 +1066,15 @@ case("every prompt in the game answers within 0.3 seconds", function()
 	use("a room without linen", ofRoom("MotelRoom"))
 	use("linen", tagged(engine, "LinenCart")[1])
 	use("a room", ofRoom("MotelRoom"))
-	command(engine, p, "Mechanic:Next")
+	waitUntil(engine, 200, "a free pump", function() -- cars that nobody serves are standing there
+		command(engine, p, "Mechanic:Next")
+		for _, car in tagged(engine, "Vehicle") do
+			if car:GetAttribute("Fault") then
+				return car
+			end
+		end
+		return nil
+	end)
 	local broken = waitUntil(engine, 90, "a broken car", function()
 		return tagged(engine, "Repair")[1]
 	end)

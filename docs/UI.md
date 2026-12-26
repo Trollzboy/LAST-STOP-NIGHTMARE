@@ -124,7 +124,7 @@ Sizes are in units. `UI/Responsive.luau` makes them 0.75 pixels each on a phone 
 | `Create.button` | `Primary`, `Secondary`, `Danger`, `Quiet`, `Selected`, `Paper`. Each has its own look when pointed at, pressed, switched off and chosen with a gamepad |
 | `Icons` | Icons drawn from plain frames: nothing to upload, sharp at every size |
 | `Modal` | Windows. One at a time, the rest dimmed. Closes with the button, a tap beside it, B on a gamepad, or danger. With `IsClear` the rest is not dimmed and the window sits low, so a change of the picture can be seen: Options uses it |
-| `ListScreen` | A window with a list: upgrades, achievements, pages |
+| `ListScreen` | A window with a list: upgrades, achievements, pages, jobs |
 | `Pointer` | The arrow in a message that turns to a place in the world |
 | `Dock` | The buttons at the top right, with the keys H, C, Q and O. Small during a shift |
 | `Cursor` | Whether the mouse turns the view or points at things. Tab changes it |
