@@ -490,6 +490,9 @@ function Bot:_repair(): boolean
 	local beside = roblox.Vector3.new(0, 0, -4)
 	if not work:GetAttribute("Wants") then
 		self:_goTo(work, beside)
+		if not work.Parent then
+			return true -- it has given up and gone meanwhile
+		end
 		self:_prompt(work)
 	end
 	local needs = work.Parent and work:GetAttribute("Wants")

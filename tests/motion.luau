@@ -1045,7 +1045,8 @@ case("nothing is left when everyone has gone, and what the server sends for it i
 	local more = Play.countObjects(engine) - objects
 	assert(more < 60, `{more} more objects than before`)
 	for _, part in engine.workspace:GetDescendants() do
-		assert(part.Name ~= "Clothing" and part.Name ~= "Goods", `{part:GetFullName()} is left`)
+		local isUniform = part.Parent.Name == "Uniform" -- the players are still there, and dressed for their job
+		assert(isUniform or part.Name ~= "Clothing" and part.Name ~= "Goods", `{part:GetFullName()} is left`)
 	end
 	assertClean(engine)
 end)

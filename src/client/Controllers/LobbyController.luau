@@ -322,10 +322,15 @@ function LobbyController.start()
 	local tonight = Create.panel({
 		Name = "Tonight",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -Dock.Width, 0, Theme.TopBar + 4), -- beside the column of buttons, not under it
 		Size = UDim2.fromOffset(SIDE_WIDTH, 0),
 		Parent = gui,
 	})
+	Responsive.onResize(
+		function() -- beside the column of buttons, not under it; on a phone, clear of the jump button too
+			local x = if Responsive.isCompact() then -JUMP_ROOM else 0
+			tonight.Position = UDim2.new(1, x - Dock.Width, 0, Theme.TopBar + 4)
+		end
+	)
 	createNight(tonight)
 	local job = Create.button({
 		Name = "Job",

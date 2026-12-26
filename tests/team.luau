@@ -377,7 +377,7 @@ case("goals: counted by the server as the crew works, and settled in the results
 		-- What you earned comes first, and is yours alone.
 		local crew = {}
 		for _, line in all do
-			if not line:find("your own job", 1, true) then
+			if not line:find("your own job", 1, true) and not line:find("^You earned") then -- the bonus is in it
 				table.insert(crew, line)
 			end
 		end
