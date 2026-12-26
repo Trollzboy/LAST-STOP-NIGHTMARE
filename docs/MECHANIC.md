@@ -31,7 +31,14 @@ You stand outside, in the light of the canopy, with your back to the road and a 
 
 They come from Night 2 on, **instead of** a car that wants fuel, so a night does not get busier. There is never more than one at a time, because it keeps its pump until it is repaired. The other pump goes on.
 
-NUMBERS
+Measured with robots, three nights of 18 minutes for each size of crew:
+
+| Players | Cars that are broken | How long drivers wait | Broken in a night | Repaired | Customers who left | Grade |
+|---|---|---|---|---|---|---|
+| 1 | 10% | 2.4 times as long | 0 to 2 | all | 0 or 1 | S |
+| 2 | 16% | 1.8 times | 1 or 2 | all | 0 or 1 | A, A, S |
+| 3 | 20% | 1.5 times | 4 or 5 | all | 0 or 1 | S |
+| 4 | 22% | 1.4 times | 5 to 7 | all | 0 | S |
 
 These are robots that never get lost or distracted. Real players will let more drivers leave.
 

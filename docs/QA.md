@@ -8,9 +8,9 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 82 parts | 517 passed, 0 failed |
+| Whole suite | All systems, in 110 parts | 723 passed, 0 failed |
 | Screens | 30 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
-| More screen sizes | The same 29 on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
+| More screen sizes | 29 of them on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
 | Touch | What lies under the jump button, and what catches the thumb that walks | 0 faults after two fixes |
 | Doing everything wrong | 12 evenings of 7 minutes, two shifts each, with the new keys for running, crouching and light: four players press any button, use anything, turn their phones, leave and return, with up to 0.4 s delay. 27 more evenings before the first-person work | No error, nobody stuck, nothing left behind |
 | Memory | 1, 3 and 5 nights in a row with four players | 40 MB each time, for the server and four players together. It does not grow. Before the first-person work it was 37 |
