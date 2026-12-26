@@ -22,8 +22,9 @@ PICTURES = {
     "3-guest": {"shot": "late", "frame": 26, "lens": 0.86, "text": "CHECK-IN WAS FORTY YEARS AGO."},
     "4-phone": {"shot": "carrier", "frame": 24, "lens": 0.86, "text": "DO NOT ANSWER IT."},
     "5-locker": {"shot": "search", "frame": 50, "lens": 0.9, "text": "HOLD YOUR BREATH."},
-    "icon": {"shot": "late", "frame": 24, "size": (1024, 1024), "lens": 0.62, "logo": (0.5, 0.17, 0.86)},
+    "icon": {"shot": "late", "frame": 24, "size": (1024, 1024), "lens": 0.6, "logo": (0.5, 0.2, 0.88), "shot_with": {"exposure": 3.6}},
 }
+YARD = {"late": 0.4, "carrier": 0.4}  # the film stands them on the floor of the store. The ground outside is lower
 WIDE = 1920 / 804  # the shape the shots were made for
 
 
@@ -41,7 +42,13 @@ def shot_for(row):
         eye, look, fov, *roll = film(t)
         return (eye, look, math.degrees(2 * math.atan(math.tan(math.radians(fov) / 2) * shape)), *roll)
 
+    def lower(actor):
+        at, down = actor["at"], YARD.get(row["shot"], 0)
+        return actor | {"at": lambda t: (lambda p: (p[0], p[1] - down, *p[2:]))(at(t) if callable(at) else at)}
+
     shot["camera"], shot["blur"] = camera, 0
+    shot["actors"] = [lower(a) for a in shot.get("actors", [])]
+    shot.update(row.get("shot_with", {}))
     return shot
 
 
@@ -79,6 +86,8 @@ def finish(work, out, name):
         return np.clip(np.stack(ground, -1), 0, 1)
 
     if "logo" in row:
+        title.title(0, 60)
+        title.STATE["tag"] = title.STATE["tag"] * 0  # the name alone
         light = lay(title.title(6.2, 60), *row["logo"])
         shade = title.glow(light.max(-1), h * 0.03)[..., None]
         c = c * (1 - 0.55 * np.clip(shade * 1.6, 0, 1))

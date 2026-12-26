@@ -557,7 +557,11 @@ case("the game itself is the same with and without moving bodies", function()
 				-- While they get onto a stool, only screens know where they are.
 				local root = model:GetAttribute("WalkAt") and model:GetAttribute("WalkTo")
 					or model.HumanoidRootPart.CFrame
-				table.insert(line, `{model:GetAttribute("VisitId")}: {root} {model.Humanoid.WalkSpeed}`)
+				-- To a thousandth of a stud: putting a body on a stool and back rounds the last digits differently.
+				local place = tostring(root):gsub("%-?[%d%.e%-]+", function(number)
+					return string.format("%.3f", assert(tonumber(number)) + 0.00001)
+				end)
+				table.insert(line, `{model:GetAttribute("VisitId")}: {place} {model.Humanoid.WalkSpeed}`)
 			end
 			table.insert(lines, table.concat(line, " | "))
 		end
