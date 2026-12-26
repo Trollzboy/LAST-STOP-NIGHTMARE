@@ -28,7 +28,7 @@ function JobController.open()
 end
 
 function JobController.start()
-	screen = ListScreen.new("Jobs", "Choose your job", 408)
+	screen = ListScreen.new("Jobs", "Choose your job", 444)
 	screen.detail.Text = "Everyone can do everything. In your own job you are faster and earn a small bonus."
 	local remote = Net.remote(Net.Names.ChooseJob)
 	local localPlayer = Players.LocalPlayer

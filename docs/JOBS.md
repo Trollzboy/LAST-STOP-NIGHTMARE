@@ -57,7 +57,7 @@ The server knows each player's job as the attribute `Trade` and decides alone ab
 - [ ] Two players with different bodies, one of them tall or wide.
 - [ ] As a mechanic, hold the button at the generator. It should take clearly less long than as a clerk. **This is the one thing here I could only simulate.**
 - [ ] Leave, come back: you still have your job.
-- [ ] On a phone: the window can be scrolled to the fourth job.
+- [ ] On a phone: the window can be scrolled to the fourth job. On a computer all four fit.
 
 ## Known limits
 
