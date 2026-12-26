@@ -39,6 +39,13 @@ local THINGS = {
 		place = MotionConfig.TrayPlace,
 		own = OwnView.linen,
 	},
+	CarPart = {
+		attribute = "Part",
+		from = Vector3.new(0, -0.9, -0.3),
+		tilt = 0,
+		place = MotionConfig.TrayPlace,
+		own = OwnView.part,
+	},
 }
 
 local CarryController = {}

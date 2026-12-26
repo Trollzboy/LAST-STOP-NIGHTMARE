@@ -2,7 +2,12 @@
 	What needs doing at the station right now, most urgent first. The crew list, the alert under the clock and the
 	marks in the world all show this one list, so they never disagree. Pure.
 ]]
+local JobConfig = require("../Config/JobConfig")
+local RepairConfig = require("../Config/RepairConfig")
+
 local Objectives = {}
+
+Objectives.UNKNOWN = "Unknown" -- of a broken car nobody has looked at
 
 export type Facts = {
 	hasPower: boolean,
@@ -14,6 +19,8 @@ export type Facts = {
 	calls: { number }?, -- rooms that ask for towels
 	used: { number }?, -- rooms that need clean linen
 	cars: number, -- waiting for a player, not for the pump
+	repair: string?, -- the part a broken car needs, or UNKNOWN
+	trade: string?, -- this player's own job: an Id in JobConfig
 	areCamerasDown: boolean,
 	emptyShelves: number,
 	lowShelves: number, -- not empty, but nearly
@@ -32,6 +39,27 @@ export type Objective = {
 
 local function roomsOf(numbers: { number }): string
 	return if #numbers == 1 then `room {numbers[1]}` else `rooms {table.concat(numbers, ", ")}`
+end
+
+-- What is wrong with the station comes first, then what is urgent, and of each the player's own job before the rest.
+local function sort(list: { Objective }, trade: string?): { Objective }
+	local own = {}
+	for _, job in JobConfig.Jobs do
+		if job.Id == trade then
+			for _, id in job.Tasks do
+				own[id] = true
+			end
+		end
+	end
+	local places = {}
+	for i, objective in list do
+		local rank = if objective.alert then 0 elseif objective.isUrgent then 2 else 4
+		places[objective] = (rank + (if rank > 0 and own[objective.id] then 0 else 1)) * 100 + i
+	end
+	table.sort(list, function(a, b)
+		return places[a] < places[b]
+	end)
+	return list
 end
 
 function Objectives.list(facts: Facts): { Objective }
@@ -97,6 +125,17 @@ function Objectives.list(facts: Facts): { Objective }
 			mark = "Car waiting",
 		})
 	end
+	if facts.repair then
+		local part = RepairConfig.Parts[facts.repair]
+		table.insert(list, {
+			id = "Repair",
+			text = "Broken car",
+			value = if part then `needs {part.One}` else "look at it",
+			icon = "Wrench",
+			isUrgent = true,
+			mark = "Broken car",
+		})
+	end
 	local calls, used = facts.calls or {}, facts.used or {}
 	if #calls > 0 then
 		table.insert(list, {
@@ -152,7 +191,7 @@ function Objectives.list(facts: Facts): { Objective }
 			isUrgent = false,
 		})
 	end
-	return list
+	return sort(list, facts.trade)
 end
 
 function Objectives.countUrgent(list: { Objective }): number

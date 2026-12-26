@@ -19,7 +19,8 @@ return table.freeze({
 
 	--[[
 		Coins for one player. Everyone is paid the same for each hour they were there, however much they did
-		and however many they are, so nobody competes for customers.
+		and however many they are, so nobody competes for customers. Work in the own job adds a small bonus on top:
+		see JobConfig.
 	]]
 	Pay = table.freeze({
 		PerHour = 10,
@@ -36,6 +37,7 @@ return table.freeze({
 		{ Kind = "Poured", Title = "Keeper of the pot", Detail = "{n} at the coffee counter", Weight = 1.6 },
 		{ Kind = "Hosted", Title = "Night clerk", Detail = "{n} at the motel", Weight = 1.7 },
 		{ Kind = "Refueled", Title = "Pump captain", Detail = "refueled {n}", Weight = 1 },
+		{ Kind = "Repaired", Title = "Roadside saver", Detail = "repaired {n}", Weight = 1.8 },
 		{ Kind = "Restocked", Title = "Shelf filler", Detail = "stocked {n} items", Weight = 1 },
 	},
 })

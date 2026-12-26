@@ -43,6 +43,7 @@ require(Services.DataService).start()
 require(Services.NightService).start() -- before the services that ask what tonight is like
 require(Services.UpgradeService).start() -- before the services that use its numbers
 require(Services.ProgressService).start()
+require(Services.JobService).start() -- before the services that ask who has which job
 require(Services.TeamService).start()
 require(Services.PowerService).start()
 require(Services.CrewService).start()
@@ -55,6 +56,7 @@ require(Services.RegisterService).start()
 require(Services.FuelService).start()
 require(Services.CoffeeService).start()
 require(Services.MotelService).start()
+require(Services.RepairService).start()
 require(Services.ReportService).start()
 require(Services.CCTVService).start()
 -- After the services its customers use, so that at the end of a shift customers go first.

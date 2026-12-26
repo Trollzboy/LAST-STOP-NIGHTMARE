@@ -12,6 +12,7 @@ local ShiftConfig = require(Shared.Config.ShiftConfig)
 local StationConfig = require(Shared.Config.StationConfig)
 local TeamConfig = require(Shared.Config.TeamConfig)
 local Goals = require(Shared.Logic.Goals)
+local Trades = require(Shared.Logic.Trades)
 local WorkLog = require(Shared.Logic.WorkLog)
 local SharedState = require(Shared.SharedState)
 local Server = script.Parent.Parent
@@ -19,6 +20,7 @@ local Notify = require(Server.Notify)
 local Presence = require(Server.Presence)
 local TestMode = require(Server.TestMode)
 local EconomyService = require(script.Parent.EconomyService)
+local JobService = require(script.Parent.JobService)
 local NightService = require(script.Parent.NightService)
 local ShiftService = require(script.Parent.ShiftService)
 
@@ -28,6 +30,7 @@ local CREDITS = {
 	Served = "Served",
 	ServedAnomaly = "Served",
 	Refueled = "Refueled",
+	Repaired = "Repaired",
 	Reported = "Reported",
 }
 local LOSSES = { WalkedOut = true, RefusedWrongly = true, ReportedWrongly = true }
@@ -62,6 +65,7 @@ end
 function TeamService.credit(player: Player, kind: string, amount: number?)
 	if log then
 		log:add(player.UserId, kind, amount or 1)
+		log:reward(player.UserId, Trades.points(JobService.of(player), kind) * (amount or 1))
 		goals:add(kind, amount or 1)
 		publish()
 	end
@@ -84,7 +88,8 @@ local function settle(summary)
 	local done = goals:countDone()
 	for _, worker in summary.crew do
 		local pay = WorkLog.pay(TeamConfig.Pay, worker.hours, night, summary.station.grade, done)
-		worker.pay = math.floor(pay * NightService.worth() + 0.5)
+		worker.bonus = Trades.bonus(log:rewards(worker.key)) -- for work in their own job. Part of the pay
+		worker.pay = math.floor((pay + worker.bonus) * NightService.worth() + 0.5)
 		worker.title = titles[worker.key]
 		worker.work = log:counts(worker.key)
 	end
@@ -95,6 +100,9 @@ function TeamService.start()
 	EconomyService.onOutcome(function(outcome, player)
 		if player and CREDITS[outcome] then
 			TeamService.credit(player, CREDITS[outcome])
+			if outcome == "Repaired" then
+				TeamService.count("Refueled") -- the goal is about cars, whatever they came for
+			end
 		elseif LOSSES[outcome] then
 			TeamService.count("WalkedOut")
 		end

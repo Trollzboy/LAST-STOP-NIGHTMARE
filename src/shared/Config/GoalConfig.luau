@@ -23,7 +23,7 @@ return table.freeze({
 				Scales = true,
 				Text = "Serve {n} customers",
 			},
-			{ Id = "Refueled", Kind = "Reach", Need = 5, Scales = true, Text = "Refuel {n} cars" },
+			{ Id = "Refueled", Kind = "Reach", Need = 5, Scales = true, Text = "Send off {n} cars" },
 			{
 				Id = "Restocked",
 				Kind = "Reach",

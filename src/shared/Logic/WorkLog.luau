@@ -3,13 +3,25 @@ local WorkLog = {}
 WorkLog.__index = WorkLog
 
 function WorkLog.new()
-	return setmetatable({ _done = {} :: { [any]: { [string]: number } } }, WorkLog)
+	return setmetatable({
+		_done = {} :: { [any]: { [string]: number } },
+		_rewards = {} :: { [any]: number },
+	}, WorkLog)
 end
 
 function WorkLog:add(key: any, kind: string, amount: number)
 	local mine = self._done[key] or {}
 	self._done[key] = mine
 	mine[kind] = (mine[kind] or 0) + amount
+end
+
+-- Points towards the bonus for work in the own job. See Logic/Trades.
+function WorkLog:reward(key: any, points: number)
+	self._rewards[key] = (self._rewards[key] or 0) + points
+end
+
+function WorkLog:rewards(key: any): number
+	return self._rewards[key] or 0
 end
 
 function WorkLog:count(key: any, kind: string): number

@@ -30,6 +30,7 @@ local HONKS_AT = 0.5 -- of a driver's patience
 local CRUISE = 26 -- studs a second
 local LAMPS = 5 -- of the lamps that go out in a blackout are heard
 local STATION = 150 -- studs from the generator
+local WORK_REACH = 6 -- studs from the engine to whoever works on it
 local ACTS = { Key = "Scan", Till = "Till", Card = "Card" } -- what hands do at the register
 
 local WorldSoundController = {}
@@ -169,6 +170,9 @@ local function watchPlayer(player: Player)
 	onAttribute(player, "Linen", function(now)
 		play(if now then "Take" else "PutDown")
 	end)
+	onAttribute(player, "Part", function(now)
+		play(if now then "BoxUp" else "BoxDown")
+	end)
 	onAttribute(player, "Key", function()
 		play("KeysJingle")
 	end)
@@ -224,6 +228,7 @@ end
 local cars: { [Model]: { idle: any, roll: any, last: Vector3?, speed: number, stoppedAt: number } } = {}
 local breaths: { [Model]: any } = {}
 local cranks: { [BasePart]: any } = {}
+local wrenches: { [BasePart]: any } = {} -- by where a broken car is worked on
 
 local function ringPumpBell()
 	Sounds.play("PumpBell")
@@ -289,6 +294,21 @@ local function addCar(model: Model)
 	announce(model)
 end
 
+-- Somebody has their hands on this broken car.
+local function isWorkedOn(part: BasePart): boolean
+	for _, player in Players:GetPlayers() do
+		local at = player:GetAttribute("DoingAt")
+		if
+			player:GetAttribute("Doing") == "Repair"
+			and at
+			and (at - part.Position).Magnitude < WORK_REACH
+		then
+			return true
+		end
+	end
+	return false
+end
+
 local function step(dt: number)
 	local now = os.clock()
 	for model, car in cars do
@@ -317,6 +337,9 @@ local function step(dt: number)
 	for _, crank in cranks do
 		crank:set(if isCranking then 1 else 0)
 	end
+	for part, wrench in wrenches do
+		wrench:set(if isWorkedOn(part) then 1 else 0)
+	end
 end
 
 function WorldSoundController.start()
@@ -329,6 +352,14 @@ function WorldSoundController.start()
 	each(RuntimeTags.Customer, watchGoods)
 	each(MapTags.Generator, function(part: BasePart)
 		cranks[part] = Sounds.from("Crank", part)
+	end)
+	each(RuntimeTags.Repair, function(part: BasePart)
+		wrenches[part] = Sounds.from("Wrench", part)
+	end, function(part)
+		if wrenches[part] then
+			wrenches[part]:destroy()
+			wrenches[part] = nil
+		end
 	end)
 	each(RuntimeTags.Vehicle, addCar, function(model)
 		if cars[model] then

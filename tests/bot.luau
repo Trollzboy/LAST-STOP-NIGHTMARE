@@ -28,7 +28,7 @@ function Bot.new(engine, player, options)
 		engine = engine,
 		player = player,
 		tapSeconds = 0.8,
-		jobs = { register = true, fuel = true, stock = true, coffee = true, motel = true },
+		jobs = { register = true, fuel = true, stock = true, coffee = true, motel = true, repair = true },
 		mistakes = 0, -- how many times to pick the wrong change on purpose
 		judges = true, -- false serves everyone, whatever they look like
 		careful = true, -- false ignores the Attendant and every other event
@@ -481,6 +481,35 @@ function Bot:_clerk(): boolean
 	return true
 end
 
+-- Looks at a broken car, gets the part and fits it. Returns whether there was one for this bot.
+function Bot:_repair(): boolean
+	local work = tagged(self.engine, "Repair")[1]
+	if not work or not self:_isNearest(work) and not self.player:GetAttribute("Part") then
+		return false
+	end
+	local beside = roblox.Vector3.new(0, 0, -4)
+	if not work:GetAttribute("Wants") then
+		self:_goTo(work, beside)
+		self:_prompt(work)
+	end
+	local needs = work.Parent and work:GetAttribute("Wants")
+	if needs and self.player:GetAttribute("Part") ~= needs then
+		for _, bench in self:_find("PartsBench") do
+			if bench:GetAttribute("Part") == needs then
+				self:_goTo(bench, roblox.Vector3.new(0, 0, 3))
+				self:_prompt(bench)
+			end
+		end
+	end
+	if work.Parent and needs then
+		self:_goTo(work, beside)
+		if work.Parent then
+			self:_prompt(work)
+		end
+	end
+	return true
+end
+
 function Bot:_serve()
 	local register = self:_find("Register")[1]
 	self:_goTo(register, roblox.Vector3.new(4, 0, 0))
@@ -581,6 +610,9 @@ function Bot:_work()
 				return
 			end
 		end
+	end
+	if self.jobs.repair and self:_repair() then
+		return
 	end
 	if self.jobs.stock and self:_restock(0) then
 		return

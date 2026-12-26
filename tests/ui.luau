@@ -15,7 +15,7 @@ local Tour = require("./tour")
 local case, equal, near = Check.case, Check.equal, Check.near
 local gui, item, press, isShowing = Play.gui, Play.item, Play.press, Play.isShowing
 
-local SCREENS = 29 -- that the tour visits
+local SCREENS = 30 -- that the tour visits
 local ROUNDING = 0.5 -- pixels of extra text size that must still fit, because Roblox may draw a little wider
 
 local function client(engine): any

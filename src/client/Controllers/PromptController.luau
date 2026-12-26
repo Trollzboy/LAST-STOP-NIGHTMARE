@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage.Shared
 local StationConfig = require(Shared.Config.StationConfig)
 local Handles = require(Shared.Logic.Handles)
 local PromptHints = require(Shared.Logic.PromptHints)
+local Trades = require(Shared.Logic.Trades)
 local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
 local Sounds = require(Client.Audio.Sounds)
@@ -68,9 +69,20 @@ local function hintFor(prompt: ProximityPrompt): PromptHints.Hint?
 		hasLinen = localPlayer:GetAttribute("Linen") == true,
 		room = part and part:GetAttribute("Room"),
 		roomState = part and part:GetAttribute("State"),
+		part = localPlayer:GetAttribute("Part"),
+		lies = part and part:GetAttribute("Part"),
 		cups = part and part:GetAttribute("Cups"),
 		isBrewing = part and part:GetAttribute("Brewing") == true,
 	})
+end
+
+-- In their own job a player's hands are quicker. How long a button is held is up to the player's device.
+local function setPace(prompt: ProximityPrompt)
+	local seconds = prompt:GetAttribute("HoldSeconds")
+	if seconds then
+		local trade = Players.LocalPlayer:GetAttribute("Trade")
+		prompt.HoldDuration = seconds * Trades.holdShare(trade, prompt:GetAttribute("Kind"))
+	end
 end
 
 -- Dimmed when pressing it would not do anything yet.
@@ -222,6 +234,7 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	local heldSince: number? = nil
 	local advice: number? = nil -- since when it says "Keep holding"
 	local function refresh()
+		setPace(prompt)
 		hint = hintFor(prompt)
 		local isBlocked = hint ~= nil and hint.isBlocked == true
 		local isAdvising = advice ~= nil and not isBlocked
@@ -265,6 +278,7 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	local connections = {
 		prompt:GetPropertyChangedSignal("ActionText"):Connect(refresh),
 		prompt:GetPropertyChangedSignal("ObjectText"):Connect(refresh),
+		prompt:GetAttributeChangedSignal("HoldSeconds"):Connect(refresh),
 		prompt.PromptButtonHoldBegan:Connect(function()
 			heldSince = os.clock()
 			advice = nil
@@ -395,7 +409,7 @@ function PromptController.start()
 		arrange()
 	end
 	Responsive.onResize(arrange)
-	for _, name in { "BoxCount", "Tray", "Linen", "Key" } do
+	for _, name in { "BoxCount", "Tray", "Linen", "Key", "Part", "Trade" } do
 		Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(refreshAll)
 	end
 	SharedState.changed("Upgrades"):Connect(refreshAll)

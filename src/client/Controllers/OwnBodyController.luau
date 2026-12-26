@@ -41,7 +41,8 @@ local CLOTHES = {
 }
 
 local BOX = "StockBox"
-local CARRIED = { [BOX] = true, CoffeeTray = true, LinenPile = true, RoomKey = true }
+local UNIFORM = "Uniform" -- see UniformController
+local CARRIED = { [BOX] = true, CoffeeTray = true, LinenPile = true, RoomKey = true, CarPart = true }
 local MOST_THICK = { UpperArm = 0.76, LowerArm = 0.6, Hand = 0.58 } -- studs
 
 local OwnBodyController = {}
@@ -60,7 +61,7 @@ local function hiding(item: Instance, character: Model): number
 	end
 	local holder: Instance? = part
 	while holder and holder ~= character do
-		if CARRIED[holder.Name] then
+		if CARRIED[holder.Name] or holder.Name == UNIFORM then
 			return 0
 		elseif holder:IsA("Accessory") then
 			return if CLOTHES[holder.AccessoryType] then 0 else 1

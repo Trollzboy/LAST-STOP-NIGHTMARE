@@ -535,6 +535,8 @@ SoundConfig.Sounds = {
 	},
 	PumpFlow = { Files = files("PumpFlow", 1), Group = "World", Level = -7, Near = 12, Far = 90 },
 	Crank = { Files = files("Crank", 1), Group = "World", Level = -5, Near = 12, Far = 100 },
+	-- The same machine, faster and smaller: a wrench on a broken car.
+	Wrench = { Files = files("Crank", 1), Group = "World", Level = -9, Speed = 1.7, Near = 9, Far = 60 },
 	Breath = {
 		Files = files("Breath", 1),
 		Group = "World",

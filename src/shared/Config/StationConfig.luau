@@ -14,6 +14,7 @@ return table.freeze({
 	Reputation = table.freeze({
 		Served = 2,
 		Refueled = 2,
+		Repaired = 3,
 		WalkedOut = -8,
 		SoldOut = -2,
 		WrongChange = -3,

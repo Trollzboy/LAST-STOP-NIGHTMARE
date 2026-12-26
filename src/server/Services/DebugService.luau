@@ -85,6 +85,13 @@ local function execute(player: Player, command: string)
 				else "The desk is taken, or no room is free"
 			Notify.player(player, answer, "Info")
 		end
+	elseif kind == "Mechanic" then
+		-- "Mechanic:Next" brings a broken car.
+		if SharedState.get("State") == "Shift" then
+			local isComing = CustomerService.breakDown()
+			local answer = if isComing then "Test: a broken car is coming" else "No pump is free now"
+			Notify.player(player, answer, "Info")
+		end
 	elseif kind == "Resident" then
 		ResidentService.show(name)
 	elseif kind == "Ghost" then

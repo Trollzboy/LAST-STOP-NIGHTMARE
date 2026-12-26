@@ -2,7 +2,7 @@
 	Moves the body of a player on top of the animation of their own avatar: leaning, looking, landing, and what
 	their hands do. Their legs, their speed and the controls stay exactly as they are.
 
-	Attributes of the player: BoxCount, Tray, Linen, Key, Job, Doing and DoingAt (what a button is held for), Act with ActAt and
+	Attributes of the player: BoxCount, Tray, Linen, Part, Key, Job, Doing and DoingAt (what a button is held for), Act with ActAt and
 	ActSerial (something done once), Downed, Hunted, Pace, Flashlight.
 
 	The player's own body is seen from inside: its chest stays out of the view, and its hands work where the eyes
@@ -187,8 +187,13 @@ function Person:update(dt: number, weight: number, others: { BasePart })
 	local eye = if isLocal then OwnView.eye else nil
 	local pace = if isLocal then OwnView.pace else self.player:GetAttribute("Pace")
 	local hasLinen = self.player:GetAttribute("Linen") ~= nil
-	local isFlat = hasLinen or self.player:GetAttribute("Tray") ~= nil
-	local own = if hasLinen then OwnView.linen elseif isFlat then OwnView.tray else OwnView.box
+	local hasPart = self.player:GetAttribute("Part") ~= nil
+	local isFlat = hasLinen or hasPart or self.player:GetAttribute("Tray") ~= nil
+	local own = if hasPart
+		then OwnView.part
+		elseif hasLinen then OwnView.linen
+		elseif isFlat then OwnView.tray
+		else OwnView.box
 	local seen = if isFlat then TRAY else BOX
 	local played = body:read()
 	-- A leg that points forward looks up or down by the same angle. Which of the two does not matter.

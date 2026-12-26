@@ -25,6 +25,7 @@ local NO_ARGS = table.freeze({ n = 0 })
 -- What someone looks like while they hold the button: poses in MotionConfig. Anything else is one hand.
 local HOLDS = table.freeze({
 	Generator = "Generator",
+	Repair = "Repair",
 	Revive = "Revive",
 	Shelf = "Shelf",
 	SupplyCrate = "SupplyCrate",
@@ -43,7 +44,7 @@ type Options = {
 	NeedsSight: boolean?, -- not offered through a wall
 	HandsFree: boolean?, -- nobody reaches out for it: talking
 }
-type Changes = { ActionText: string?, ObjectText: string?, Enabled: boolean? }
+type Changes = { ActionText: string?, ObjectText: string?, HoldSeconds: number?, Enabled: boolean? }
 
 local InteractionService = {}
 
@@ -86,6 +87,12 @@ local function letAllGo(entry: Entry)
 	end
 end
 
+-- The same for everybody. A player whose own job it is holds it shorter: their device does that. See PromptController.
+local function setHold(prompt: ProximityPrompt, seconds: number)
+	prompt.HoldDuration = seconds
+	prompt:SetAttribute("HoldSeconds", seconds)
+end
+
 function InteractionService.attach(part: BasePart, options: Options)
 	local handler = handlers[options.Kind]
 	assert(handler, `{part:GetFullName()} has no usable interaction (Kind = {options.Kind})`)
@@ -95,7 +102,7 @@ function InteractionService.attach(part: BasePart, options: Options)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = options.ActionText or "Use"
 	prompt.ObjectText = options.ObjectText or ""
-	prompt.HoldDuration = options.HoldSeconds or 0
+	setHold(prompt, options.HoldSeconds or 0)
 	prompt.MaxActivationDistance = range
 	prompt.RequiresLineOfSight = options.NeedsSight == true
 	if options.SecondKey then
@@ -168,6 +175,9 @@ function InteractionService.update(part: BasePart, changes: Changes)
 	end
 	entry.prompt.ActionText = changes.ActionText or entry.prompt.ActionText
 	entry.prompt.ObjectText = changes.ObjectText or entry.prompt.ObjectText
+	if changes.HoldSeconds then
+		setHold(entry.prompt, changes.HoldSeconds)
+	end
 	if changes.Enabled ~= nil then
 		entry.enabled = changes.Enabled
 		refresh(part)

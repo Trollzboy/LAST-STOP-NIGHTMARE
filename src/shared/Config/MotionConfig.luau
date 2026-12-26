@@ -1052,6 +1052,20 @@ local Poses = {
 		Faces = true,
 		Sway = { What = "Right", By = { 0, 0.14, -0.3 }, Every = 0.62 },
 	},
+	-- Bent over an engine or a wheel, and it takes strength.
+	Repair = {
+		Order = 6,
+		In = 0.22,
+		Out = 0.28,
+		Right = "At",
+		Left = "At",
+		RightOut = 30,
+		LeftOut = 18,
+		Crouch = 0.16,
+		Chest = { -26, 0, 0 },
+		Faces = true,
+		Sway = { What = "Right", By = { 0.12, 0.09, -0.06 }, Every = 0.85 },
+	},
 	Revive = {
 		Order = 6,
 		In = 0.25,

@@ -209,6 +209,21 @@ return table.freeze({
 			SpreadAngle = Vector2.new(10, 10),
 			Rotation = NumberRange.new(0, 360),
 		},
+		-- From under the hood of a car without oil. See RepairController.
+		HoodSmoke = {
+			Texture = PUFF,
+			Rate = 7,
+			Lifetime = NumberRange.new(1.8, 2.8),
+			Size = NumberSequence.new(0.7, 3.4),
+			Transparency = NumberSequence.new(0.6, 1),
+			Color = ColorSequence.new(Color3.fromRGB(128, 126, 122)),
+			LightInfluence = 0.8,
+			LightEmission = 0,
+			Speed = NumberRange.new(1.4, 2.4),
+			SpreadAngle = Vector2.new(16, 16),
+			Acceleration = Vector3.new(0, 0.5, 0),
+			Rotation = NumberRange.new(0, 360),
+		},
 		-- The ghosts. See GhostController. Never more than eight a second from one of them.
 		Vapour = { -- off wet shoulders
 			Texture = PUFF,

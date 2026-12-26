@@ -20,7 +20,7 @@ local POINT_SECONDS = 12
 local ABOVE = 1.5 -- studs over the top of the thing
 local ON = 1 -- the choice in SettingConfig
 -- What can be pointed at on request, by its name for Tasks.place.
-local THINGS = { Crate = { mark = "Boxes", icon = "Box" } }
+local THINGS = { Crate = { mark = "Boxes", icon = "Box" }, Bench = { mark = "Car parts", icon = "Wrench" } }
 
 type Mark = { gui: BillboardGui, part: BasePart }
 
@@ -114,6 +114,10 @@ function MarkController.start()
 	Focus.onChanged(place)
 	Players.LocalPlayer:GetAttributeChangedSignal("BoxCount"):Connect(function()
 		pointedUntil.Crate = nil -- found it
+		refresh()
+	end)
+	Players.LocalPlayer:GetAttributeChangedSignal("Part"):Connect(function()
+		pointedUntil.Bench = nil
 		refresh()
 	end)
 end

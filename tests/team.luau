@@ -5,6 +5,7 @@
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local EntityConfig = require("../src/shared/Config/EntityConfig")
+local JobConfig = require("../src/shared/Config/JobConfig")
 local GoalConfig = require("../src/shared/Config/GoalConfig")
 local ShiftConfig = require("../src/shared/Config/ShiftConfig")
 local TeamConfig = require("../src/shared/Config/TeamConfig")
@@ -68,7 +69,7 @@ case("crew list: says who is where and what needs doing, the same for a late joi
 	local engine, players = boot({ "Casey", "Robin", "Sam" })
 	local p, q, s = players[1], players[2], players[3]
 	engine:run(1)
-	shows(p, "Robin  free")
+	shows(p, "Robin  mechanic")
 	assert(not board(p):find("Casey", 1, true), "not yourself")
 	place(q, 26, 8)
 	trigger(engine, tagged(engine, "Register")[1], q)
@@ -83,7 +84,7 @@ case("crew list: says who is where and what needs doing, the same for a late joi
 	trigger(engine, crate, s)
 	place(q, 0, 0)
 	engine:run(1)
-	shows(p, "Robin  free")
+	shows(p, "Robin  mechanic")
 	shows(p, "Sam  carrying stock")
 
 	command(engine, p, "Event:Blackout")
@@ -107,7 +108,7 @@ case("crew list: says who is where and what needs doing, the same for a late joi
 	-- Someone who joins now sees the same as everyone else.
 	local late = engine:join("Alex", 9)
 	engine:run(1)
-	for _, line in { "Robin  is down", "Sam  hiding", "Casey  free", "Reset the generator" } do
+	for _, line in { "Robin  is down", "Sam  hiding", "Casey  clerk", "Reset the generator" } do
 		shows(late, line)
 	end
 	local function goalsPart(text: string): string
@@ -374,7 +375,13 @@ case("goals: counted by the server as the crew works, and settled in the results
 	local lines = Bot.results(players[1])
 	local function shared(all: { string }): string
 		-- What you earned comes first, and is yours alone.
-		return table.concat(all, "|"):gsub("^.-|Grade", "Grade")
+		local crew = {}
+		for _, line in all do
+			if not line:find("your own job", 1, true) then
+				table.insert(crew, line)
+			end
+		end
+		return table.concat(crew, "|"):gsub("^.-|Grade", "Grade")
 	end
 	equal(shared(lines), shared(Bot.results(players[2])), "everyone sees the same")
 	local pays = {}
@@ -385,7 +392,11 @@ case("goals: counted by the server as the crew works, and settled in the results
 		end
 	end
 	equal(#pays, 2)
-	equal(pays[1], pays[2], "equal pay")
+	-- The same hours are worth the same. Only the bonus for the own job can differ, and it is small.
+	assert(
+		math.abs(tonumber(pays[1]) - tonumber(pays[2])) <= JobConfig.MostBonus,
+		table.concat(pays, " and ")
+	)
 	assert(tonumber(pays[1]) > 0)
 	assertClean(engine)
 end)

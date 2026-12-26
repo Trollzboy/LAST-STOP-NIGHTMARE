@@ -17,6 +17,7 @@ local REST = { -- every screen after the title
 	"Upgrades",
 	"Record",
 	"Pages",
+	"Jobs",
 	"Page",
 	"Countdown",
 	"NightCard",
@@ -92,6 +93,7 @@ local function longResults(player)
 		worker(4, "Pump captain: refueled 13"),
 	}
 	crew[1].key = player.UserId;
+	(crew[1] :: any).bonus = 12
 	(crew[1] :: any).earned = {
 		coins = 127,
 		bonus = 75,
@@ -254,6 +256,13 @@ function Tour.run(visit: (string, any, any) -> (), only: { string }?, size: any?
 			press(engine, find(gui(p, name), "Close"))
 			engine:run(0.5)
 		end
+	end
+	if wants("Jobs") then
+		press(engine, find(gui(p, "Lobby"), "Job"))
+		engine:run(0.5)
+		visit("Jobs", engine, p)
+		press(engine, find(gui(p, "Jobs"), "Close"))
+		engine:run(0.5)
 	end
 	if wants("Page") then
 		Play.remote(engine, "PageOpen"):FireClient(p, "ShiftNotes")

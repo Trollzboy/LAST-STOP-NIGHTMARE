@@ -11,6 +11,8 @@ local VehicleLanes = require(Shared.VehicleLanes)
 
 local AVERAGE_SPEED = 42 -- studs per second
 local START_SECONDS = 1.1
+local BEAM, WEAK_LIGHT = 4, 0.3
+local LEANING = CFrame.new(0, -0.1, 0) * CFrame.Angles(math.rad(-1.6), 0, math.rad(2.6)) -- to the front left
 local PAINT = {
 	Color3.fromRGB(120, 44, 40),
 	Color3.fromRGB(52, 70, 96),
@@ -109,7 +111,7 @@ local function build(isDark: boolean): Model
 		beam.Face = Enum.NormalId.Front
 		beam.Angle = 70
 		beam.Range = 60
-		beam.Brightness = 4
+		beam.Brightness = BEAM
 		beam.Shadows = false
 		beam.Color = HEADLIGHT
 		beam.Parent = lamp
@@ -140,6 +142,39 @@ function Vehicle:_setSolid(solid: boolean)
 	end
 end
 
+--[[
+	Something is wrong with it, a name in RepairConfig.Faults: before it drives. Its lights grow weak without a battery,
+	but they stay on: only what must not be served drives in the dark. Smoke is drawn by clients, see RepairController.
+]]
+function Vehicle:breakDown(fault: string)
+	self._fault = fault
+	self.model:SetAttribute("Fault", fault)
+	self:_dim(if fault == "Battery" then WEAK_LIGHT else 1)
+end
+
+-- As good as new.
+function Vehicle:repair()
+	self._fault = nil
+	self.model:SetAttribute("Fault", nil)
+	self:_dim(1)
+	self.model:PivotTo(self:_parked())
+end
+
+function Vehicle:_dim(share: number)
+	for _, lamp in self.model:GetChildren() do
+		local beam = lamp.Name == "Headlight" and lamp:FindFirstChildOfClass("SpotLight")
+		if beam then
+			beam.Brightness = BEAM * share
+		end
+	end
+end
+
+-- Where it stands at the pump. On a flat tire it leans over it.
+function Vehicle:_parked(): CFrame
+	local path = VehicleLanes.get(self._lane).Arriving
+	return pivotAt(path, path.length) * (if self._fault == "Tyre" then LEANING else CFrame.identity)
+end
+
 -- The driver turns the key. Yields until the engine runs.
 function Vehicle:startEngine()
 	self.model:SetAttribute("IsStarting", true)
@@ -155,7 +190,7 @@ function Vehicle:drive(leg: "Arriving" | "Leaving")
 	self.model:SetAttribute("LegDuration", duration)
 	self.model:SetAttribute("Leg", leg)
 	task.wait(duration)
-	self.model:PivotTo(pivotAt(path, path.length))
+	self.model:PivotTo(if leg == "Arriving" then self:_parked() else pivotAt(path, path.length))
 	if leg == "Arriving" then
 		self:_setSolid(true)
 	end

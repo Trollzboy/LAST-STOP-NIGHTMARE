@@ -232,6 +232,9 @@ function ResultsController.start()
 			local pay = line(you, `You earned {earned.coins} coins and {earned.xp} XP`, Theme.Accent)
 			pay.FontFace, pay.TextSize = Theme.Display, 23
 			pay.Size = UDim2.new(1, 0, 0, 32)
+			if (worker.bonus or 0) > 0 then
+				line(you, "With a bonus for work in your own job", Theme.Muted)
+			end
 			if earned.isNewLevel then
 				line(you, `You reached level {earned.level}`, Theme.Good)
 			end

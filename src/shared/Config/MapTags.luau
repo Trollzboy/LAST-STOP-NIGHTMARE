@@ -40,6 +40,7 @@ return table.freeze({
 	RoomDoor = "RoomDoor", -- a door that is only there while it is open: Room, and as for a Door
 	RoomDark = "RoomDark", -- what is behind it: Room
 	LinenCart = "LinenCart",
+	PartsBench = "PartsBench", -- in front of the store: Part, a name in RepairConfig.Parts
 	GhostSpot = "GhostSpot", -- where a ghost can stand; Who says which. See GhostConfig
 	CreatureSpot = "CreatureSpot", -- where a creature goes; Who says which. See server/Creatures
 	Payphone = "Payphone", -- a telephone that can ring and be answered. Rings is true while it does

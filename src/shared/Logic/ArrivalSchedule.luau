@@ -5,7 +5,7 @@
 local ArrivalSchedule = {}
 ArrivalSchedule.__index = ArrivalSchedule
 
-export type Kind = "Shopper" | "Driver" | "Diner" | "Lodger"
+export type Kind = "Shopper" | "Driver" | "Diner" | "Lodger" | "Breakdown"
 type Room = {
 	players: number,
 	shoppers: number, -- everybody on foot, wherever they go
@@ -14,6 +14,7 @@ type Room = {
 	coffeeShare: number?, -- how many of the shoppers go there instead
 	hasRoom: boolean?, -- whether somebody can come to the motel desk
 	motelShare: number?, -- how many of the shoppers go there instead
+	repairShare: number?, -- how many of the cars are broken. nil or 0 if none can be
 }
 
 function ArrivalSchedule.new(config: any, now: number, random: () -> number)
@@ -63,7 +64,8 @@ function ArrivalSchedule:poll(now: number, progress: number, room: Room): Kind?
 	local jitter = 1 + (self._random() * 2 - 1) * config.Jitter
 	self._nextAt = now + ArrivalSchedule.interval(config, progress, room.players) * jitter
 	if kind == "Driver" then
-		return kind
+		local broken = room.repairShare or 0
+		return if broken > 0 and self._random() < broken then "Breakdown" else kind
 	end
 	local coffee = if (room.stools or 0) > 0 then room.coffeeShare or 0 else 0
 	local motel = if room.hasRoom then room.motelShare or 0 else 0

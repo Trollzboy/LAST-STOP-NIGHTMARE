@@ -5,6 +5,7 @@
 	`isBlocked` only changes how the prompt looks. The server still decides, and still answers.
 ]]
 local CoffeeConfig = require("../Config/CoffeeConfig")
+local RepairConfig = require("../Config/RepairConfig")
 
 local PromptHints = {}
 
@@ -15,13 +16,17 @@ export type Facts = {
 	shelfCapacity: number,
 	cashier: string?, -- who else works the register
 	tray: string?, -- what is on this player's tray, such as "Cup,Pie"
-	wants: any, -- of a stool: the same, for what the guest still wants. Of the motel desk: a room, or 0 for any
+	-- Of a stool: the same, for what the guest still wants. Of the motel desk: a room, or 0 for any. Of a broken car: a
+	-- part, once somebody has looked.
+	wants: any,
 	cups: number?, -- in the pot
 	isBrewing: boolean?,
 	key: number?, -- the room whose key this player holds
 	hasLinen: boolean?,
 	room: number?, -- what the prompt is about
 	roomState: string?, -- see MotelJob
+	part: string?, -- the car part this player carries
+	lies: string?, -- the one that lies here
 }
 -- What is left out stays as the server says it. `needs` is something in the world the player has to go to first.
 export type Hint = { action: string?, object: string?, isBlocked: boolean?, needs: string? }
@@ -106,6 +111,24 @@ local KINDS: { [string]: (Facts) -> Hint? } = {
 			return { action = "Put the linen back" }
 		end
 		return facts.box and { object = "Your box goes away" } or nil
+	end,
+	PartsBench = function(facts)
+		if facts.part and facts.part == facts.lies then
+			return { action = "Put it back" }
+		end
+		return facts.box and { object = "Your box goes away" } or nil
+	end,
+	Repair = function(facts)
+		if not facts.wants or facts.part == facts.wants then
+			return nil
+		end
+		return {
+			action = if facts.part
+				then `You have {RepairConfig.Parts[facts.part].One}`
+				else `Get {RepairConfig.Parts[facts.wants].One} from the bench`,
+			isBlocked = true,
+			needs = "Bench",
+		}
 	end,
 	Register = function(facts)
 		return if facts.cashier then { object = `Used by {facts.cashier}` } else nil

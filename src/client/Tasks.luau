@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
+local RuntimeTags = require(Shared.Config.RuntimeTags)
 local StationConfig = require(Shared.Config.StationConfig)
 local Objectives = require(Shared.Logic.Objectives)
 local Story = require(Shared.Logic.Story)
@@ -45,7 +46,24 @@ local function waitingPump(): BasePart?
 	return nil
 end
 
--- Where to go for an objective, or for the "Crate" with the boxes.
+-- What a broken car needs, or that nobody has looked at it yet. nil if none is here.
+local function repair(): string?
+	local part = CollectionService:GetTagged(RuntimeTags.Repair)[1]
+	return if part then part:GetAttribute("Wants") or Objectives.UNKNOWN else nil
+end
+
+-- Where on the bench the part lies that the broken car needs.
+local function partOnBench(): BasePart?
+	local needs = repair()
+	for _, bench in CollectionService:GetTagged(MapTags.PartsBench) do
+		if bench:GetAttribute("Part") == needs then
+			return bench
+		end
+	end
+	return nil
+end
+
+-- Where to go for an objective, for the "Crate" with the boxes, or for the "Bench" with the part a car needs.
 function Tasks.place(id: string): BasePart?
 	if id == "Power" then
 		return CollectionService:GetTagged(MapTags.Generator)[1]
@@ -57,6 +75,10 @@ function Tasks.place(id: string): BasePart?
 		return CollectionService:GetTagged(MapTags.MotelDesk)[1]
 	elseif id == "Pumps" then
 		return waitingPump()
+	elseif id == "Repair" then
+		return CollectionService:GetTagged(RuntimeTags.Repair)[1]
+	elseif id == "Bench" then
+		return partOnBench()
 	elseif id == "Crate" then
 		return CollectionService:GetTagged(MapTags.SupplyCrate)[1]
 	end
@@ -143,6 +165,8 @@ local function look()
 		calls = calls,
 		used = used,
 		cars = cars,
+		repair = repair(),
+		trade = Players.LocalPlayer:GetAttribute("Trade"),
 		areCamerasDown = SharedState.get("CamerasDown") == true,
 		emptyShelves = empty,
 		lowShelves = low,
@@ -185,6 +209,7 @@ function Tasks.start()
 			[MapTags.CoffeeSeat] = "Wants",
 			[MapTags.MotelDesk] = "Wants",
 			[MapTags.MotelRoom] = "Needs",
+			[RuntimeTags.Repair] = "Wants",
 		}
 	do
 		local function watch(part: Instance)
@@ -192,12 +217,14 @@ function Tasks.start()
 			changed()
 		end
 		CollectionService:GetInstanceAddedSignal(tag):Connect(watch)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(changed)
 		for _, part in CollectionService:GetTagged(tag) do
 			watch(part)
 		end
 	end
 	local function watchPlayer(player: Player)
 		player:GetAttributeChangedSignal("Job"):Connect(changed)
+		player:GetAttributeChangedSignal("Trade"):Connect(changed)
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(player)

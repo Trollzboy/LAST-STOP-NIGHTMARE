@@ -1,6 +1,6 @@
 # Detailed props
 
-162 models, eight people, twelve customers, three ghosts and three creatures made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in nine files:
+175 models, eight people, twelve customers, three ghosts and three creatures made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in ten files:
 
 | File | What is in it |
 |---|---|
@@ -13,10 +13,11 @@
 | `LastStopCustomers.fbx` (204) | The customers who only come by: three truckers, four locals, three travellers, Earl and the Stranger. Made like the eight |
 | `LastStopGhosts.fbx` (45) | The three ghosts, 15 limbs each |
 | `LastStopCreatures.fbx` (48) | The three creatures, 15 limbs each, and a clue to each of them |
+| `LastStopWork.fbx` (13) | The bench with the car parts, a battery, a wheel, a can of oil, and the uniforms of the four jobs. See [MECHANIC.md](MECHANIC.md) and [JOBS.md](JOBS.md) |
 
 They replace the look of the simple blocks. The blocks stay underneath, invisible, and still do everything else: they stop players, block the Attendant's sight, carry prompts, lights and sounds. That is also the cheapest kind of collision there is.
 
-**Until you import the files, the game plays exactly as before.** Each file works without the others. Without the fifth, the motel is plain walls. Without the sixth, its people have plain bodies, and without `LastStopCustomers.fbx` so do ordinary customers. Without the seventh, the ghosts are plain dark shapes. Without the eighth, the creatures are plain tall bodies. Without the fourth, there are no stains, cracks, weeds or dirt, and bus stop, bus and poles are plain blocks. Without the third, small things people left behind are missing. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
+**Until you import the files, the game plays exactly as before.** Each file works without the others. Without the fifth, the motel is plain walls. Without the sixth, its people have plain bodies, and without `LastStopCustomers.fbx` so do ordinary customers. Without the seventh, the ghosts are plain dark shapes. Without the eighth, the creatures are plain tall bodies. Without `LastStopWork.fbx`, the bench, the parts and the uniforms are plain blocks. Without the fourth, there are no stains, cracks, weeds or dirt, and bus stop, bus and poles are plain blocks. Without the third, small things people left behind are missing. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
 
 ## Import them (once, about 5 minutes for each file)
 
@@ -53,10 +54,11 @@ If you have already imported a file into an older version of the place, you need
    [Props] LastStopCustomers: 204 of 204 in use
    [Props] LastStopGhosts: 45 of 45 in use
    [Props] LastStopCreatures: 48 of 48 in use
+   [Props] LastStopWork: 13 of 13 in use
    ```
 
    and the rows of props are gone from the world: each one now stands where it belongs.
-6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopCustomers` as `assets/Customers.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
+6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopCustomers` as `assets/Customers.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`, `LastStopWork` as `assets/Work.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
 
 If a file does not import, use the `.glb` of the same name instead: the same props in the other format Studio accepts. They are not in the repository because of their size. I sent them to you separately, and `build.py --join` writes them too.
 
@@ -106,6 +108,7 @@ I could not see any of this in Roblox, only in Blender, so please look at:
 | What the fourth one put there | `Map > Neglect`, added by `tools/patch-map-neglect.luau`. Nothing in it can be touched or bumped into |
 | What the fifth one put there | `Map > Motel`, added by `tools/patch-map-motel.luau`. See [CAST.md](CAST.md) |
 | What the creatures brought | `Map > Creatures`, added by `tools/patch-map-creatures.luau`. See [CAST.md](CAST.md#three-clues) |
+| The bench with the car parts | `Map > Work`, added by `tools/patch-map-mechanic.luau`. See [MECHANIC.md](MECHANIC.md) |
 | Papers, and the Attendant's cap | `PageService.luau` and `Entities/Attendant.luau`, with the same attributes |
 | Size and position of each mesh | `src/shared/Config/PropManifest.luau`, written by the build |
 | Finding the import and working out its scale and turn | `src/server/PropImport.luau`, `src/shared/Logic/PropFit.luau` |

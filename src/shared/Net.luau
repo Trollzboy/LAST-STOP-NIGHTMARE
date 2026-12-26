@@ -23,6 +23,7 @@ Net.Names = table.freeze({
 	CallOut = "CallOut", -- client -> server: (number in TeamConfig.CallOuts)
 	CameraMark = "CameraMark", -- client -> server: (VisitId of a customer) only while watching the cameras
 	ChooseNight = "ChooseNight", -- client -> server: (number in NightConfig)
+	ChooseJob = "ChooseJob", -- client -> server: (number in JobConfig.Jobs)
 	BuyUpgrade = "BuyUpgrade", -- client -> server: (Id in UpgradeConfig, the level to buy)
 	SaveSetting = "SaveSetting", -- client -> server: (Id in SettingConfig, number of the choice)
 	Move = "Move", -- client -> server: (number in MoveConfig.Paces)

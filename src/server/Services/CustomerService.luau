@@ -5,11 +5,13 @@ local Shared = ReplicatedStorage.Shared
 local CoffeeConfig = require(Shared.Config.CoffeeConfig)
 local Archetypes = require(Shared.Config.Customers)
 local MotelConfig = require(Shared.Config.MotelConfig)
+local RepairConfig = require(Shared.Config.RepairConfig)
 local StationConfig = require(Shared.Config.StationConfig)
 local ResidentConfig = require(Shared.Config.ResidentConfig)
 local ArrivalSchedule = require(Shared.Logic.ArrivalSchedule)
 local CoffeeJob = require(Shared.Logic.CoffeeJob)
 local MotelJob = require(Shared.Logic.MotelJob)
+local RepairJob = require(Shared.Logic.RepairJob)
 local Residents = require(Shared.Logic.Residents)
 local Server = script.Parent.Parent
 local Customer = require(Server.Customers.Customer)
@@ -28,6 +30,7 @@ local ShiftService = require(script.Parent.ShiftService)
 local CHECK_SECONDS = 0.5
 -- The same people as in the store, who want something else tonight.
 local DINER, LODGER = "Diner", "Lodger"
+local BREAKDOWN = "Breakdown" -- one of those who come by car, but something is broken
 
 local CustomerService = {}
 
@@ -38,6 +41,8 @@ local live: { [any]: { behaviour: string, thread: thread?, isDismissed: boolean 
 local function chooseArchetype(behaviour: string): string?
 	if behaviour == DINER or behaviour == LODGER then
 		behaviour = "Shopper"
+	elseif behaviour == BREAKDOWN then
+		behaviour = "Driver"
 	end
 	local choices, total = {}, 0
 	for name, archetype in Archetypes do
@@ -136,7 +141,8 @@ end
 local function countShoppers(): number
 	local count = 0
 	for customer, entry in live do
-		if entry.behaviour ~= "Driver" and not customer.isAway then
+		local isInCar = entry.behaviour == "Driver" or entry.behaviour == BREAKDOWN
+		if not isInCar and not customer.isAway then
 			count += 1
 		end
 	end
@@ -154,6 +160,15 @@ end
 local function isHere(name: string): boolean
 	for customer in live do
 		if customer.archetypeName == name then
+			return true
+		end
+	end
+	return false
+end
+
+local function isDoing(behaviour: string): boolean
+	for _, entry in live do
+		if entry.behaviour == behaviour then
 			return true
 		end
 	end
@@ -197,6 +212,23 @@ function CustomerService.lodge(): boolean
 	local isPossible = name ~= nil and MotelService.hasRoom()
 	if name and isPossible then
 		admit(name, LODGER)
+	end
+	return isPossible
+end
+
+-- Another broken car may come now.
+local function canBreak(): boolean
+	return not TestMode.isCalm()
+		and NightService.number() >= RepairConfig.FromNight
+		and not isDoing(BREAKDOWN)
+end
+
+-- Brings a broken car now, for the test menu. Returns false if both pumps are taken.
+function CustomerService.breakDown(): boolean
+	local name = chooseArchetype(BREAKDOWN)
+	local isPossible = name ~= nil and FuelService.freePumps() > 0
+	if name and isPossible then
+		admit(name, BREAKDOWN)
 	end
 	return isPossible
 end
@@ -258,6 +290,9 @@ function CustomerService.start()
 					coffeeShare = crew.Share,
 					hasRoom = isMotelOpen(),
 					motelShare = MotelJob.crew(MotelConfig, Presence.activeCount()).Share,
+					repairShare = if canBreak()
+						then RepairJob.crew(RepairConfig, Presence.activeCount()).Share
+						else 0,
 				})
 				local name = kind and chooseArchetype(kind)
 				if name then

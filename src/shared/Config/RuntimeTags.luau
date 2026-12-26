@@ -51,8 +51,11 @@ return table.freeze({
 	-- The Attendant's body.
 	Attendant = "Attendant",
 	--[[
-		A car. Attributes: Lane, Leg ("Arriving" | "Leaving"), LegStartedAt, LegDuration.
+		A car. Attributes: Lane, Leg ("Arriving" | "Leaving"), LegStartedAt, LegDuration, and Fault while something is
+		wrong with it, a name in RepairConfig.Faults.
 		Clients draw the drive themselves from these, so it is smooth.
 	]]
 	Vehicle = "Vehicle",
+	-- On a broken car, where the hands go. Wants: a name in RepairConfig.Parts, once somebody has looked at it.
+	Repair = "Repair",
 })

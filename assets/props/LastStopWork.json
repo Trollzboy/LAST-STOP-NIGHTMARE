@@ -1,0 +1,15 @@
+{
+  "CarBattery": {"size": [1.34, 1.0, 0.84], "middle": [0.0, 0.0, 0.0], "at": [0.67, 0.5, -0.42], "triangles": 172, "cutout": false},
+  "OilCan": {"size": [0.9, 1.25, 0.55], "middle": [0.0, -0.025, 0.0], "at": [3.79, 0.625, -0.275], "triangles": 108, "cutout": false},
+  "PartsBench": {"size": [7.0, 4.1500001, 2.1963835], "middle": [0.0, 2.075, 0.08], "at": [48.2833252, 2.075, -1.0981917], "triangles": 2452, "cutout": false},
+  "SpareWheel": {"size": [2.2, 0.78, 2.2], "middle": [0.0, 0.0, 0.0], "at": [7.3400002, 0.39, -1.1], "triangles": 636, "cutout": false},
+  "UniformApron": {"size": [1.8984051, 1.7718711, 1.2468336], "middle": [0.0, 0.0190644, -0.0065832], "at": [29.3285217, 0.8859355, -0.6234168], "triangles": 412, "cutout": false},
+  "UniformBib": {"size": [2.1400001, 1.7732992, 1.2518017], "middle": [0.0, 0.0183503, -0.0140992], "at": [33.3477249, 0.8866496, -0.6259009], "triangles": 584, "cutout": false},
+  "UniformFlap": {"size": [1.2493197, 1.395, 0.607], "middle": [0.0, -0.1375, -0.3415], "at": [11.0646601, 0.6975, -0.3035], "triangles": 324, "cutout": false},
+  "UniformHips": {"size": [2.1900001, 0.9336565, 1.3], "middle": [0.0, -0.1968282, 0.03], "at": [14.7843199, 0.4668282, -0.65], "triangles": 432, "cutout": false},
+  "UniformShin": {"size": [1.2, 1.28, 1.2], "middle": [0.0, 0.02, 0.0], "at": [18.4793205, 0.64, -0.6], "triangles": 288, "cutout": false},
+  "UniformSkirt": {"size": [2.2, 0.72, 1.335], "middle": [0.0, -0.1, 0.0075], "at": [22.1793194, 0.36, -0.6675], "triangles": 376, "cutout": false},
+  "UniformThigh": {"size": [1.1, 1.3199999, 1.1], "middle": [0.0, -0.02, 0.0], "at": [25.829319, 0.66, -0.55], "triangles": 216, "cutout": false},
+  "UniformVest": {"size": [2.1828001, 1.7700038, 1.1786419], "middle": [0.0, 0.0249982, -0.0118989], "at": [37.5091248, 0.8850019, -0.589321], "triangles": 1264, "cutout": false},
+  "UniformWaistcoat": {"size": [2.1828001, 2.03, 1.202422], "middle": [0.0, -0.105, -0.023789], "at": [41.691925, 1.015, -0.601211], "triangles": 1436, "cutout": false}
+}

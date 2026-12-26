@@ -14,6 +14,7 @@ local ShiftConfig = require(Shared.Config.ShiftConfig)
 local StoryConfig = require(Shared.Config.StoryConfig)
 local Clock = require(Shared.Logic.Clock)
 local Objectives = require(Shared.Logic.Objectives)
+local Trades = require(Shared.Logic.Trades)
 local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
 local Tasks = require(Client.Tasks)
@@ -40,7 +41,8 @@ local JOBS = { Register = "at the register", Cameras = "on the cameras" }
 local CrewController = {}
 
 -- What a teammate does that shows here. Each is an attribute of the player.
-local WATCHED = { "Downed", "Hunted", "Hiding", "Away", "Job", "BoxCount", "Tray", "Linen", "Key" }
+local WATCHED =
+	{ "Downed", "Hunted", "Hiding", "Away", "Job", "BoxCount", "Tray", "Linen", "Key", "Part", "Trade" }
 
 -- One row: an icon, a text and something at the right end. `share` fills the bar of a goal, from 0 to 1.
 type Line = { text: string, value: string?, icon: string, color: Color3, share: number?, have: number? }
@@ -69,10 +71,13 @@ local function describe(player: Player): Line
 		return line("serving coffee", "Cup", Theme.Text)
 	elseif player:GetAttribute("Linen") then
 		return line("carrying linen", "Bed", Theme.Text)
+	elseif player:GetAttribute("Part") then
+		return line("repairing a car", "Wrench", Theme.Text)
 	elseif player:GetAttribute("Key") then
 		return line(`has key {player:GetAttribute("Key")}`, "Bed", Theme.Text)
 	end
-	return line("free", "Person", Theme.Text)
+	local job = Trades.get(player:GetAttribute("Trade"))
+	return line(if job then job.Name:lower() else "free", if job then job.Icon else "Person", Theme.Text)
 end
 
 local function taskLines(): { Line }

@@ -273,6 +273,16 @@ return table.freeze({
 			},
 			Thanks = { "Thanks.", "Have a quiet night." },
 			WalkOut = { "I'll try the next one.", "Hello? Forget it." },
+			-- With a broken car. See RepairConfig
+			FaultBattery = { "My lights are going. Can you look?", "It barely turned over. Can you look?" },
+			FaultTyre = { "It pulls to one side. Can you look?", "I hit something back there. Can you look?" },
+			FaultOil = { "The red light came on. Can you look?", "It smells hot. Can you look?" },
+			Repaired = {
+				"You saved my night.",
+				"Listen to that. Thank you.",
+				"I did not want to walk. Thanks.",
+			},
+			StillBroken = { "I'll try to make it to town.", "I'll risk it. Hello? Anyone?" },
 		},
 	},
 })

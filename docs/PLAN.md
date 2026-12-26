@@ -25,10 +25,10 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | **The crew takes over the station** | | Decided: jobs are free, anyone can help anywhere. Players keep their own avatar, in a work uniform. False regulars: yes. Your approval comes between the steps |
 | 1. The eight regulars are customers | Done | Approved |
 | 2. The coffee counter as a job | Done | Approved |
-| 3. The motel desk and the rooms as a job | Done | **Waiting for you** ([checklist](MOTEL.md#studio-checklist)) |
+| 3. The motel desk and the rooms as a job | Done | Approved |
 | Your Studio feedback: customers with real bodies, better faces, no walking into shelves, cars you notice | Done | **Waiting for you**: import `LastStopCustomers.fbx`, and `LastStopPeople.fbx` again |
 | Your feedback on the trailer: a jumpscare with a setting to turn it off, and a hand that really holds the flashlight | Done | **Waiting for you**: upload the newest `NightSounds.ogg` for the scream, then get caught ([what it does](CAST.md#the-jumpscare)) |
-| 4. The mechanic, choosing a job in the lobby, and uniforms | Not started | |
+| 4. The mechanic, choosing a job in the lobby, and uniforms | Done | **Waiting for you**: import `LastStopWork.fbx`, then the checklists for the [mechanic](MECHANIC.md#studio-checklist) and the [jobs](JOBS.md#studio-checklist) |
 | 5. False regulars: someone who only looks like a person you know | Not started | |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
 
@@ -124,6 +124,8 @@ docs/
 | FlashlightService *(added)* | Who has their flashlight on | First person |
 | ResidentService *(added)* | The people of the motel: who is there, what they say, where they walk | Entity bible |
 | GhostService *(added)* | The three ghosts: when they come, where they stand, how they walk while nobody looks | Entity bible |
+| JobService *(added)* | Who has which of the four jobs, and saving it | Crew step 4 |
+| RepairService *(added)* | Broken cars, the bench with the parts, and what players carry of it | Crew step 4 |
 | PayphoneService *(added)* | The motel's payphone, which rings for one of the creatures and can be answered | Entity bible |
 | CustomerService | Spawning, queues, movement, patience. Asks ResidentService who of the regulars can come | Phase 2 |
 | StockService *(added)* | Shelf stock, supply boxes, restocking | Phase 2 |
@@ -367,8 +369,8 @@ All four recommendations were approved.
 
 | Choice | Reason |
 |---|---|
-| No roles or classes | Everyone can always do every job. The crew list shows who is where, and titles at the end only describe what you did. |
-| Everyone earns the same per hour | Nobody fights over customers. Watching the cameras pays as much as the register. Titles carry no coins. |
+| No roles or classes | Everyone can always do every job. The crew list shows who is where, and titles at the end only describe what you did. *Later you asked for jobs: see [JOBS.md](JOBS.md). They lock nobody out.* |
+| Everyone earns the same per hour | *Since the four jobs there is a small bonus on top, 12 coins at most.* Nobody fights over customers. Watching the cameras pays as much as the register. Titles carry no coins. |
 | Pay is shown but not saved | Saving is Phase 5. The results screen says so. |
 | Three goals a night, one of each kind, never the same as last night | One about work, one about judgement, one about not losing people. |
 | Goals follow the crew size over the whole night | Joining late or leaving is never a way to make them easier, and a teammate disconnecting cannot fail a limit. |
@@ -641,3 +643,17 @@ Part 3 of your entity bible. What each does and how to test it is in [CAST.md](C
 | The time on the floor runs meanwhile | Nobody loses a second because they left it on. |
 
 **Before you publish:** Roblox asks about the content of the game, and fear is one of the questions. A sudden face with a scream has to be counted there.
+
+### The mechanic, the jobs and the uniforms (after the motel desk)
+
+| Choice | Reason |
+|---|---|
+| A broken car comes instead of a car that wants fuel, one at a time | The night stays as busy as it was tuned, and one pump always works. |
+| The fault can be seen from afar | Whoever has learned it saves a walk. That is skill, not luck. |
+| A dead battery makes the lights weak, not dark | The Handbook says a dark car is not to be fuelled. A rule with an exception is no rule. |
+| A job makes hands quicker and pays a little, and never opens or shuts anything | You said: free to help anywhere. A crew that loses its mechanic must be able to go on. |
+| At most 12 coins, less than one goal | More would make people guard their place while a teammate is in trouble. |
+| The bonus shows after the shift only | A number that jumps after a report would say whether it was right. |
+| Changing the job only in the lobby | Otherwise one would switch for each task to collect every bonus. |
+| Uniforms are hung on the avatar by each device | The avatar stays the player's own, nothing is sent, and a slow device can never hold up the others. |
+| The apron is split over the legs | In one piece the knees came through at every step. |

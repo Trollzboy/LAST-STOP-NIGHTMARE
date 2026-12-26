@@ -1066,6 +1066,18 @@ case("every prompt in the game answers within 0.3 seconds", function()
 	use("a room without linen", ofRoom("MotelRoom"))
 	use("linen", tagged(engine, "LinenCart")[1])
 	use("a room", ofRoom("MotelRoom"))
+	command(engine, p, "Mechanic:Next")
+	local broken = waitUntil(engine, 90, "a broken car", function()
+		return tagged(engine, "Repair")[1]
+	end)
+	use("a broken car", broken)
+	use("a broken car without a part", broken)
+	for _, bench in tagged(engine, "PartsBench") do
+		if bench:GetAttribute("Part") == broken:GetAttribute("Wants") then
+			use("car parts", bench)
+		end
+	end
+	use("a broken car, with its part", broken)
 	use("guest book", engine.workspace.Map.Ghosts.GuestBook)
 	use("room 14", engine.workspace.Map.Ghosts.Room14)
 	command(engine, p, "Event:PayphoneCarrier")

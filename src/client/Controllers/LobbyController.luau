@@ -11,10 +11,12 @@ local NightConfig = require(Shared.Config.NightConfig)
 local StoryConfig = require(Shared.Config.StoryConfig)
 local Progress = require(Shared.Logic.Progress)
 local Story = require(Shared.Logic.Story)
+local Trades = require(Shared.Logic.Trades)
 local Upgrades = require(Shared.Logic.Upgrades)
 local Net = require(Shared.Net)
 local SharedState = require(Shared.SharedState)
 local ProgressView = require(script.Parent.Parent.ProgressView)
+local JobController = require(script.Parent.JobController)
 local PagesController = require(script.Parent.PagesController)
 local RecordController = require(script.Parent.RecordController)
 local UpgradeController = require(script.Parent.UpgradeController)
@@ -96,10 +98,10 @@ local function createCrew(parent: Instance)
 			rows[player] = row
 			local isReady, isAway = player:GetAttribute("Ready") == true, player:GetAttribute("Away")
 			local status = if isReady then "Ready" elseif isAway then "Away, not waited for" else "Not ready"
-			local level = player:GetAttribute("Level")
 			local label = row:FindFirstChild("Status") :: TextLabel
 			local color = if isReady then Theme.Good else Theme.Muted
-			label.Text = if level then `Level {level}, {status:lower()}` else status
+			local job = Trades.get(player:GetAttribute("Trade"))
+			label.Text = if job then `{job.Name}, {status:lower()}` else status
 			label.TextColor3 = color
 			Icons.set(row:FindFirstChild("Icon") :: Frame, if isReady then "Check" else "Clock", color)
 			ready += if isReady then 1 else 0
@@ -325,6 +327,16 @@ function LobbyController.start()
 		Parent = gui,
 	})
 	createNight(tonight)
+	local job = Create.button({
+		Name = "Job",
+		LayoutOrder = 4,
+		Icon = "Person",
+		Text = "Your job",
+		TextSize = 19,
+		Parent = tonight,
+	})
+	job.Size = UDim2.new(1, 0, 0, Theme.ButtonHeight)
+	job.Activated:Connect(JobController.open)
 	local button = Create.button({
 		Name = "Ready",
 		LayoutOrder = 5,
@@ -349,6 +361,11 @@ function LobbyController.start()
 		local isReady = localPlayer:GetAttribute("Ready") == true
 		button.Text = if isReady then "Cancel ready" else "Ready to clock in"
 		Create.setKind(button, if isReady then "Secondary" else "Primary")
+		local mine = Trades.get(localPlayer:GetAttribute("Trade"))
+		if mine then
+			job.Text = `Your job: {mine.Name}`
+			Icons.set(job:FindFirstChild("Icon") :: Frame, mine.Icon, Theme.Accent)
+		end
 	end
 
 	local function refreshTitle()
@@ -385,7 +402,7 @@ function LobbyController.start()
 	end
 
 	local function watch(player: Player)
-		for _, name in { "Ready", "Away", "Level" } do
+		for _, name in { "Ready", "Away", "Trade" } do
 			player:GetAttributeChangedSignal(name):Connect(function()
 				refreshReady()
 			end)

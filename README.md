@@ -42,6 +42,8 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | What players can choose in Options | `src/shared/Config/SettingConfig.luau` |
 | The coffee counter: prices, brewing, how many guests | `src/shared/Config/CoffeeConfig.luau` |
 | The motel: prices, how long guests stay, how many come | `src/shared/Config/MotelConfig.luau` |
+| Broken cars: what can be wrong, prices, how often | `src/shared/Config/RepairConfig.luau` |
+| The four jobs: what each is quicker at, and its bonus | `src/shared/Config/JobConfig.luau` |
 | Arrival rate, stock, fuel, reputation | `src/shared/Config/StationConfig.luau` |
 | Handbook rules, odd habits, how often anomalies come | `src/shared/Config/AnomalyConfig.luau` |
 | Events: when, how often, warnings | `src/shared/Config/EventConfig.luau` |
@@ -93,6 +95,8 @@ lune run tests/customers # only the bodies of ordinary customers: whole, no twin
 lune run tests/ghosts    # only the three ghosts: when they come, that nobody sees them move, what sends them away
 lune run tests/coffee    # only the coffee counter: brewing, serving, cheating, whole nights with one and four
 lune run tests/motel     # only the motel: keys, linen, rooms, doors, cheating, whole nights with one and four
+lune run tests/mechanic  # only broken cars: looking, parts, fitting, giving up, cheating, whole nights with one to four
+lune run tests/jobs      # only the four jobs: choosing, saving, the bonus, cheating, uniforms
 lune run tests/creatures # only the three creatures: what each notices, that nobody is caught without a warning
 lune run tests/scare     # only the jumpscare: for whom, how long, the setting, and that nothing is left of it
 stylua --check src tests tools

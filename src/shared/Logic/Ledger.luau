@@ -16,6 +16,7 @@ Ledger.__index = Ledger
 local OUTCOMES = table.freeze({
 	Served = { good = true, served = true, paid = true },
 	Refueled = { good = true, served = true, paid = true },
+	Repaired = { good = true, served = true, paid = true },
 	WalkedOut = { good = false, walkedOut = true },
 
 	Reported = { good = true, weight = 2 }, -- an anomaly, with the right rule

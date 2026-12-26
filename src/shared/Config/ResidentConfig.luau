@@ -158,6 +158,13 @@ local People = {
 		Topics = {
 			{ Ask = "Say hello", Say = { "Pumps are fine. Generator is fine." } },
 			{
+				Ask = "Ask about the parts",
+				Say = {
+					"On the bench, out front. Take one, write it down.",
+					"The list is in my writing. I never write.",
+				},
+			},
+			{
 				Ask = "Ask about Bay 3",
 				Say = { "Sealed before I started here.", "But my book says I worked in it. Last Tuesday." },
 			},
@@ -279,6 +286,13 @@ local People = {
 		},
 		Topics = {
 			{ Ask = "Say hello", Say = { "Go on in. I only watch the lot." } },
+			{
+				Ask = "Ask about broken cars",
+				Say = {
+					"Look under the hood first. Then get the part.",
+					"If you cannot fix it, I will find it. I always do.",
+				},
+			},
 			{
 				Ask = "Ask about a tow",
 				Say = { "I had a call from that payphone.", "I came at once. Nobody was there." },

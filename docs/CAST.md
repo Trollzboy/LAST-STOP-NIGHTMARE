@@ -58,7 +58,7 @@ Once a night each of them gets up, walks to the store, takes what they want from
 - Nobody gets up while the Attendant is about or the power is out.
 - With *TestCalm* on, they come only when you call them, with `Regular:Next` in the test menu.
 
-Players work at the coffee counter and at the motel now: see [COFFEE.md](COFFEE.md) and [MOTEL.md](MOTEL.md). What is still to come, with your approval between the steps: the mechanic, and false regulars.
+Players work at the coffee counter, at the motel and on broken cars now: see [COFFEE.md](COFFEE.md), [MOTEL.md](MOTEL.md), [MECHANIC.md](MECHANIC.md) and [JOBS.md](JOBS.md). What is still to come, with your approval: false regulars.
 
 ## What is wrong with each of them
 

@@ -53,7 +53,8 @@ local function shade(color: Color3, amount: number?): Color3
 	)
 end
 
-local function build(piece: any, limb: BasePart, color: Color3): Part
+-- One piece of clothing, as in OutfitConfig, on a limb. Its weld is inside it; it still needs a parent.
+function Wardrobe.sew(piece: any, limb: BasePart, color: Color3): Part
 	local around = lookOf(limb)
 	local at, size, turn = piece.At, piece.Size, piece.Turn
 	local shape = piece.Shape or "Block"
@@ -200,7 +201,7 @@ function Wardrobe:dress()
 				limbs[piece.On] = limb
 				local paint = piece.Paint
 				local color = shade(if type(paint) == "string" then paints[paint] else paint, piece.Shade)
-				local part = build(piece, limb, color)
+				local part = Wardrobe.sew(piece, limb, color)
 				if piece.Part == "Lid" then
 					part.Transparency = 1
 					table.insert(self._lids, part)

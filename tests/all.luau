@@ -11,6 +11,8 @@ for _, file in
 		"tests/customers",
 		"tests/coffee",
 		"tests/motel",
+		"tests/mechanic",
+		"tests/jobs",
 		"tests/creatures",
 		"tests/ghosts",
 		"tests/firstperson",

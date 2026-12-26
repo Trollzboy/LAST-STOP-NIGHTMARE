@@ -262,6 +262,7 @@ case("import: also found when Rojo brings them in from assets", function()
 		"ImportedCustomers",
 		"ImportedGhosts",
 		"ImportedCreatures",
+		"ImportedWork",
 	}
 	local project = require("@lune/fs").readFile("default.project.json")
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
@@ -360,6 +361,7 @@ case("import: each file works without the others", function()
 			LastStopCustomers = 0,
 			LastStopGhosts = 0,
 			LastStopCreatures = 3,
+			LastStopWork = 1,
 		})[file] or 51
 		assert(shown >= least, `{file}: {shown}`)
 	end

@@ -16,6 +16,7 @@
       "ImportedCustomers": { "$path": { "optional": "assets/Customers.rbxm" } },
       "ImportedGhosts": { "$path": { "optional": "assets/Ghosts.rbxm" } },
       "ImportedCreatures": { "$path": { "optional": "assets/Creatures.rbxm" } },
+      "ImportedWork": { "$path": { "optional": "assets/Work.rbxm" } },
       "ImportedSounds": { "$path": { "optional": "assets/Sounds.rbxm" } }
     },
     "ServerScriptService": {
