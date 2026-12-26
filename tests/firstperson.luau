@@ -743,6 +743,71 @@ case("flashlight: on and off, for everybody, and the server only takes a yes or 
 	Play.assertClean(engine)
 end)
 
+case(
+	"flashlight: a closed hand holds it, in the colour of the hand it stands for, and only while it does",
+	function()
+		local rider = begin({ "Casey", "Robin" })
+		local engine, p, q = rider.engine, rider.player, rider.players[2]
+		goTo(rider, STORE)
+		place(q, STORE[1] + 6, STORE[2])
+		limb(p, "LeftHand").Color = roblox.Color3.fromRGB(120, 80, 60)
+		local function fists(): { any }
+			local found = {}
+			for _, item in engine.workspace:GetDescendants() do
+				if item.Name == "Fist" then
+					table.insert(found, item)
+				end
+			end
+			return found
+		end
+		rider.ride(0.5)
+		equal(#fists(), 0)
+		rider.key("F")
+		Play.send(engine, q, "Flashlight", true)
+		rider.ride(1)
+		equal(#fists(), 4, "one for each flashlight, on both devices")
+		equal(clearness(rider, p, "LeftHand"), 1, "the own hand would be in it")
+		equal(clearness(rider, p, "RightHand"), 0)
+		engine:as(p, function()
+			equal(limb(q, "LeftHand").LocalTransparencyModifier, 1, "the hand of the other one")
+		end)
+		-- It is where the hand is, joined to the arm, and around the flashlight.
+		local own, least = nil, math.huge
+		for _, fist in fists() do
+			local gap = (fist:GetChildren()[1].CFrame.Position - limb(p, "LeftHand").CFrame.Position).Magnitude
+			if gap < least then
+				own, least = fist, gap
+			end
+		end
+		assert(least < 0.8, `{least} studs from the hand`)
+		local arm, joined = limb(p, "LeftLowerArm").CFrame.Position, math.huge
+		for _, finger in own:GetChildren() do
+			equal(finger.Color, limb(p, "LeftHand").Color)
+			equal(finger.CanCollide or finger.CanQuery or finger.CanTouch, false)
+			joined = math.min(joined, (finger.CFrame.Position - arm).Magnitude - finger.Size.Magnitude / 2)
+		end
+		assert(joined < 0.6, `{joined} studs from the arm`)
+		-- With both hands full, the flashlight is on the chest and the avatar's own hands carry.
+		p:SetAttribute("BoxCount", 3)
+		rider.ride(1)
+		equal(#fists(), 2, "with a box")
+		equal(clearness(rider, p, "LeftHand"), 0)
+		p:SetAttribute("BoxCount", nil)
+		rider.ride(1)
+		equal(#fists(), 4)
+		-- Off: every hand is back.
+		rider.key("F")
+		Play.send(engine, q, "Flashlight", false)
+		rider.ride(1)
+		equal(#fists(), 0)
+		equal(clearness(rider, p, "LeftHand"), 0)
+		engine:as(p, function()
+			equal(limb(q, "LeftHand").LocalTransparencyModifier, 0)
+		end)
+		Play.assertClean(engine)
+	end
+)
+
 case("flashlight: glows up and down, and cannot be made to flash", function()
 	local rider = begin()
 	local engine, p = rider.engine, rider.player

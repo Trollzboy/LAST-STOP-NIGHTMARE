@@ -1459,6 +1459,28 @@ def Horn(rng):
     return room(mix(0.8, (tap(0.13), 0, -1), (tap(0.2), 0.25, 0)), 0.9, -15, rng, 2200)
 
 
+@sound()
+def Scream(rng):
+    """The face. Bowed metal, torn air and a growl, all sliding down at once: no throat could make it, and no voice is
+    in it. Loudest at the first moment, so that nothing louder can come after it."""
+    s = 1.25
+    t = clock(s)
+    x = np.zeros(len(t))
+    for f, slide in ((587, 0.9), (831, 0.7), (1244, 0.55), (1318, 0.8), (1867, 0.4), (2489, 0.5)):
+        for _ in range(3):  # three bows on each string, none of them steady
+            shake = 1 + 0.012 * np.sin(2 * np.pi * rng.uniform(9, 15) * t + rng.uniform(0, 6))
+            pitch = f * rng.uniform(0.985, 1.015) * (1 + slide * np.exp(-t / 0.09)) * (1 - 0.1 * t / s) * shake
+            phase = np.cumsum(pitch) / SR + rng.uniform()
+            x += (2 * (phase % 1) - 1) * rng.uniform(0.7, 1)
+    x = band(x, 420, 7800)
+    x = x / np.abs(x).max() * np.interp(t, [0, 0.45, 0.9, s], [1, 0.85, 0.35, 0])
+    air = band(rng.normal(size=len(t)), 700, 6500) * fall(s, 0.3)
+    low = 74 * (1 + 0.12 * np.sin(2 * np.pi * 27 * t))
+    growl = np.tanh(3 * np.sin(2 * np.pi * np.cumsum(low) / SR)) * fall(s, 0.5)
+    whole = np.tanh((x * 2.2 + air * 0.35 + band(growl, 60, 900) * 0.8) * 1.5)
+    return room(whole * np.interp(t, [0, s - 0.25, s], [1, 1, 0]), 0.8, -14, rng, 3000)
+
+
 NIGHT = [
     "Rain", "RainRoof", "RainGlass", "Drips", "WindTrees", "Highway", "Thunder1", "Thunder2", "Groan1", "Groan2",
     "Clang1", "Clang2", "Knock1", "Knock2", "Rattle", "Ajar", "Dying", "DialTone",
@@ -1466,7 +1488,7 @@ NIGHT = [
     "Bedspring1", "Bedspring2", "WrenchTap1", "WrenchTap2", "Wheeze", "Hydraulic", "GhostGone",
     "KeysJingle1", "KeysJingle2", "KeysJingle3", "KeyRing", "LockTry1", "LockTry2", "LegDrag1", "LegDrag2",
     "CopperHum", "GlassTick1", "GlassTick2", "GlassTick3", "MeterTick", "PhoneRing", "PhoneLine", "PhoneStatic1",
-    "PhoneStatic2", "KnuckleDrag1", "KnuckleDrag2", "KnuckleDrag3", "Engine", "EngineStart", "Horn",
+    "PhoneStatic2", "KnuckleDrag1", "KnuckleDrag2", "KnuckleDrag3", "Engine", "EngineStart", "Horn", "Scream",
 ]
 TOGETHER = "NightSounds"
 AROUND = 0.35  # seconds of the loop's own other end before and after it, so that its seam is as smooth as its middle

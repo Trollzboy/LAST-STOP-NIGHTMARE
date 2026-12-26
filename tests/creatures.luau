@@ -457,6 +457,8 @@ case("the Keykeeper: a stare before the chase, one catch, a hint, and he goes", 
 	end)
 	assert(engine.time - noticed >= KINDS.Keykeeper.NoticeSeconds, "caught without a warning")
 	equal(model:GetAttribute("Act"), "Grab")
+	equal(player:GetAttribute("CaughtBy"), "Keykeeper", "for the jumpscare")
+	equal(robin:GetAttribute("CaughtBy"), nil)
 	equal(state(engine, "Creature"), nil, "he goes after one")
 	-- He goes past Robin and does nothing.
 	Play.place(robin, feet(model).X + 3, feet(model).Z)
@@ -465,6 +467,7 @@ case("the Keykeeper: a stare before the chase, one catch, a hint, and he goes", 
 	waitUntil(engine, 40, "Casey to come to", function()
 		return not player:GetAttribute("Downed")
 	end)
+	equal(player:GetAttribute("CaughtBy"), nil)
 	engine:run(0.5)
 	assert(Play.notices(player):find(KINDS.Keykeeper.Hint, 1, true), Play.notices(player))
 	assert(

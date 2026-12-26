@@ -57,13 +57,33 @@ local function set(isOn: boolean)
 	end
 end
 
+local function limb(player: Player, name: string): BasePart?
+	return player.Character and player.Character:FindFirstChild(name) :: BasePart?
+end
+
 -- Where the left hand is, and from there to the flashlight in it.
 local function handOf(player: Player): (Vector3?, CFrame)
-	local character = player.Character
-	local hand = character and character:FindFirstChild("LeftHand") :: BasePart?
+	local hand, arm = limb(player, "LeftHand"), limb(player, "LeftLowerArm")
 	local grip = FlashlightConfig.Grip
-	local thick = if hand then hand.Size.X / 2 else 0.25
+	local thick = if arm then math.min(arm.Size.X, arm.Size.Z) / 2 else 0.25
 	return hand and hand.Position, CFrame.new(grip.X, grip.Y * thick, grip.Z)
+end
+
+--[[
+	The closed hand around it, while the hand has nothing else to do. The avatar's own hand is not drawn meanwhile:
+	OwnBodyController sees to that for the player's own, because it writes that in every frame.
+]]
+local function hold(player: Player, torch: any?, isBusy: boolean)
+	local hand = limb(player, "LeftHand")
+	local isHeld = torch ~= nil and torch:hold(if isBusy then nil else hand, limb(player, "LeftLowerArm"))
+	if player == Players.LocalPlayer then
+		OwnView.hasFist = isHeld
+	elseif hand then
+		local hidden = if isHeld then 1 else 0
+		if hand.LocalTransparencyModifier ~= hidden then
+			hand.LocalTransparencyModifier = hidden
+		end
+	end
 end
 
 -- A beam from `from` to `to`, upright.
@@ -158,6 +178,7 @@ local function step(dt: number)
 		local beam = (isOwn and persons[player] and ownBeam(dt, persons[player])) or beamOf(player)
 		local isLit = torch:glow(isOn(player) and beam ~= nil, dt)
 		if not isLit or not beam then
+			hold(player, nil, true)
 			torch:destroy()
 			torches[player] = nil
 			continue
@@ -166,6 +187,8 @@ local function step(dt: number)
 		local most = if isOwn then share elseif far < FlashlightConfig.Far then 1 else 0
 		torch:shine(clear, most)
 		torch:show(beam, most, isOwn and hasShadows, far > FlashlightConfig.Far / 4)
+		local isBusy = persons[player] ~= nil and persons[player]:isLeftBusy()
+		hold(player, torch, isBusy or far > FlashlightConfig.FistFar)
 	end
 	LightsController.reserve(if torches[localPlayer] and hasShadows then 1 else 0)
 end

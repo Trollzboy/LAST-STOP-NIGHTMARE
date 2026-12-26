@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 
 local MapTags = require(game:GetService("ReplicatedStorage").Shared.Config.MapTags)
 local Props = require(script.Parent.Parent.Props)
+local OwnView = require(script.Parent.Parent.OwnView)
 local MotionController = require(script.Parent.MotionController)
 local ViewPoint = require(script.Parent.ViewPoint)
 
@@ -111,7 +112,7 @@ local function step()
 	local isPosed = person ~= nil and person.body ~= nil
 	for item, own in items do
 		local wanted = if isOutside then 0 elseif isPosed then own else 1
-		if item.Name == BOX and Props.has(BOX) then
+		if item.Name == BOX and Props.has(BOX) or item.Name == "LeftHand" and OwnView.hasFist then
 			wanted = 1
 		end
 		if item.LocalTransparencyModifier ~= wanted then

@@ -776,6 +776,17 @@ local Poses = {
 		Chest = { -12, 0, 0 },
 		Faces = true,
 	},
+	Scare = { -- the face in ScareController: both hands beside it, coming at the camera
+		Order = 9,
+		In = 0.16,
+		Out = 0.3,
+		Right = { 0.12, 0.4, 0.34 },
+		Left = { 0.2, 0.3, 0.42 },
+		RightOut = 58,
+		LeftOut = 50,
+		Chest = { -10, 0, 0 },
+		Head = { 0, 0, 9 },
+	},
 	Floor = { -- he cannot bear the light
 		Order = 6,
 		In = 0.7,

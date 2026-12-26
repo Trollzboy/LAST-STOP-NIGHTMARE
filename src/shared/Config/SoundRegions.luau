@@ -57,4 +57,5 @@ return table.freeze({
 	Engine = { File = "NightSounds", From = 209.7279, To = 217.7279 },
 	EngineStart = { File = "NightSounds", From = 218.4779, To = 220.7029 },
 	Horn = { File = "NightSounds", From = 221.1032, To = 222.1762 },
+	Scream = { File = "NightSounds", From = 222.5757, To = 224.1097 },
 })

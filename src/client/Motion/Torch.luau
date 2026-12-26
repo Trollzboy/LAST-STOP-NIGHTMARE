@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FlashlightConfig = require(ReplicatedStorage.Shared.Config.FlashlightConfig)
+local Fist = require(script.Parent.Fist)
 
 local Torch = {}
 Torch.__index = Torch
@@ -50,6 +51,7 @@ function Torch.new(isOwn: boolean): any
 		_lamp = nil :: any,
 		_lit = nil :: CFrame?, -- where the light was drawn last, and the thing itself
 		_held = nil :: CFrame?,
+		_fist = nil :: any,
 	}, Torch)
 	for _, spec in PIECES do
 		local part = piece(folder, "Piece", "Cylinder")
@@ -139,6 +141,27 @@ function Torch:show(beam: CFrame, share: number, hasShadows: boolean, isFar: boo
 			light.Shadows = wants
 		end
 	end
+end
+
+--[[
+	The hand around it, after `show`. `hand` is the avatar's own, whose place it takes, and `arm` the forearm it
+	hangs on. Without them nobody holds it. Returns whether it is drawn.
+]]
+function Torch:hold(hand: BasePart?, arm: BasePart?): boolean
+	if not hand or not arm then
+		if self._fist then
+			self._fist:destroy()
+			self._fist = nil
+		end
+		return false
+	end
+	self._fist = self._fist or Fist.new(self._folder)
+	self._fist:show(
+		self._held * CFrame.new(0, 0, FlashlightConfig.Held),
+		arm.CFrame * Vector3.new(0, -arm.Size.Y / 2, 0),
+		hand.Color
+	)
+	return true
 end
 
 -- `clear` is how see-through the light in the air is, from FlashlightConfig.Shaft. 1 is not there at all.

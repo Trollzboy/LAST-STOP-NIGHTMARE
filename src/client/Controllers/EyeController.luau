@@ -166,6 +166,9 @@ end
 
 EyeController.lastDrawn = CFrame.identity
 
+-- How much the camera may be moved for this player: 1 is as designed, 0 is not at all.
+EyeController.amount = amount
+
 -- The player's normal view, in degrees up and down.
 function EyeController.view(): number
 	return EyeConfig.Views[Settings.get("View")]

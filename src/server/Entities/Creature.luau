@@ -506,7 +506,7 @@ function Creature.run(name: string, cleanup: any)
 		if caught then
 			local root = rootOf(caught)
 			place = if root then root.Position else place
-			if CrewService.down(caught, true, config.Hint) then
+			if CrewService.down(caught, true, config.Hint, name) then
 				self:_stand(place)
 				Acts.play(model, "Grab", place)
 				Notify.cue("Caught")

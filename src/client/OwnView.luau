@@ -8,6 +8,7 @@ local OwnView = {
 	eye = nil :: CFrame?,
 	pace = "Walk", -- before the server has heard of it
 	isLit = false, -- the flashlight, the same
+	hasFist = false, -- a closed hand is drawn around the flashlight, in place of the own left one
 	winded = 0, -- 0 to 1
 	effort = { crouch = 0, bend = 0 }, -- see Figure
 	steps = 0, -- of the own feet

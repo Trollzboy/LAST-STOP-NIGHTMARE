@@ -21,6 +21,7 @@ for _, file in
 		"tests/team",
 		"tests/progress",
 		"tests/props",
+		"tests/scare",
 		"tests/scenes",
 		"tests/feedback",
 		"tests/monkey",

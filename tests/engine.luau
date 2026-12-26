@@ -902,6 +902,25 @@ function Engine:_buildInstanceApi()
 		HasTag = function(self, tag)
 			return dataOf[self].tags[tag] == true
 		end,
+		GetTags = function(self)
+			local tags = {}
+			for tag in dataOf[self].tags do
+				table.insert(tags, tag)
+			end
+			return tags
+		end,
+		RemoveTag = function(self, tag, other)
+			local instance, name = self, tag
+			if other then -- asked of CollectionService
+				instance, name = tag, other
+			end
+			if dataOf[instance].tags[name] then
+				dataOf[instance].tags[name] = nil
+				if isInGame(instance) then
+					fireTag(instance, name, false)
+				end
+			end
+		end,
 	}
 	Methods.Model = {
 		PivotTo = function(self, cframe)
@@ -1374,14 +1393,6 @@ function Engine:_buildInstanceApi()
 				dataOf[instance].tags[tag] = true
 				if isInGame(instance) then
 					fireTag(instance, tag, true)
-				end
-			end
-		end,
-		RemoveTag = function(_, instance, tag)
-			if dataOf[instance].tags[tag] then
-				dataOf[instance].tags[tag] = nil
-				if isInGame(instance) then
-					fireTag(instance, tag, false)
 				end
 			end
 		end,

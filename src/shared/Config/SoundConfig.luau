@@ -121,6 +121,8 @@ SoundConfig.Sounds = {
 	},
 	Seen = { Files = files("Seen", 1), Group = "Alerts", Level = -1, Ducks = -10, IsSudden = true },
 	Caught = { Files = files("Caught", 1), Group = "Alerts", Level = 0, Ducks = -16, IsSudden = true },
+	-- The face of the jumpscare. With "Caught", which is heard at the same moment, also without it
+	Scream = { Files = files("Scream", 1), Group = "Alerts", Level = 1, Ducks = -18, IsSudden = true },
 	ReportRight = { Files = files("Right", 1), Group = "Alerts", Level = -7 },
 	ReportWrong = { Files = files("Wrong", 1), Group = "Alerts", Level = -7 },
 

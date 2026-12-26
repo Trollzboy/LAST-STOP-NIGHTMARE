@@ -75,4 +75,12 @@ return table.freeze({
 		Choices = { "Hold", "Press" },
 		Default = 1,
 	},
+	-- See ScareConfig. Being caught is the same without it.
+	{
+		Id = "Jumpscares",
+		Name = "Jumpscares",
+		Detail = "A face when you are caught",
+		Choices = { "On", "Off" },
+		Default = 1,
+	},
 })

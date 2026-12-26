@@ -628,6 +628,7 @@ case("the Attendant: warns, chases, catches; a teammate helps them up", function
 		return p:GetAttribute("Downed")
 	end)
 	assert(engine.time - noticedAt > ATTENDANT.NoticeSeconds, "warned first")
+	equal(p:GetAttribute("CaughtBy"), "Attendant", "for the jumpscare")
 	equal(p:GetAttribute("Hunted"), nil)
 	equal(root(p).Anchored, true)
 	equal(state(engine, "State"), "Shift", "the shift goes on")

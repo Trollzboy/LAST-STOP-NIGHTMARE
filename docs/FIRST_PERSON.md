@@ -87,6 +87,7 @@ The Attendant runs at 12.5, so **nobody is ever caught because they ran out of b
 - Walls close by get less light, so they are never white.
 - It glows up in 0.14 and down in 0.2 seconds, and the switch waits 0.4. So it can never flash, not even when somebody hammers on the key.
 - With a box in both arms it is clipped to the chest.
+- **A closed hand holds it:** four fingers around the handle, the thumb behind the button, a wrist that goes on into the arm. The hand of an avatar is one flat block that cannot close, and the flashlight used to stick to it. So while somebody holds one, that block is not drawn, and `Motion/Fist` draws a hand in the same colour, for yourself and for everybody who looks at you. It is made of 40 small round pieces that touch nothing and throw no shadow.
 - **Shadows:** only your own light casts them, and one lamp of the station gives up its own for that. There are never more than four at once, as before.
 
 **There is no battery, on purpose.** You called it optional. A light that dies during a blackout would leave the player who needs it most with nothing to do. No place needs the flashlight: `tests/light.luau` still makes sure that everything that matters can be seen without it.
@@ -155,7 +156,7 @@ Use a small shift first: open the place, press Play, press **Ready**.
 2. [ ] Walk for a minute, then sprint with Shift. Is the movement of the view pleasant? If it is too much: *Options*, *Camera motion*, **Less**. **Tell me which one you like.**
 3. [ ] Look down while you walk. You see your legs. Is anything of your body in front of your eyes when you look straight ahead?
 4. [ ] Hold Ctrl behind the counter.
-5. [ ] Press **F** in the storage room. Turn quickly. Go close to a wall. **Take a screenshot for me:** in Studio I cannot see how bright it really is.
+5. [ ] Press **F** in the storage room. Look down at your hand: do the fingers go around the flashlight, and is it the colour of your avatar? Look at a teammate's too. Turn quickly. Go close to a wall. **Take a screenshot for me:** in Studio I cannot see how bright it really is.
 6. [ ] Open and close a door. Does your hand meet it?
 7. [ ] Take a box. Can you see where you are going? Put things on a shelf.
 8. [ ] Test menu, `Event:Blackout`. Turn the crank of the generator.
@@ -171,7 +172,8 @@ Use a small shift first: open the place, press Play, press **Ready**.
 
 | | Why |
 |---|---|
-| Fingers | Avatars have hands without fingers. They cannot close around things |
+| Fingers, for everything but the flashlight | Avatars have hands without fingers. They cannot close around things. The flashlight has a hand of its own, see [above](#the-flashlight) |
+| Gloves and other things worn on the left hand | They are not on the hand that holds the flashlight |
 | The nozzle at the pumps | It stays where it is. The hand does something at the pump, but does not hold the nozzle |
 | A moving picture between the player and the monitors | It is a cut, like changing a channel |
 | Arms on a very unusual avatar | Hidden if the avatar has not the usual 15 parts |

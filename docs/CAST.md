@@ -136,6 +136,19 @@ After the story all three can come. Each comes once a night at most, stays for a
 
 **They never look like a mistake of the game.** They walk around things and people, never through them. They stop at shut doors. Lamps near the Meter-Watcher lose their light slowly, and nothing flickers. *Reduced Motion* takes away the narrowing view, not the lamps, because those tell you where it is.
 
+### The jumpscare
+
+Whoever is caught sees, for one second, the face of the one who caught them and nothing else. Then the dark goes away and they lie on the floor, as before.
+
+- **Only that player** sees and hears it. For the crew nothing changes, and nothing in the game does either: the time they are down runs meanwhile.
+- **Off with one button:** *Options*, *Jumpscares*, **Off**. Then being caught is what it was before.
+- **Softer:** *Sudden sounds*, **Softer**, makes the scream half as loud. *Camera motion*, **Less** or **Off**, or *Reduced Motion* of Roblox: the face does not rush at the player. It is there, still, and then it is not.
+- **It never flashes:** one cut into the dark, one fade out of it. No blood, no wounds.
+- It is a copy of the real one, with the same clothes and the same way of moving, in a small dark room 1,600 studs above the map. The Attendant stays farther back and in the dark, a cap and two eyes, so nothing is given away about him.
+- Resetting the character during a chase shows no face: nobody caught them.
+
+All numbers are in `ScareConfig`. The controller is `ScareController`, the copy is `Motion/Double`.
+
 ### Three clues
 
 | Where | What you see | Whose |
@@ -252,6 +265,7 @@ The test menu has **Resident:Everyone**, which brings all eight at once, on any 
 - [ ] **The Payphone Carrier:** walk past him. Then run across the lot, stop, and walk away sideways: he goes to where you stopped. Next time, stay there.
 - [ ] Find the ringing payphone by ear, and answer it.
 - [ ] Get caught once by each. Was it your own fault, and did you know why?
+- [ ] **The jumpscare:** is the face close enough, bright enough, long enough? Is the scream too loud with headphones? Then switch it off in *Options* and get caught again. For the Attendant: **Event:Attendant**.
 - [ ] Is it frightening, or only strange? And is once in two or three minutes too often?
 - [ ] The motel's office is lit, the walk is dim but not black, and the sign can be read from the pumps.
 - [ ] A phone runs as smoothly as before with somebody at the coffee counter and three customers in the store. If not, tell me the frame rate.

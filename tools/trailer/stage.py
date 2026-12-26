@@ -19,7 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [os.path.join(ROOT, "tools", "props"), HERE]
 
-import bpy  # noqa: E402
+import bpy  # noqa: E402  (first: the others are inside it)
+import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import bake  # noqa: E402
@@ -354,9 +355,50 @@ class Stage:
             for n, part in enumerate(self.take["parts"]):  # the flashlight of the game
                 if part["name"] in ("Piece", "Button", "Glass") and self.shot.get("arms", True):
                     self.pieces[n] = self.piece(part, next(r for f in self.take["frames"] for r in f["parts"] if r[0] == n + 1)[2:5])
+            self.fist = self.closedHand() if self.shot.get("arms", True) else None
             self.torch = [self.addLamp({"light": "SpotLight", "size": [0, 0, 0], "face": "Front", "power": "own", "inset": 0, "soft": 0.05, "angle": 60, "range": 60, "brightness": 1, "color": [1, 1, 1], "blend": 0.6}, Matrix()) for _ in range(2)]
             for lamp in self.torch:
                 self.spare(lamp)
+
+    def closedHand(self):
+        """The hand of the game around the flashlight (client/Motion/Fist): its round pieces, melted into one skin.
+        Returns the object and the number of the piece it moves with, or None if nobody holds one in this take."""
+        rows = next((r for f in self.take["frames"] if (r := [p for p in f["parts"] or [] if self.take["parts"][p[0] - 1]["name"] == "Finger"])), None)
+        if not rows:
+            return None
+        base, whole = matrix(rows[0][5:17]).inverted(), bmesh.new()
+        for row in rows:
+            size = row[2:5]
+            at = B @ base @ matrix(row[5:17]) @ BACK
+            if self.take["parts"][row[0] - 1]["shape"] == "Rod":  # along X
+                at = at @ Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Diagonal((size[1], size[1], size[0], 1))
+                bmesh.ops.create_cone(whole, cap_ends=True, segments=24, radius1=0.5, radius2=0.5, depth=1, matrix=at)
+            else:
+                bmesh.ops.create_uvsphere(whole, u_segments=24, v_segments=16, radius=0.5, matrix=at @ Matrix.Diagonal((*[size[0]] * 3, 1)))
+        mesh = bpy.data.meshes.new("Fist")
+        whole.to_mesh(mesh)
+        whole.free()
+        skin = bpy.data.materials.new("Fist")
+        skin.use_nodes = True
+        n, link = skin.node_tree.nodes, skin.node_tree.links.new
+        p = n["Principled BSDF"]
+        blood, mixed, fine, bump = n.new("ShaderNodeTexNoise"), n.new("ShaderNodeMix"), n.new("ShaderNodeTexNoise"), n.new("ShaderNodeBump")
+        blood.inputs["Scale"].default_value, fine.inputs["Scale"].default_value = 7, 70
+        mixed.data_type = "RGBA"
+        mixed.inputs["A"].default_value, mixed.inputs["B"].default_value = (*lin((0.74, 0.55, 0.45)), 1), (*lin((0.80, 0.63, 0.53)), 1)
+        bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.25, 0.01
+        link(blood.outputs["Fac"], mixed.inputs["Factor"])
+        link(mixed.outputs["Result"], p.inputs["Base Color"])
+        link(fine.outputs["Fac"], bump.inputs["Height"])
+        link(bump.outputs["Normal"], p.inputs["Normal"])
+        p.inputs["Roughness"].default_value = 0.55
+        p.inputs["Subsurface Weight"].default_value, p.inputs["Subsurface Scale"].default_value = 0.15, 0.03
+        mesh.materials.append(skin)
+        ob = self.link("Fist", mesh, Matrix())
+        melt, soft = ob.modifiers.new("melt", "REMESH"), ob.modifiers.new("soft", "SMOOTH")
+        melt.mode, melt.voxel_size, melt.use_smooth_shade = "VOXEL", 0.012, True
+        soft.factor, soft.iterations = 0.5, 5
+        return ob, rows[0][0] - 1
 
     def sleeve(self, name):
         """Lamps right above burn the pale cloth out: `sleeve` is a darker colour for it. The hands keep theirs."""
@@ -366,7 +408,7 @@ class Stage:
     def spare(self, lamp):
         """The flashlight in the hand does not light the hand that holds it, and gets no shadow from it."""
         own = bpy.data.collections.new("Own")
-        for ob in [*self.arms.values(), *self.pieces.values()]:
+        for ob in [*self.arms.values(), *self.pieces.values(), *([self.fist[0]] if self.fist else [])]:
             own.objects.link(ob)
         for entry in own.collection_objects:
             entry.light_linking.link_state = "EXCLUDE"
@@ -452,6 +494,9 @@ class Stage:
                 k = 1.32
                 at = self.nearer(at, 0.17)  # a real hand is thinner than the block: up, into the grip
                 self.move(self.arms[name], B @ at @ Matrix.Scale(k, 4) @ BACK, i)
+            elif self.fist and row[0] - 1 == self.fist[1]:
+                seen.add("Fist")
+                self.move(self.fist[0], B @ self.nearer(at) @ BACK, i)
             elif row[0] - 1 in self.pieces and row[1] < 0.5:
                 seen.add(row[0] - 1)
                 self.move(self.pieces[row[0] - 1], B @ self.nearer(at) @ BACK, i)
@@ -459,7 +504,7 @@ class Stage:
                 for ob, _, local in self.leaves[part["name"]]:
                     if "doors" not in self.shot:
                         self.move(ob, B @ at @ local, i)
-        for name, ob in [*self.arms.items(), *self.pieces.items()]:
+        for name, ob in [*self.arms.items(), *self.pieces.items(), *([("Fist", self.fist[0])] if self.fist else [])]:
             ob.hide_render = name not in seen or not self.shot.get("arms", True)
         lights = frame["lights"] or []
         for lamp, light in zip(self.torch, list(lights) + [None, None]):

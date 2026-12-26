@@ -716,7 +716,7 @@
   "peak": -7.4
  },
  "NightSounds": {
-  "seconds": 222.576,
+  "seconds": 224.51,
   "loop": false,
   "stereo": false,
   "loudness": -14.4,
@@ -912,6 +912,15 @@
   "stereo": false,
   "loudness": -17.0,
   "peak": -12.7
+ },
+ "Scream": {
+  "seconds": 1.534,
+  "loop": false,
+  "stereo": false,
+  "loudness": -17.0,
+  "peak": -12.6,
+  "file": "NightSounds",
+  "from": 222.5757
  },
  "Seen": {
   "seconds": 2.303,

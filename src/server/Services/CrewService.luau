@@ -1,6 +1,7 @@
 --[[
 	Players who are caught: lying down, helped up by a teammate, waking in the backroom, or losing the shift.
-	The rules are in Logic/CrewStatus. A player's Downed attribute is the server time they wake by themselves.
+	The rules are in Logic/CrewStatus. A player's Downed attribute is the server time they wake by themselves, and
+	CaughtBy the Style of whoever caught them, if anybody did.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -51,6 +52,7 @@ local function standUp(player: Player)
 	local place = lying[player]
 	lying[player] = nil
 	player:SetAttribute("Downed", nil)
+	player:SetAttribute("CaughtBy", nil)
 	if place and place.root.Parent then
 		InteractionService.detach(place.root)
 		place.root.Parent:PivotTo(place.standing)
@@ -67,11 +69,13 @@ local function hint(player: Player)
 end
 
 -- Returns whether they were caught. False if they are already down or just got up. `isMild`: see CrewStatus.
-function CrewService.down(player: Player, isMild: boolean?, whatToLearn: string?): boolean
+-- `by`: whose hands it was, a name in MotionConfig.Styles. For looks only.
+function CrewService.down(player: Player, isMild: boolean?, whatToLearn: string?, by: string?): boolean
 	if not status or not status:down(player.UserId, now(), isMild) then
 		return false
 	end
 	player:SetAttribute("Downed", status:wakesAt(player.UserId))
+	player:SetAttribute("CaughtBy", by) -- after Downed, which closes what was open
 	player:SetAttribute("Hunted", nil)
 	player:SetAttribute("HuntedBy", nil)
 	hints[player] = whatToLearn
@@ -130,6 +134,7 @@ function CrewService.start()
 			end
 			for _, player in Players:GetPlayers() do
 				player:SetAttribute("Downed", nil)
+				player:SetAttribute("CaughtBy", nil)
 			end
 			status = nil
 			table.clear(hints)

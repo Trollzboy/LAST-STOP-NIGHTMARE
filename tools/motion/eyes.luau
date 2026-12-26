@@ -20,6 +20,7 @@ local FPS = tonumber(process.env.FPS or "30") :: number
 local SEEN = 90 -- studs
 local COLORS = { -- of a body, by the part's name
 	Hand = { 0.78, 0.6, 0.48 },
+	Finger = { 0.78, 0.6, 0.48 },
 	Head = { 0.78, 0.6, 0.48 },
 	LowerArm = { 0.78, 0.6, 0.48 },
 	UpperArm = { 0.5, 0.16, 0.14 },
@@ -375,7 +376,7 @@ local function shoot(name: string)
 			return index[part]
 		end
 		local color = { part.Color.R, part.Color.G, part.Color.B }
-		if part:IsDescendantOf(player.Character) then
+		if part:IsDescendantOf(player.Character) or part.Name == "Finger" then
 			for word, other in COLORS do
 				if part.Name:find(word) then
 					color = other

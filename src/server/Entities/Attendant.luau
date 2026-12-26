@@ -387,7 +387,7 @@ function Attendant.run(cleanup: any)
 	while true do
 		now = os.clock()
 		local caught = self._brain:update(now, self:_look())
-		if caught and CrewService.down(caught) then
+		if caught and CrewService.down(caught, false, nil, "Attendant") then
 			Acts.play(model, "Catch", self._lastSeen)
 			Notify.cue("Caught")
 		end

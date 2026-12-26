@@ -27,6 +27,7 @@ Status: **Phase 5 is built, including the campaign, and the whole interface is r
 | 2. The coffee counter as a job | Done | Approved |
 | 3. The motel desk and the rooms as a job | Done | **Waiting for you** ([checklist](MOTEL.md#studio-checklist)) |
 | Your Studio feedback: customers with real bodies, better faces, no walking into shelves, cars you notice | Done | **Waiting for you**: import `LastStopCustomers.fbx`, and `LastStopPeople.fbx` again |
+| Your feedback on the trailer: a jumpscare with a setting to turn it off, and a hand that really holds the flashlight | Done | **Waiting for you**: upload the newest `NightSounds.ogg` for the scream, then get caught ([what it does](CAST.md#the-jumpscare)) |
 | 4. The mechanic, choosing a job in the lobby, and uniforms | Not started | |
 | 5. False regulars: someone who only looks like a person you know | Not started | |
 | Clues in the world: what the station tells | Done | **Waiting for you**: import `LastStopStory.fbx` and look around ([checklist](CLUES.md)) |
@@ -627,3 +628,16 @@ Part 3 of your entity bible. What each does and how to test it is in [CAST.md](C
 | A chase is slower than walking | What saves you is doing the right thing, not a fast thumb. It is the same on a phone. |
 | The way is told to devices piece by piece, a moment ahead | Ten positions a second look like jerks on a slow connection. This way each device draws a smooth walk by itself. |
 | One module for the body, one small one for each mind | A fourth creature would need a mind of a hundred lines, and nothing else. |
+
+### The jumpscare (after the trailer)
+
+| Choice | Reason |
+|---|---|
+| Only when somebody is caught, never at random | It is the end of a mistake the player understands. A face for no reason is only noise, and would make the warnings worth less. |
+| On at first, off with one button | You asked for both. Off takes nothing away from the game. |
+| In a room of its own, not where the player stands | There is always a wall, a shelf or a teammate in the way. There the face is always lit and always in the middle. |
+| The server says who it was, each device shows it | Nothing is decided by it, so there is nothing to cheat with. |
+| One cut and one fade | The same limit on flashing as everywhere in this game. |
+| The time on the floor runs meanwhile | Nobody loses a second because they left it on. |
+
+**Before you publish:** Roblox asks about the content of the game, and fear is one of the questions. A sudden face with a scream has to be counted there.

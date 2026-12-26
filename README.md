@@ -45,6 +45,7 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 | Arrival rate, stock, fuel, reputation | `src/shared/Config/StationConfig.luau` |
 | Handbook rules, odd habits, how often anomalies come | `src/shared/Config/AnomalyConfig.luau` |
 | Events: when, how often, warnings | `src/shared/Config/EventConfig.luau` |
+| The jumpscare: how long, how near, how bright | `src/shared/Config/ScareConfig.luau` |
 | The Attendant's speed and sight, being caught and waking | `src/shared/Config/EntityConfig.luau` |
 | Shared goals and how big they are | `src/shared/Config/GoalConfig.luau` |
 | Call-outs, pay, titles, when someone counts as away | `src/shared/Config/TeamConfig.luau` |
@@ -93,6 +94,7 @@ lune run tests/ghosts    # only the three ghosts: when they come, that nobody se
 lune run tests/coffee    # only the coffee counter: brewing, serving, cheating, whole nights with one and four
 lune run tests/motel     # only the motel: keys, linen, rooms, doors, cheating, whole nights with one and four
 lune run tests/creatures # only the three creatures: what each notices, that nobody is caught without a warning
+lune run tests/scare     # only the jumpscare: for whom, how long, the setting, and that nothing is left of it
 stylua --check src tests tools
 selene src
 ```

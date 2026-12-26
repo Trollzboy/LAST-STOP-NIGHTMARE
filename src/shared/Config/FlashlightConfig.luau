@@ -41,7 +41,9 @@ return table.freeze({
 
 	-- Where it is when both hands are busy: clipped to the chest. From the eyes.
 	Clip = Vector3.new(-0.42, -0.78, -0.75),
-	-- In the hand: from its middle to the middle of the flashlight, along the beam. Up is in halves of the hand's
-	-- width, so that it lies in a thick hand and a slim one.
+	-- In the hand: from its middle to the middle of the flashlight, along the beam. Up is in halves of the arm's
+	-- width, so that its end lies on a thick arm and a slim one.
 	Grip = Vector3.new(0.1, 0.9, -0.28),
+	Held = 0.27, -- and from there to where the fingers are around it. See Motion/Fist
+	FistFar = 45, -- studs. Farther away the hand of the avatar is good enough
 })

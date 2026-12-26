@@ -6,7 +6,7 @@ What the game sounds like, why, how to bring the sounds in, and how to change th
 
 **The first 99 sounds are uploaded, and the game knows their numbers** (`src/shared/Config/SoundIds.luau`). They play in games that belong to the account that uploaded them. If a sound does not play in Studio, and the Output window says that you have no permission, publish the place once from that account (it can stay private).
 
-**One file is new and not uploaded yet: `NightSounds.ogg`.** It holds 57 sounds: rain, thunder, wind in the trees, the far highway, the building, the quiet scares, the three ghosts, the three creatures and the customers' cars. Until it is there you hear everything else as before. How to bring it in: [the one upload](ATMOSPHERE.md#the-one-upload).
+**One file is new and not uploaded yet: `NightSounds.ogg`.** It holds 58 sounds: rain, thunder, wind in the trees, the far highway, the building, the quiet scares, the three ghosts, the three creatures and the customers' cars. Until it is there you hear everything else as before. How to bring it in: [the one upload](ATMOSPHERE.md#the-one-upload).
 
 ## What was wrong
 
@@ -172,6 +172,7 @@ It marks what is too loud, what gets lost, and what repeats.
 
 - **Background sound:** Off, Quiet, Full. Warnings, steps and doors stay.
 - **Sudden sounds:** Full, Softer. Softer is 9 dB less, about half as loud.
+- **Jumpscares:** On, Off. Off takes away the face and its scream. The sound of being caught stays.
 - **Voices:** Off, Quiet, Full. The speech bubbles stay.
 - **Sound captions:** Off, On. Says what is heard and from where: "Heavy footsteps, behind you". They leave the screen first when there is no room, so they never push out a warning.
 

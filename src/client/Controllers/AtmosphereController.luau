@@ -37,7 +37,7 @@ local lastEye = Vector3.zero
 
 local function isGoingOn(): { [string]: boolean }
 	local player = Players.LocalPlayer
-	local isDown = player:GetAttribute("Downed") ~= nil
+	local isDown = player:GetAttribute("Downed") ~= nil and not Focus.has("Scare")
 	return {
 		Title = Focus.has("Menu"),
 		Camera = Focus.has("Cameras"),

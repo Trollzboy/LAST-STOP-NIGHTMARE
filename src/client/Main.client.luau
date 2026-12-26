@@ -68,6 +68,7 @@ for _, name in
 		"GhostController",
 		"CreatureController",
 		"DangerController",
+		"ScareController",
 		"HidingController",
 		"CameraController",
 		"ReportController",
