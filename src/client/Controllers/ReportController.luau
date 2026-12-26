@@ -14,6 +14,7 @@ local Theme = require(UI.Theme)
 local WIDTH = 520
 local AROUND = 48 + 10 + 2 * Theme.Pad -- the title and the edges of the window
 local NUMBER = 40
+local LEAST_GAP = 2
 
 local ReportController = {}
 
@@ -21,7 +22,17 @@ function ReportController.start()
 	local submit = Net.remote(Net.Names.ReportSubmit)
 	local modal =
 		Modal.new({ Name = "Report", Title = "Which rule did they break?", Width = WIDTH, Height = 400 })
-	Create.list(Theme.Gap).Parent = modal.body
+	local list = Create.list(Theme.Gap)
+	list.Parent = modal.body
+	local shown = 0
+	-- On the lowest phones five rules only fit if they stand closer together.
+	local function fit()
+		if shown > 1 then
+			local room = modal.panel.Size.Y.Offset - AROUND - shown * Theme.ButtonHeight
+			list.Padding = UDim.new(0, math.clamp(math.floor(room / (shown - 1)), LEAST_GAP, Theme.Gap))
+		end
+	end
+	modal.panel:GetPropertyChangedSignal("Size"):Connect(fit)
 
 	local isAnswered = true -- or nobody has asked yet
 	local function answer(number: number)
@@ -75,7 +86,9 @@ function ReportController.start()
 		for i, button in buttons do
 			button.Visible = i <= rules
 		end
+		shown = rules
 		modal:setHeight(AROUND + rules * (Theme.ButtonHeight + Theme.Gap) - Theme.Gap)
+		fit()
 		isAnswered = false
 		modal:open()
 	end)

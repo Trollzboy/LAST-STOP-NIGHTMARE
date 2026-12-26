@@ -200,7 +200,7 @@ end)
 case("call-outs: nonsense and spam get nowhere, and cannot hide a warning", function()
 	local engine, players = boot({ "Casey", "Robin", "Sam", "Alex" })
 	local p, q = players[1], players[2]
-	for _, bad in { 0, 5, -1, 1.5, 0 / 0, "1", true } do
+	for _, bad in { 0, 6, -1, 1.5, 0 / 0, "1", true } do
 		send(engine, p, "CallOut", bad)
 	end
 	assert(not notices(q):find("Casey:"), notices(q))

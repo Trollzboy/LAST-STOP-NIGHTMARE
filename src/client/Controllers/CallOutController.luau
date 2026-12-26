@@ -21,12 +21,14 @@ local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
 local Dock = require(UI.Dock)
 local Focus = require(UI.Focus)
+local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 local shortName = require(UI.shortName)
 
 local SHOW_SECONDS = 6
 local PART_TIMEOUT = 10
 local WIDTH = 230
+local JUMP = 44 -- on a phone the list reaches as low as the jump button, so it stands this much further left
 local KEYS = {
 	[Enum.KeyCode.One] = 1,
 	[Enum.KeyCode.Two] = 2,
@@ -103,10 +105,12 @@ function CallOutController.start()
 	local panel = Create.panel({
 		Name = "Panel",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -Dock.WorkWidth, 0, 80),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		Parent = gui,
 	})
+	Responsive.onResize(function()
+		panel.Position = UDim2.new(1, -Dock.WorkWidth - (if Responsive.isCompact() then JUMP else 0), 0, 80)
+	end)
 	local tile: TextButton
 	local function setOpen(isOpen: boolean)
 		gui.Enabled = isOpen
