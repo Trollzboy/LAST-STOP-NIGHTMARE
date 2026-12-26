@@ -249,7 +249,7 @@ local Styles = {
 		Hunch = -1,
 		Stance = 0.95,
 		-- Straight knees and short steps: her skirt is one stiff piece, and leaves little room for them.
-		Bend = 0.004,
+		Bend = 0.022,
 		Reach = 0.998,
 		Stagger = 0.02,
 		Stride = 0.6,

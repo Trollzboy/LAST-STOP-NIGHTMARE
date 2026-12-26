@@ -13,6 +13,8 @@ local PropManifest = require(ReplicatedStorage.Shared.Config.PropManifest)
 local Props = require(script.Parent.Parent.Props)
 
 local WAIT_FOR_LIMBS = 10
+-- Limbs that are always under a skirt. The skirt is one stiff piece, so a bent leg would come through it.
+local COVERED = { Maren = { LeftUpperLeg = true, RightUpperLeg = true } }
 
 local Skin = {}
 
@@ -73,9 +75,12 @@ function Skin.put(model: Model, name: string, folder: Instance): Heads?
 		end
 	end
 	local head
+	local covered = COVERED[name] or {}
 	for limb, part in limbs do
-		local mesh = hang(name .. limb, part, folder)
-		head = if limb == "Head" then mesh else head
+		if not covered[limb] then
+			local mesh = hang(name .. limb, part, folder)
+			head = if limb == "Head" then mesh else head
+		end
 		Props.hide(part)
 	end
 	local heads: any = { Plain = head }

@@ -309,7 +309,7 @@ The creatures: `Entities/Creature.luau` (the body: walking, doors, chasing, catc
 - The server knows which way a player's body looks, not the camera. In first person that is the same, except up and down.
 - Nobody has played with the ghosts yet. How often they come is my guess.
 - **Nothing here was seen in Roblox.** The pictures are from Blender, with the poses the game's own code works out.
-- Customers still have the simple, blocky bodies. Beside the eight that shows. I can rebuild them the same way: tell me if you want that.
+- **Maren's skirt is one stiff piece.** Her thighs are under it and are not drawn, and she takes short steps. While she walks, a shin still comes through the front of the skirt, by up to about 0.35 studs. A skirt that moves with her legs needs a new `LastStopPeople.fbx`.
 - They do not walk about, except for Elena, and they do not step aside for you.
 - Hands are one piece. Fingers do not move, so nobody really holds a mug by its handle.
 - The rooms cannot be entered.

@@ -2,6 +2,7 @@
 
     python portrait.py folder Arthur [--size 512] [--views front,face] [--mood Talk] [--pose pose.json]
 
+--without  limbs that the game does not draw, such as thighs under a skirt
 --pose  where each limb is, as the game would hold them: {limb: the twelve numbers of its CFrame}. Without it they
         stand straight, as they were made
 """
@@ -26,7 +27,8 @@ import ghosts  # noqa: E402
 import people  # noqa: E402
 import tailor  # noqa: E402
 
-VIEWS = {  # from where, how high the middle is (share of the height), how much is seen (studs), width and height
+VIEWS = {
+    "waist": (24, 0.7, 3.4, 1240, 1400),  # from where, how high the middle is (share of the height), how much is seen (studs), width and height
     "front": (0, 0.5, 5.9, 420, 900),
     "side": (90, 0.5, 5.9, 420, 900),
     "back": (180, 0.5, 5.9, 420, 900),
@@ -102,6 +104,7 @@ def main():
     parser.add_argument("--mood", default="")
     parser.add_argument("--samples", type=int, default=20)
     parser.add_argument("--pose")
+    parser.add_argument("--without", default="")
     o = parser.parse_args()
     os.makedirs(o.folder, exist_ok=True)
     bake.reset()
@@ -114,7 +117,7 @@ def main():
         limb = next(l for l in sorted(boxes, key=len, reverse=True) if ob.name.startswith(o.name + l))
         mood = ob.name[len(o.name + limb):]
         wanted = o.mood if limb == "Head" else ""
-        if mood != wanted:
+        if mood != wanted or limb in o.without.split(","):
             ob.hide_render = True
             continue
         total += len(ob.data.polygons)

@@ -656,14 +656,14 @@ local function heads(model): { [string]: number }
 	return seen
 end
 
-case("bodies: seventeen meshes on hidden limbs, and one head at a time", function()
+case("bodies: a mesh on each hidden limb, and one head at a time", function()
 	local engine, player = visit(1, "Everyone", { props = true })
 	for _, name in NAMES do
 		local model = resident(engine, name)
 		stand(player, model, 6)
 		engine:run(0.3)
 		local outfit = model.Outfit
-		equal(#outfit:GetChildren(), 17, name)
+		equal(#outfit:GetChildren(), if name == "Maren" then 15 else 17, name) -- her thighs are under a skirt
 		for _, mesh in outfit:GetChildren() do
 			equal(mesh.ClassName, "MeshPart")
 			assert(mesh.Massless and not mesh.Anchored and not mesh.CanCollide and not mesh.CanQuery)
