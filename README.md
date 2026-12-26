@@ -6,7 +6,9 @@ A 1-4 player co-op horror simulation for Roblox: work the night shift at a roads
 
 **99 of the 100 sound files are uploaded.** The last one, `NightSounds.ogg` with the weather in it, is waiting for you: see [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#the-one-upload). They play in games that belong to the account that uploaded them. For another owner: see [docs/SOUND.md](docs/SOUND.md#bringing-the-sounds-in).
 
-**The detailed props are imported in Studio, not in this folder.** A place built from here shows the simple blocks until the seven imports are saved here too: see [docs/PROPS.md](docs/PROPS.md).
+**The detailed props are imported in Studio, not in this folder.** A place built from here shows the simple blocks until the ten imports are saved here too: see [docs/PROPS.md](docs/PROPS.md).
+
+**Before you publish:** [docs/PUBLISH.md](docs/PUBLISH.md). Press Play in Studio, and the Output window lists what is still to do.
 
 ## Open the game
 
@@ -78,6 +80,7 @@ lune run tests/game      # only full shifts, played in the built place by simula
 lune run tests/horror    # only the horror systems, one at a time
 lune run tests/team      # only playing together: goals, call-outs, leaving and coming back
 lune run tests/progress  # only saving, rewards and upgrades
+lune run tests/publish   # only what is left to do before publishing, and that no test switch works in the live game
 lune run tests/story     # only the campaign: nights, pages, special customers, endings
 lune run tests/props     # only the detailed props: finding the import, and covering the blocks exactly
 lune run tests/scenes    # only the clues in the world: true to the story, readable, in nobody's way
