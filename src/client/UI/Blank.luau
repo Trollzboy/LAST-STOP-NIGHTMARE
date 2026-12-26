@@ -27,7 +27,13 @@ function Blank.set(isOn: boolean)
 				gui.Parent = folder
 			end
 		end
-		arriving = screens.ChildAdded:Connect(put)
+		arriving = screens.ChildAdded:Connect(function(gui)
+			task.defer(function() -- Roblox does not let anything be moved at the moment it arrives
+				if away == folder and gui.Parent == screens then
+					put(gui)
+				end
+			end)
+		end)
 		for _, gui in screens:GetChildren() do
 			put(gui)
 		end

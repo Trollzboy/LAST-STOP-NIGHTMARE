@@ -25,7 +25,8 @@ Nothing under `src` or in `assets` was changed for it.
 | Sounds | `assets/audio`, and music made in `tools/trailer/score.py`. No outside recordings |
 
 Made for the film only: camera moves, a few head turns (`bends` in `shots.py`), extra lamps on creatures, the player's arms (a
-person's, not a blocky avatar's), a light that fails once at Room 13, and the lunge at the end.
+person's, not a blocky avatar's; the closed hand is the game's own, its pieces melted into one skin), and a light that fails
+once at Room 13. The lunge at the end is the film's too: the game has its own [jumpscare](CAST.md#the-jumpscare) since then.
 
 ## Rules it keeps
 
