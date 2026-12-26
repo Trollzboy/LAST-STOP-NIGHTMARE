@@ -8,7 +8,8 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 110 parts | 723 passed, 0 failed |
+| Whole suite | All systems, in 118 parts | 757 passed, 0 failed |
+| Whole nights | 12 nights played to the end by 1, 2, 3 and 4 robots | No errors. Grade S eleven times, A once |
 | Screens | 30 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | 29 of them on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
 | Touch | What lies under the jump button, and what catches the thumb that walks | 0 faults after two fixes |
@@ -51,6 +52,14 @@ Why the covered arrow was missed before: the check left out buttons that are swi
 | A quiet scare could happen behind an open window, seen by nobody | All | An open window counts as busy |
 | The Test menu no longer fitted a phone | Studio only | Four columns |
 
+### In the final check
+
+| Fault | Where | Now |
+|---|---|---|
+| The fifth call-out lay partly under the jump button | Phones | The list stands further left |
+| The fifth reason to report was cut off | The lowest phones | The reasons stand closer together |
+| Nothing said when a setting for publishing was forgotten | Studio | The Output window lists it. See [PUBLISH.md](PUBLISH.md) |
+
 ## Speed
 
 Work that changed nothing is gone:
@@ -87,13 +96,13 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 | Limit | What it means |
 |---|---|
 | Never run in Studio or on a device | Frame rate, memory on a phone, real touch and the look of text are unknown |
-| 4-inch phones (568 × 320) | Everything works and is on the screen, but text is 10.7 pixels high instead of 12, buttons are 40 pixels instead of 44, and the fourth call-out button lies partly under the jump button |
+| 4-inch phones (568 × 320) | Everything works and is on the screen, but text is 10.7 pixels high instead of 12, buttons are 40 pixels instead of 44, and the lowest call-out button lies partly under the jump button |
 | How it feels | Whether the movement of the view is pleasant, and how bright the flashlight is, only a person can tell |
 | The register on a small phone | Its panel covers up to 40% of the area where the thumb starts to walk. The rest is free, and there is a Leave button |
 | Collision test | It does not try running jumps over gaps |
 | Only four players at once were tested | That is the most the game allows |
-| Simple blocks | Until the four prop files are saved in this folder |
-| Voices of customers never heard | The tests use an imitation of Roblox's service. How the voices sound, how fast they arrive and whether they work in Studio is unknown. Without them the speech bubbles work as before |
+| Simple blocks | Until the ten prop files are saved in this folder |
+| Voices of customers never heard | The tests use an imitation of Roblox's service. How the voices sound, how fast they arrive and whether they work in Studio is unknown. Without them the speech bubbles work as before. In busy nights about 79% of the lines close to a player are spoken, because Roblox makes only so many new lines a minute |
 
 ## Run it yourself
 

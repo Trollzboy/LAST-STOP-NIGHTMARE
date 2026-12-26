@@ -4,6 +4,8 @@ In this order. Everything here happens in Studio or on Roblox's website, with yo
 
 **The game helps:** press Play in Studio and wait 8 seconds. The Output window then says `[Publish]` with a list of what is still **TO DO**. It cannot see the points marked with * below.
 
+Your imported models are in your older place, not in a new file from here. Copy them from there (Ctrl+C in the Explorer) and paste them into the new one. Only the files that are still missing have to be imported.
+
 ## 1. Put the last files into the place
 
 - [ ] Import `LastStopWork.fbx` and `LastStopCustomers.fbx`, and import `LastStopPeople.fbx` again. How: [PROPS.md](PROPS.md)
