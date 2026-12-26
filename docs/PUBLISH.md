@@ -8,7 +8,8 @@ Your imported models are in your older place, not in a new file from here. Copy 
 
 ## 1. Put the last files into the place
 
-- [ ] Import `LastStopWork.fbx` and `LastStopCustomers.fbx`, and import `LastStopPeople.fbx` again. How: [PROPS.md](PROPS.md)
+- [ ] Import `LastStopWork.fbx` and `LastStopCustomers.fbx`
+- [ ] * Delete the old `LastStopPeople` and import `LastStopPeople.fbx` again: its faces are new, and Maren can hold her cup at a slant. How: [PROPS.md](PROPS.md)
 - [ ] Upload the newest `NightSounds.ogg`: [ATMOSPHERE.md](ATMOSPHERE.md#the-one-upload)
 - [ ] * If you have an older `NightSounds` in the place, delete it first. The game cuts its sounds out of the file by time, so an old one plays the wrong pieces
 - [ ] Save each imported model as a file in `assets`. Then no future version of the place needs the imports again

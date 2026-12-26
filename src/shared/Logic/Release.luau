@@ -1,4 +1,6 @@
 -- What must be right before the game is published and cannot be set from code. ReleaseCheck reads the facts in Studio.
+local MOST_NAMED = 6 -- sounds; more are only counted
+
 local Release = {}
 
 export type Facts = {
@@ -38,7 +40,9 @@ function Release.lines(facts: Facts): { Line }
 	add(
 		#facts.missingSounds == 0,
 		"All sounds are in the place",
-		`Sounds are missing: {table.concat(facts.missingSounds, ", ")}`
+		if #facts.missingSounds <= MOST_NAMED
+			then `Sounds are missing: {table.concat(facts.missingSounds, ", ")}`
+			else `{#facts.missingSounds} sounds are missing. See docs/SOUND.md`
 	)
 	add(
 		facts.isPublished,

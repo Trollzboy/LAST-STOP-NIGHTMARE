@@ -51,6 +51,7 @@ case("the list: each thing that can be forgotten has its own line, and comes fir
 			{ { canSave = false }, "API Services" },
 			{ { skipsTitle = true }, "SkipTitle" },
 			{ { missingSounds = { "NightSounds" } }, "NightSounds" },
+			{ { missingSounds = table.create(40, "Wrong") }, "40 sounds are missing" },
 			{ { props = { LastStopWork = { count = 0, total = 13 } } }, "LastStopWork.fbx is not imported" },
 			{ { props = { LastStopWork = { count = 10, total = 13 } } }, "3 of its 13" },
 		}
@@ -112,6 +113,16 @@ case("in Studio it is printed once, and knows which files are there", function()
 	end)
 	assert(not full[1]:find("not imported", 1, true) and not full[1]:find("is old", 1, true), full[1])
 end)
+
+case(
+	"in Studio, with the ids of the uploaded sounds, only the file that was never uploaded is missing",
+	function()
+		local report = printed(true, function(engine)
+			engine.hasUploads = true
+		end)[1]
+		assert(report:find("Sounds are missing: NightSounds\n", 1, true), report)
+	end
+)
 
 case("the live game prints nothing of it", function()
 	equal(#printed(false), 0)
