@@ -15,17 +15,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "trailer"))
 import shots  # noqa: E402
 
+# A light in the fog behind the guest, so that the shape is clear when the picture is small
+BEHIND = [{"range": 15, "brightness": 9, "color": [0.72, 0.84, 1], "angle": 170, "blend": 1, "at": lambda t: ((-45.75, 5.2, 66), (-45.6, 5.2, 50))}]
 # lens: how much the picture sees from side to side, against the film. logo: middle x, y and width, as shares
+# Every line of text must be true in the game
 PICTURES = {
     "1-station": {"shot": "road", "frame": 96, "lens": 1.0, "logo": (0.5, 0.2, 0.44), "exposure": 4.0},
-    "2-customer": {"shot": "back", "frame": 36, "lens": 0.92, "text": "SHE WILL NOT TURN AROUND."},
-    "3-guest": {"shot": "late", "frame": 26, "lens": 0.86, "text": "CHECK-IN WAS FORTY YEARS AGO."},
-    "4-phone": {"shot": "carrier", "frame": 24, "lens": 0.86, "text": "DO NOT ANSWER IT."},
-    "5-locker": {"shot": "search", "frame": 50, "lens": 0.9, "text": "HOLD YOUR BREATH."},
+    "2-customer": {"shot": "back", "frame": 36, "lens": 0.92, "text": "SERVE HER. OR REFUSE HER."},
+    "3-guest": {"shot": "late", "frame": 26, "lens": 0.86, "text": "HE IS LATE FOR CHECKOUT.", "high": 0.11, "raise": 0.35, "glow": BEHIND},
+    "4-phone": {"shot": "carrier", "frame": 24, "lens": 0.86, "text": "DO NOT RUN. IT LISTENS."},
+    "5-locker": {"shot": "search", "frame": 50, "lens": 0.9, "text": "DO NOT COME OUT YET."},
     "icon": {
         "shot": "late", "frame": 24, "size": (1024, 1024), "lens": 0.6, "logo": (0.5, 0.17, 0.84), "raise": 0.75,
-        # a light in the fog behind the guest, so that the shape is clear when the icon is small
-        "glow": [{"range": 15, "brightness": 9, "color": [0.72, 0.84, 1], "angle": 170, "blend": 1, "at": lambda t: ((-45.75, 5.2, 66), (-45.6, 5.2, 50))}],
+        "glow": BEHIND,
     },
 }
 YARD = {"late": 0.4, "carrier": 0.4}  # the film stands them on the floor of the store. The ground outside is lower
@@ -106,9 +108,10 @@ def finish(work, out, name):
         mask = title.spaced(row["text"], 84, 12)
         light = np.stack([mask] * 3, -1) * title.CREAM
         y = np.linspace(0, 1, h)[:, None, None]
-        c = c * (1 - 0.6 * np.clip((y - 0.72) / 0.28, 0, 1))
+        high = row.get("high", 0.9)
+        c = c * (1 - 0.6 * np.clip(1 - np.abs(y - high) / 0.18, 0, 1))
         wide = np.where(mask > 0.35)[1]
-        light = lay(light, 0.5, 0.9, (wide.max() - wide.min()) / title.W)
+        light = lay(light, 0.5, high, (wide.max() - wide.min()) / title.W)
         c = c * (1 - light.max(-1, keepdims=True)) + light
     im = Image.fromarray((np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8))
     if name == "icon":

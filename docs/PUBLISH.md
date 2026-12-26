@@ -75,7 +75,7 @@ And look closely. Some customers are not people.
 - Learn the rules in the Handbook. Then decide: serve, refuse or report
 - Remember your regulars. One night, somebody only looks like them
 - Lights out? Restart the generator before something finds you
-- Hide, hold your breath, help your friends up
+- Hide, stay quiet, help your friends up
 - 7 nights, a story to piece together, and more than one ending
 - Pick a job: the till, the coffee counter, the motel desk or the garage
 
