@@ -12,7 +12,9 @@ local SoundConfig = require(ReplicatedStorage.Shared.Config.SoundConfig)
 
 local FEWEST = 5 -- fewer than this in one place are someone's own sounds with the same names
 
-local SoundImport = {}
+local SoundImport = {
+	missing = {} :: { string }, -- the files without an id
+}
 
 -- Files with many sounds in them. Nobody has something else with such a name, so one alone counts too.
 local long: { [string]: boolean } = {}
@@ -92,7 +94,13 @@ end
 
 function SoundImport.start()
 	local ids = SoundImport.find()
-	local _, total = wantedFiles()
+	local wanted, total = wantedFiles()
+	for _, file in wanted do
+		if not ids[file] then
+			table.insert(SoundImport.missing, file)
+		end
+	end
+	table.sort(SoundImport.missing)
 	local folder = Instance.new("Folder")
 	folder.Name = "Sounds"
 	local count = 0

@@ -23,6 +23,7 @@ for _, file in
 		"tests/motion",
 		"tests/team",
 		"tests/progress",
+		"tests/publish",
 		"tests/props",
 		"tests/scare",
 		"tests/scenes",

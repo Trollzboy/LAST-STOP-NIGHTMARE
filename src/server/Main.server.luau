@@ -39,6 +39,7 @@ require(Services.SpawnService).start()
 require(Services.MoveService).start()
 require(Services.FlashlightService).start()
 require(Services.DoorService).start()
+require(script.Parent.ReleaseCheck).start() -- before the data, whose first word it waits for
 require(Services.DataService).start()
 require(Services.NightService).start() -- before the services that ask what tonight is like
 require(Services.UpgradeService).start() -- before the services that use its numbers

@@ -1819,6 +1819,11 @@ function Engine:_loadPlace(path: string)
 	end
 	self.workspace = self.game:GetService("Workspace")
 	self.players = self.game:GetService("Players")
+	-- A place on Roblox, owned by a person, with the right server size
+	for key, value in { PlaceId = 1, CreatorType = roblox.Enum.CreatorType.User } do
+		self._data[self.game].values[key] = value
+	end
+	self._data[self.players].values.MaxPlayers = 4
 	local camera = self.create("Camera")
 	camera.Parent = self.workspace
 	self.workspace.CurrentCamera = camera

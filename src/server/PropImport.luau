@@ -16,7 +16,9 @@ local FEWEST = 3 -- fewer than this is someone's own use of a mesh, not an impor
 local CLOSE = 0.02 -- how far pieces may be from where they should lie, as a share of the model
 local SIZE_CLOSE = 0.1
 
-local PropImport = {}
+local PropImport = {
+	counts = {} :: { [string]: { count: number, total: number } }, -- by file: how many of its models are in use
+}
 
 type Import = {
 	file: string,
@@ -171,9 +173,11 @@ function PropImport.start()
 	local ready = 0
 	for file, total in totals do
 		local import = imports[file]
+		PropImport.counts[file] = { count = 0, total = total }
 		if import then
 			local count = collect(import, folder)
 			ready += count
+			PropImport.counts[file].count = count
 			print(`[Props] {file}: {count} of {total} in use`)
 		else
 			print(`[Props] {file} is not in the place, so simple blocks are shown instead. See docs/PROPS.md`)

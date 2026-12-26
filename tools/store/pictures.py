@@ -17,12 +17,16 @@ import shots  # noqa: E402
 
 # lens: how much the picture sees from side to side, against the film. logo: middle x, y and width, as shares
 PICTURES = {
-    "1-station": {"shot": "road", "frame": 96, "lens": 1.0, "logo": (0.5, 0.2, 0.44)},
+    "1-station": {"shot": "road", "frame": 96, "lens": 1.0, "logo": (0.5, 0.2, 0.44), "exposure": 4.0},
     "2-customer": {"shot": "back", "frame": 36, "lens": 0.92, "text": "SHE WILL NOT TURN AROUND."},
     "3-guest": {"shot": "late", "frame": 26, "lens": 0.86, "text": "CHECK-IN WAS FORTY YEARS AGO."},
     "4-phone": {"shot": "carrier", "frame": 24, "lens": 0.86, "text": "DO NOT ANSWER IT."},
     "5-locker": {"shot": "search", "frame": 50, "lens": 0.9, "text": "HOLD YOUR BREATH."},
-    "icon": {"shot": "late", "frame": 24, "size": (1024, 1024), "lens": 0.6, "logo": (0.5, 0.2, 0.88), "shot_with": {"exposure": 3.6}},
+    "icon": {
+        "shot": "late", "frame": 24, "size": (1024, 1024), "lens": 0.6, "logo": (0.5, 0.17, 0.84), "raise": 0.75,
+        # a light in the fog behind the guest, so that the shape is clear when the icon is small
+        "glow": [{"range": 15, "brightness": 9, "color": [0.72, 0.84, 1], "angle": 170, "blend": 1, "at": lambda t: ((-45.75, 5.2, 66), (-45.6, 5.2, 50))}],
+    },
 }
 YARD = {"late": 0.4, "carrier": 0.4}  # the film stands them on the floor of the store. The ground outside is lower
 WIDE = 1920 / 804  # the shape the shots were made for
@@ -40,6 +44,7 @@ def shot_for(row):
 
     def camera(t):
         eye, look, fov, *roll = film(t)
+        look = shots.plus(look, (0, row.get("raise", 0), 0))
         return (eye, look, math.degrees(2 * math.atan(math.tan(math.radians(fov) / 2) * shape)), *roll)
 
     def lower(actor):
@@ -48,7 +53,9 @@ def shot_for(row):
 
     shot["camera"], shot["blur"] = camera, 0
     shot["actors"] = [lower(a) for a in shot.get("actors", [])]
-    shot.update(row.get("shot_with", {}))
+    if "exposure" in row:
+        shot["exposure"] = row["exposure"]
+    shot["lamps"] = [*shot.get("lamps", []), *row.get("glow", [])]
     return shot
 
 
@@ -56,12 +63,15 @@ def draw(work, out, name):
     import stage
 
     row = PICTURES[name]
+    target = os.path.join(os.path.abspath(out), f"{name}_{row['frame']:04d}")
+    if os.path.exists(target + ".exr"):  # delete the file to draw it again
+        return
     stage.WIDTH, stage.HEIGHT = size(row)
     s = stage.Stage(work, shot_for(row))
-    s.prepare(48, 1)
+    s.prepare(int(os.environ.get("SAMPLES", 48)), float(os.environ.get("SCALE", 1)))
     for i in range(row["frame"] - 1, row["frame"] + 2):
         s.play(i)
-    s.draw(row["frame"], os.path.join(os.path.abspath(out), f"{name}_{row['frame']:04d}"))
+    s.draw(row["frame"], target)
 
 
 def finish(work, out, name):
