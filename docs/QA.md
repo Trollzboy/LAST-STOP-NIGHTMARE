@@ -8,7 +8,7 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 126 parts | 771 passed, 0 failed |
+| Whole suite | All systems, in 126 parts | 771 passed, 0 failed. One more was added after it, and passes |
 | Whole nights | 12 nights played to the end by 1, 2, 3 and 4 robots | No errors. Grade S eight times, A four times |
 | Screens | 30 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | 29 of them on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |

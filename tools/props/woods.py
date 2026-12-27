@@ -310,8 +310,8 @@ def distance():
             parts += [(piece, move(x, 17.6 * size - 0.6, z, ry=turn + a, s=size)) for a in (0, 60, 120)]
         return Prop(name, parts, round_from=(0, 0))
 
-    group_a = stand("SpruceGroupA", [(one, -9, 2, 1.0, 10), (two, 0.5, -8, 1.16, 40), (one, 10, 4, 0.84, 75), (two, 1, 9, 0.72, 20)])
-    group_b = stand("SpruceGroupB", [(two, -11, -4, 0.92, 30), (one, -1, 6, 1.12, 55), (two, 8, -9, 1.0, 5), (one, 12, 7, 0.68, 80), (two, -8, 11, 0.6, 50)])
+    group_a = stand("SpruceGroupA", [(one, -9, 2, 1.0, 10), (two, 0.5, -8, 1.07, 40), (one, 10, 4, 0.84, 75), (two, 1, 9, 0.72, 20)])
+    group_b = stand("SpruceGroupB", [(two, -11, -4, 0.92, 30), (one, -1, 6, 1.07, 55), (two, 8, -9, 1.0, 5), (one, 12, 7, 0.68, 80), (two, -8, 11, 0.6, 50)])
     bent = lambda name, piece: Prop(name, [(piece, move(0, 14.6, 0))])
     return [crossed("SpruceA", one), crossed("SpruceB", two), group_a, group_b, bent("TreeWallA", line_a), bent("TreeWallB", line_b)]
 

@@ -64,6 +64,8 @@ If you have already imported a file into an older version of the place, you need
    and the rows of props are gone from the world: each one now stands where it belongs.
 6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopCustomers` as `assets/Customers.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`, `LastStopWork` as `assets/Work.rbxm`, `LastStopAttendant` as `assets/Attendant.rbxm`, `LastStopForest` as `assets/Forest.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
 
+**Fewer imports.** `python tools/props/merge.py OUT.fbx` puts all twelve files into one, or only those you name after it. The game takes the pieces apart by their names, so everything else stays the same, and the Output window still lists each file. One large import takes longer, and if it stops halfway you have to begin again. I tested the joined files with the game's own import code, not in Studio.
+
 If a file does not import, use the `.glb` of the same name instead: the same props in the other format Studio accepts. They are not in the repository because of their size. I sent them to you separately, and `build.py --join` writes them too.
 
 ## If something looks wrong

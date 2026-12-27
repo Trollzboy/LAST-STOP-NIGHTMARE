@@ -292,6 +292,28 @@ end)
 
 ---------------------------------------------------------------- imports that went wrong
 
+case("import: every file holds all of its models, and no others", function()
+	local fs, serde = require("@lune/fs"), require("@lune/serde")
+	for _, file in FILES do
+		local data = fs.readFile(`assets/props/{file}.fbx`)
+		local names, count = serde.decode("json", fs.readFile(`assets/props/{file}.json`)), 0
+		-- In an FBX file, the name of a thing is followed by two marks and the word Model.
+		for name in data:gmatch("LSN_(%w+)%z\1Model") do
+			assert(names[name], `{file}.fbx has {name}, which the game does not expect`)
+			count += 1
+		end
+		local total = 0
+		for name in names do
+			total += 1
+			assert(
+				data:find(`LSN_{name}\0\1Model`, 1, true),
+				`{file}.fbx is older than the game: it has no {name}`
+			)
+		end
+		equal(count, total, file)
+	end
+end)
+
 case("import: phones leave out what is there in numbers, everybody else gets all of it", function()
 	for _, isPhone in { false, true } do
 		local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
