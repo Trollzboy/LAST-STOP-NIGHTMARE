@@ -102,9 +102,7 @@ local function step(dt: number)
 				end
 				continue
 			end
-			-- Without his eyes he is only a man going home.
-			local isHeavy = model:HasTag(RuntimeTags.Attendant) and model:FindFirstChild("Eyes") ~= nil
-			land(body.root, -body.skeleton.ground, track.speed, isHeavy, 0)
+			land(body.root, -body.skeleton.ground, track.speed, model:HasTag(RuntimeTags.Attendant), 0)
 		end
 	end
 	for player, person in persons do

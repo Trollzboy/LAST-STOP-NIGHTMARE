@@ -63,6 +63,9 @@ FILES = {
         "creatures": ("Keykeeper", "MeterWatcher", "PayphoneCarrier"),
         "clues": ("Clues",),
     },
+    "LastStopAttendant": {
+        "attendant": ("Attendant", "Freed"),
+    },
     "LastStopWork": {
         "work": ("Repairs", "Uniforms"),
     },

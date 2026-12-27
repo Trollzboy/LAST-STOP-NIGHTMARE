@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local DoorConfig = require(Shared.Config.DoorConfig)
 local MapTags = require(Shared.Config.MapTags)
+local Swing = require(Shared.Logic.Swing)
 
 local DONE = 0.002 -- radians, and radians a second
 local SLOW = 0.16 -- of the usual speed, for a door that nobody touches
@@ -19,6 +20,7 @@ type Door = {
 	part: BasePart,
 	closed: CFrame,
 	hinge: CFrame,
+	way: number, -- to which side it opens, or opened last. See Logic/Swing
 	angle: number, -- as it is drawn
 	speed: number,
 	goal: number,
@@ -31,7 +33,7 @@ local doors: { [BasePart]: Door } = {}
 local moving: { [BasePart]: Door } = {}
 
 local function place(door: Door, angle: number): CFrame
-	return door.closed * door.hinge * CFrame.Angles(0, angle, 0) * door.hinge:Inverse()
+	return door.closed * Swing.at(door.hinge, angle)
 end
 
 local function step(dt: number)
@@ -65,14 +67,18 @@ function DoorController.hang(part: BasePart)
 	if doors[part] then
 		return
 	end
-	local hinge = CFrame.new(part:GetAttribute("HingeOffset") or part.Size.X / 2, 0, 0)
-	local open = math.rad(part:GetAttribute("OpenAngle") or 90)
+	local offset, degrees =
+		part:GetAttribute("HingeOffset") or part.Size.X / 2, part:GetAttribute("OpenAngle") or 90
 	local isOpen = part:GetAttribute("IsOpen") == true
-	local swung = hinge * CFrame.Angles(0, open, 0) * hinge:Inverse()
+	local way = part:GetAttribute("Way") or 1
+	local hinge = Swing.hinge(part.Size, offset, degrees, way)
+	local open = math.rad(degrees) * way
+	local swung = Swing.at(hinge, open)
 	local door: Door = {
 		part = part,
 		closed = if isOpen then part.CFrame * swung:Inverse() else part.CFrame,
 		hinge = hinge,
+		way = way,
 		angle = if isOpen then open else 0,
 		speed = 0,
 		goal = if isOpen then open else 0,
@@ -87,6 +93,13 @@ function DoorController.hang(part: BasePart)
 			return
 		end
 		door.lean, door.isSlow = 0, false
+		local now = part:GetAttribute("Way") or 1
+		if part:GetAttribute("IsOpen") and now ~= door.way then
+			-- To the other side this time. If it was not quite shut yet, it goes on from there.
+			door.way, door.angle, door.speed = now, 0, 0
+			door.hinge = Swing.hinge(part.Size, offset, degrees, now)
+			door.open = math.rad(degrees) * now
+		end
 		door.goal = if part:GetAttribute("IsOpen") then door.open else 0
 		door.waits = if door.angle == 0 then DoorConfig.LatchSeconds else 0
 		moving[part] = door

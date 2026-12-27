@@ -13,7 +13,6 @@ return table.freeze({
 		SightRange = 45,
 		SenseRange = 10, -- notices you from behind within this distance
 		Reach = 4.5,
-		Scale = 1.16,
 	}),
 	Crew = table.freeze({
 		WakeSeconds = 30, -- a downed player recovers alone after this

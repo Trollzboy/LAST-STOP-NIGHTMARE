@@ -18,15 +18,14 @@ local CoffeeConfig = require(Shared.Config.CoffeeConfig)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
 local Acts = require(script.Parent.Parent.Acts)
 local Collisions = require(script.Parent.Parent.Collisions)
+local Stroll = require(script.Parent.Parent.Stroll)
 local Rig = require(script.Parent.Rig)
 local Routes = require(script.Parent.Routes)
 
 local MARK_HEIGHT = 1 -- studs from the floor to the middle of a waypoint in the map
 local STEP_SECONDS = 0.1
-local ARRIVED = 1.6 -- studs; Humanoid:MoveTo may stop about one stud short
 local CLOSE = 0.3 -- studs: not worth a step
-local STUCK_SECONDS = 2.5
-local MOVE_REFRESH_SECONDS = 5 -- Humanoid:MoveTo gives up after 8
+local ONWARD = 0.35 -- seconds before they are there, the next part of a longer way can be told
 
 local lastVisitId = 0
 
@@ -49,6 +48,7 @@ function Customer.new(archetypeName: string, archetype: any)
 		isAway = false, -- in a room of the motel, where nobody can see or serve them
 		model = nil :: Model?,
 		_speeches = 0,
+		_isOnward = false, -- they are about to get to the end of a part of their way, and more of it is to come
 	}, Customer)
 end
 
@@ -73,13 +73,11 @@ function Customer:appear(where: string | CFrame)
 	self._humanoid = model:FindFirstChildOfClass("Humanoid")
 	self._root = model:FindFirstChild("HumanoidRootPart")
 	self._humanoid.WalkSpeed = self.archetype.WalkSpeed
-	-- Legs are not equally long. Starting too low or too high, they would jump or drop.
 	local feet = if typeof(where) == "CFrame"
 		then where
 		else CFrame.new(Routes.position(where :: string) - Vector3.new(0, MARK_HEIGHT, 0))
-	model:PivotTo(feet * CFrame.new(0, self._humanoid.HipHeight + self._root.Size.Y / 2, 0))
+	self._stroll = Stroll.new(model, self:height(), feet)
 	model.Parent = workspace
-	self._root:SetNetworkOwner(nil) -- otherwise the nearest player's device would control it
 
 	local animator = self._humanoid:FindFirstChildOfClass("Animator")
 	self._walk = animator:LoadAnimation(model:FindFirstChild("walk"))
@@ -138,110 +136,93 @@ local function flatDistance(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end
 
--- Walks in a straight line. Yields until there. If something is in the way, it is skipped past.
--- `keepWalking` leaves the walk animation running, for a route with more points to come.
-function Customer:walkTo(target: Vector3, keepWalking: boolean?)
-	local humanoid, root = self._humanoid, self._root
-	local best = flatDistance(root.Position, target)
-	if best <= ARRIVED then
+--[[
+	Walks through all these points without stopping at any. Yields until there. `keepWalking`: more of the way is to
+	come, so it returns a moment early, and whatever walks next goes on without a pause. `climbs`: a speed, for a way that
+	is not on the floor.
+]]
+function Customer:walk(points: { Vector3 }, keepWalking: boolean?, climbs: number?)
+	local stroll = self._stroll
+	local isOnward = self._isOnward
+	self._isOnward = false
+	if not isOnward and #points == 1 and flatDistance(stroll.feet, points[1]) <= CLOSE then
 		return
 	end
-	local progressAt, orderedAt = os.clock(), os.clock()
-	humanoid.AutoRotate = true
-	humanoid:MoveTo(target)
+	stroll:go(points, climbs or self.archetype.WalkSpeed, isOnward, climbs ~= nil)
 	if self.tell ~= "NoSteps" then
 		if not self._walk.IsPlaying then
 			self._walk:Play()
 		end
 		self.model:SetAttribute("Moving", true)
 	end
+	local early = if keepWalking then ONWARD else 0
 	while true do
-		task.wait(STEP_SECONDS)
-		local now = os.clock()
-		local distance = flatDistance(root.Position, target)
-		if distance <= ARRIVED then
-			break
-		elseif distance < best - 0.5 then
-			best, progressAt = distance, now
-		elseif now - progressAt > STUCK_SECONDS then
-			warn(`[Customer] Stuck at {root.Position} on the way to {target}; moved past it`)
-			self.model:PivotTo(CFrame.new(target.X, root.Position.Y + 0.5, target.Z))
+		local now = workspace:GetServerTimeNow()
+		stroll:place(now)
+		local left = stroll:left(now)
+		if left <= early then
 			break
 		end
-		if now - orderedAt > MOVE_REFRESH_SECONDS then
-			orderedAt = now
-			humanoid:MoveTo(target)
-		end
+		task.wait(math.min(STEP_SECONDS, left - early))
 	end
-	if not keepWalking then
+	if keepWalking then
+		self._isOnward = true
+	else
 		self:halt()
 	end
 end
 
--- Stops moving and walking together. Sliding on without the animation is how an anomaly gives itself away.
+-- Walks in a straight line.
+function Customer:walkTo(target: Vector3, keepWalking: boolean?)
+	self:walk({ target }, keepWalking)
+end
+
+-- Stops moving and walking together, or, at the end of a part of their way, when they are there. Sliding on without
+-- the animation is how an anomaly gives itself away.
 function Customer:halt()
-	self._humanoid:MoveTo(self._root.Position)
+	local stroll = self._stroll
+	if self._isOnward then
+		self._isOnward = false
+		task.wait(stroll:left(workspace:GetServerTimeNow()))
+	end
+	stroll:stand()
 	self._walk:Stop()
 	self.model:SetAttribute("Moving", nil)
 end
 
 -- Walks somewhere, around what is in the way.
 function Customer:goTo(target: Vector3)
-	for _, position in Routes.way(self._root.Position, target) do
-		self:walkTo(position, true)
+	if flatDistance(self._stroll.feet, target) > CLOSE then
+		self:walk(Routes.way(self:position(), target))
 	end
-	self:halt()
 end
 
 -- Follows the waypoints to one of them.
-function Customer:travel(waypointId: string)
-	for _, position in Routes.between(self._root.Position, waypointId) do
-		self:walkTo(position, true)
-	end
-	self:halt()
+function Customer:travel(waypointId: string, keepWalking: boolean?)
+	self:walk(Routes.between(self:position(), waypointId), keepWalking)
 end
 
--- Walks to these points, { x, z } after { x, z }, or back from the last to the first.
+-- Walks to these points, { x, z } after { x, z }, or back from the last to the first. More of the way is to come.
 function Customer:follow(points: { { number } }, isBack: boolean?)
+	local path = {}
 	for i = 1, #points do
 		local point = points[if isBack then #points - i + 1 else i]
-		self:walkTo(Vector3.new(point[1], self._root.Position.Y, point[2]), true)
+		path[i] = Vector3.new(point[1], self._stroll.feet.Y, point[2])
 	end
+	self:walk(path, true)
 end
 
 function Customer:position(): Vector3
-	return self._root.Position
+	return self._stroll.feet + Vector3.new(0, self:height(), 0)
 end
 
--- How far that is above the floor.
+-- How far that is above the floor. Legs are not equally long.
 function Customer:height(): number
 	return self._humanoid.HipHeight + self._root.Size.Y / 2
 end
 
 function Customer:face(target: Vector3)
-	local position = self._root.Position
-	if flatDistance(position, target) > 0.1 then
-		-- Still finishing its last step, it would turn back to where it was walking.
-		self._humanoid:MoveTo(position)
-		self._humanoid.AutoRotate = false
-		self.model:PivotTo(CFrame.lookAt(position, Vector3.new(target.X, position.Y, target.Z)))
-	end
-end
-
--- Over a short way that has something solid in it, such as a stool. Clients draw it, as for ResidentService.
-function Customer:_glide(from: Vector3, to: Vector3, goal: CFrame, seconds: number)
-	local model = self.model
-	model:SetAttribute("WalkFrom", from)
-	model:SetAttribute("WalkTo", to)
-	model:SetAttribute("WalkSeconds", seconds)
-	model:SetAttribute("WalkAt", workspace:GetServerTimeNow())
-	if self.tell ~= "NoSteps" then
-		model:SetAttribute("Moving", true)
-	end
-	task.wait(seconds)
-	model:PivotTo(goal)
-	model:SetAttribute("Moving", nil)
-	model:SetAttribute("WalkAt", nil)
+	self._stroll:stand(target)
 end
 
 --[[
@@ -249,17 +230,23 @@ end
 	`way` says where they look: 1 along -Z, to the counter, or -1. Yields until they sit.
 ]]
 function Customer:sit(stool: Vector3, height: number, way: number)
-	local root = self._root
 	local beside = stool + Vector3.new(0, 0, CoffeeConfig.Beside)
 	self:walkTo(beside)
 	self:face(stool)
-	root.Anchored = true -- physics would push them off again
-	local over = Vector3.new(0, self._humanoid.HipHeight + root.Size.Y / 2, 0)
 	self.seat = { beside = beside, stool = stool }
-	local at = stool + over
-	local floor = Vector3.new(root.Position.X, stool.Y, root.Position.Z)
-	self:_glide(floor, stool, CFrame.lookAt(at, at - Vector3.new(0, 0, way)), CoffeeConfig.SitSeconds)
+	self.model:SetAttribute("Perched", true)
+	self:_climb(stool)
+	self:face(stool - Vector3.new(0, 0, way))
 	self.model:SetAttribute("Seat", height)
+end
+
+-- A short way through something solid: a stool. No floor is looked for there, or they would stand on the seat.
+function Customer:_climb(place: Vector3)
+	self:walk(
+		{ place },
+		false,
+		math.max(flatDistance(self._stroll.feet, place) / CoffeeConfig.SitSeconds, 0.5)
+	)
 end
 
 -- Gets up again, if they sit. Safe to call at any time, also in the middle of sitting down.
@@ -271,35 +258,14 @@ function Customer:rise()
 	self.seat = nil
 	self:busy(nil)
 	self.model:SetAttribute("Seat", nil)
-	local over = Vector3.new(0, self._humanoid.HipHeight + self._root.Size.Y / 2, 0)
-	local at = seat.beside + over
-	self:_glide(seat.stool, seat.beside, CFrame.lookAt(at, at + Vector3.zAxis), CoffeeConfig.SitSeconds)
-	self:letGo()
-end
-
--- Physics moves them again, after glideTo().
-function Customer:letGo()
-	self._root.Anchored = false
-	self._root:SetNetworkOwner(nil)
-end
-
--- In a straight line through whatever is there, such as a door that is too narrow for physics. `place` is on the
--- floor. They stay exactly there until letGo(). Yields until there.
-function Customer:glideTo(place: Vector3)
-	local root = self._root
-	root.Anchored = true
-	local from = Vector3.new(root.Position.X, place.Y, root.Position.Z)
-	local way = place - from
-	if way.Magnitude > CLOSE then
-		local at = place + Vector3.new(0, self._humanoid.HipHeight + root.Size.Y / 2, 0)
-		self:_glide(from, place, CFrame.lookAt(at, at + way), way.Magnitude / self.archetype.WalkSpeed)
-	end
+	self:face(seat.beside)
+	self:_climb(seat.beside)
+	self.model:SetAttribute("Perched", nil)
 end
 
 -- Puts them somewhere at once, for when nobody can see it.
 function Customer:standAt(position: Vector3, facing: Vector3)
-	self.model:PivotTo(CFrame.new(position.X, self._root.Position.Y, position.Z))
-	self:face(facing)
+	self._stroll:put(position, facing)
 end
 
 ---------------------------------------------------------------- hands

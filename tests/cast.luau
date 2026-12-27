@@ -1043,7 +1043,7 @@ case("nobody gets up while they are hushed, and the end of the night is the end 
 	assertClean(quiet)
 end)
 
-case("in the store they have the same detailed body, on legs that physics moves", function()
+case("in the store they have the same detailed body, and only its root is held", function()
 	local engine, player = visit(1, nil, { props = true })
 	stand(player, resident(engine, "Briggs"), -7)
 	engine:run(1)
@@ -1057,7 +1057,7 @@ case("in the store they have the same detailed body, on legs that physics moves"
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			meshes += if part.Name == "Skin" then 1 else 0
-			equal(part.Anchored, false, part.Name)
+			equal(part.Anchored, part.Name == "HumanoidRootPart", part.Name)
 			equal(part.CollisionGroup == "Customers" or part.Name == "Skin", true, part.Name)
 		end
 	end

@@ -11,7 +11,7 @@
 	Nights has the most there can be in one night, and which kinds. With Most = 0 there are none.
 ]]
 return table.freeze({
-	FirstAfter = 70,
+	FirstAfter = 40,
 	Gap = { 80, 165 },
 	Later = 0.7,
 	Alone = 0.8,
@@ -21,9 +21,9 @@ return table.freeze({
 	LastHour = 5.6,
 
 	Nights = {
-		{ Most = 3, Kinds = { "Sound", "Steps", "Lamp" } },
-		{ Most = 5, Kinds = { "Sound", "Steps", "Lamp", "Door", "Figure" } },
+		{ Most = 6, Kinds = { "Sound", "Steps", "Lamp", "Door", "Figure" } },
 		{ Most = 6, Kinds = { "Sound", "Steps", "Lamp", "Door", "Figure", "Moved" } },
+		{ Most = 7, Kinds = { "Sound", "Steps", "Lamp", "Door", "Figure", "Moved", "Passer" } },
 		{ Most = 7, Kinds = { "Sound", "Steps", "Lamp", "Door", "Figure", "Moved", "Passer" } },
 		{ Most = 8, Kinds = { "Sound", "Steps", "Lamp", "Door", "Figure", "Moved", "Passer", "Follower" } },
 		{ Most = 9, Kinds = { "Sound", "Steps", "Lamp", "Door", "Figure", "Moved", "Passer", "Follower" } },

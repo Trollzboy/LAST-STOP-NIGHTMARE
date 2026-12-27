@@ -8,7 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local OutfitConfig = require(Shared.Config.OutfitConfig)
 local Outfit = require(Shared.Logic.Outfit)
-local Props = require(script.Parent.Parent.Props)
 local Settings = require(script.Parent.Parent.Settings)
 local Skin = require(script.Parent.Skin)
 
@@ -109,6 +108,7 @@ function Wardrobe.new(model: Model): any
 		isStaring = false, -- does not blink. Set by whoever moves the body
 		_talksUntil = 0,
 		_isOpen = false,
+		_screams = false,
 		_syllableAt = 0,
 		_blinkAt = os.clock() + 1,
 		_opensAt = nil :: number?,
@@ -142,6 +142,7 @@ function Wardrobe:dress()
 				return
 			end
 			self._heads, self._folder = heads, folder
+			self:_showHead()
 			folder.Parent = model
 		end)
 		return
@@ -175,15 +176,6 @@ function Wardrobe:dress()
 		folder.Name = "Outfit"
 		local hasFace = false
 		local names = Outfit.pieces(outfit.Wears, seed)
-		for prop, name in outfit.Without or {} do
-			if not Props.has(prop) then
-				table.insert(names, name)
-			end
-		end
-		local hidden = outfit.Hides and model:FindFirstChild(outfit.Hides) :: BasePart?
-		if hidden then
-			hidden.LocalTransparencyModifier = 1
-		end
 		local isPlain = Settings.get("Effects") == FEWER
 		for _, name in names do
 			if isPlain and OutfitConfig.Details[name] then
@@ -234,7 +226,22 @@ end
 
 function Wardrobe:_showHead()
 	if self._heads then
-		Skin.show(self._heads, if self._isShut then "Blink" elseif self._isOpen then "Talk" else "Plain")
+		Skin.show(
+			self._heads,
+			if self._screams
+				then "Scream"
+				elseif self._isShut then "Blink"
+				elseif self._isOpen then "Talk"
+				else "Plain"
+		)
+	end
+end
+
+-- Its mouth is wide open from now on, if it has a face for that.
+function Wardrobe:scream(isOn: boolean)
+	if self._screams ~= isOn then
+		self._screams = isOn
+		self:_showHead()
 	end
 end
 

@@ -17,6 +17,7 @@
       "ImportedGhosts": { "$path": { "optional": "assets/Ghosts.rbxm" } },
       "ImportedCreatures": { "$path": { "optional": "assets/Creatures.rbxm" } },
       "ImportedWork": { "$path": { "optional": "assets/Work.rbxm" } },
+      "ImportedAttendant": { "$path": { "optional": "assets/Attendant.rbxm" } },
       "ImportedSounds": { "$path": { "optional": "assets/Sounds.rbxm" } }
     },
     "ServerScriptService": {
@@ -52,11 +53,11 @@
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": true,
         "ClockTime": 0,
-        "Brightness": 2.3,
-        "Ambient": [0.149, 0.1647, 0.2039],
-        "OutdoorAmbient": [0.1725, 0.2118, 0.298],
-        "ExposureCompensation": 0.15,
-        "EnvironmentDiffuseScale": 0.4,
+        "Brightness": 1.6,
+        "Ambient": [0.1098, 0.1255, 0.1529],
+        "OutdoorAmbient": [0.1294, 0.1569, 0.2235],
+        "ExposureCompensation": -0.15,
+        "EnvironmentDiffuseScale": 0.25,
         "EnvironmentSpecularScale": 0.6,
         "GlobalShadows": true,
         "ShadowSoftness": 0.25
@@ -82,7 +83,7 @@
       },
       "Glow": {
         "$className": "BloomEffect",
-        "$properties": { "Intensity": 0.5, "Size": 26, "Threshold": 1.4 }
+        "$properties": { "Intensity": 0.28, "Size": 20, "Threshold": 1.4 }
       },
       "Focus": {
         "$className": "DepthOfFieldEffect",

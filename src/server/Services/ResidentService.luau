@@ -262,6 +262,8 @@ local function stepTo(resident: Resident, goal: Vector3): number
 	return seconds
 end
 
+local THERE = 0.1 -- studs: they have come back to exactly their place
+
 local function nextErrand(name: string): number
 	return (errands[name] or 0) % #ResidentConfig.People[name].Errands + 1
 end
@@ -272,6 +274,9 @@ local function appear(name: string, from: Vector3?)
 	local person = ResidentConfig.People[name]
 	if not spot or residents[name] then
 		return
+	end
+	if from and ((from - spot.Position) * FLAT).Magnitude < THERE then
+		from = nil
 	end
 	local model = Cast.build(name, person.Paint, spot.CFrame)
 	model:SetAttribute("Style", name)

@@ -35,8 +35,8 @@ local night: any = nil -- of Logic/Unease
 local playing: string? = nil
 local dangerAt, hushedAt = -math.huge, -math.huge
 
--- Something real is happening, or the player is not looking at the world.
-local function isBusy(): boolean
+-- Something real is happening.
+function UneaseController.isDisturbed(): boolean
 	local player = Players.LocalPlayer
 	return SharedState.get("State") ~= "Shift"
 		or SharedState.danger() ~= nil
@@ -46,12 +46,17 @@ local function isBusy(): boolean
 		or player:GetAttribute("Downed") ~= nil
 		or player:GetAttribute("Hiding") ~= nil
 		or os.clock() - hushedAt < HUSH_SECONDS
+end
+
+-- Or the player is not looking at the world.
+function UneaseController.isBusy(): boolean
+	return UneaseController.isDisturbed()
 		or Focus.has() -- serving somebody, looking through a camera
 		or Modal.isAnyOpen() -- reading
 end
 
 local function isStill(): boolean
-	return not isBusy()
+	return not UneaseController.isBusy()
 end
 
 local function isAlone(): boolean
@@ -74,7 +79,7 @@ end
 
 -- For the test menu: this kind, if it fits anywhere from here.
 function UneaseController.force(name: string): boolean
-	if playing or isBusy() or not Kinds[name] then
+	if playing or UneaseController.isBusy() or not Kinds[name] then
 		return false
 	end
 	local spot = Kinds[name].find(function()

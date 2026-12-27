@@ -79,7 +79,7 @@ return table.freeze({
 	{
 		Id = "Jumpscares",
 		Name = "Jumpscares",
-		Detail = "A face when you are caught",
+		Detail = "Sudden faces and screams",
 		Choices = { "On", "Off" },
 		Default = 1,
 	},

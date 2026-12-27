@@ -48,7 +48,6 @@ local function bringIn(cleanup: any): any
 		customer.cleanup:clean()
 	end)
 	customer:appear("QueueExit")
-	Attendant.dress(customer.model)
 	RegisterService.joinQueue(customer)
 	customer.visit:add(function()
 		RegisterService.leave(customer)
@@ -86,9 +85,6 @@ local function leave(customer: any, lastWords: { string })
 end
 
 local function play(current: Scene, cleanup: any)
-	if not Attendant.isReady() then
-		return -- without a body there is no scene, and the night simply ends
-	end
 	NightDirectorService.stopAll()
 	PowerService.set(false)
 	task.wait(CONFIG.DarkSeconds / 2)

@@ -40,9 +40,9 @@ local function through(customer, number: number, isIn: boolean)
 	local outside, inside = MotelService.places(number)
 	MotelService.open(number)
 	task.wait(BESIDE_DOOR)
-	customer:glideTo(outside) -- first of all, so that they do not go through the frame
+	customer:walkTo(outside) -- first of all, so that they do not go through the frame
 	if isIn then
-		customer:glideTo(inside)
+		customer:walkTo(inside)
 		task.wait(BESIDE_DOOR)
 		MotelService.shut(number)
 	end
@@ -88,7 +88,7 @@ function Lodger.run(customer)
 	local home = Routes.randomSpawn()
 	customer:appear(home)
 	ReportService.offer(customer)
-	customer:travel(MotelConfig.Lot)
+	customer:travel(MotelConfig.Lot, true)
 	customer:follow(MotelConfig.ToDesk)
 	customer:halt()
 	local at, look = customer:position(), MotelConfig.Desk
@@ -145,7 +145,6 @@ function Lodger.run(customer)
 
 	customer.isAway = false
 	through(customer, number, false)
-	customer:letGo()
 	customer:say("RoomOut")
 	checkOut()
 	customer:walkTo(Vector3.new(outside.X, 0, MotelConfig.WalkZ), true)

@@ -18,6 +18,7 @@ local FILES = {
 	"LastStopGhosts",
 	"LastStopCreatures",
 	"LastStopWork",
+	"LastStopAttendant",
 }
 local function import(engine, options: { [string]: any }?): { any }
 	local o = options or {}

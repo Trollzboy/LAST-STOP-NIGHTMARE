@@ -20,6 +20,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
+import attendant  # noqa: E402
 import bake  # noqa: E402
 import creatures  # noqa: E402
 import customers  # noqa: E402
@@ -108,7 +109,7 @@ def main():
     o = parser.parse_args()
     os.makedirs(o.folder, exist_ok=True)
     bake.reset()
-    person = (people.PEOPLE | customers.CUSTOMERS | ghosts.GHOSTS | creatures.CREATURES)[o.name]()
+    person = (people.PEOPLE | customers.CUSTOMERS | ghosts.GHOSTS | creatures.CREATURES | attendant.PEOPLE)[o.name]()
     meshes = person.make(os.path.join(o.folder, "textures"), o.size)
     boxes = tailor.limb_boxes(person.body)
     pose = json.load(open(o.pose)) if o.pose else {}

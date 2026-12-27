@@ -744,7 +744,11 @@ case("the ways: a guest walks through nothing, however the visit ends", function
 					table.insert(engine.walls, block)
 				end
 			end
+			if block:GetAttribute("Outside") and block:GetAttribute("Inside") then
+				table.insert(engine.doorways, block)
+			end
 		end
+		assert(#engine.doorways > 0, "the rooms have doors")
 		table.clear(engine.collisions)
 		visit(engine, player)
 		for wall, where in engine.collisions do

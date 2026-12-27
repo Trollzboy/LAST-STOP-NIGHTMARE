@@ -73,10 +73,11 @@ class Human:
     head     how much larger the head is than life: people are smaller on a phone than in life
     arms     how many studs longer they are than life, from the shoulder to the wrist
     calm     lifts the corners of the mouth, which hang on every old face: 0.2 looks neither glad nor sad
+    moods    more expressions: {name: {shape: amount}}
     curl     how bent the fingers are, in degrees for each joint: {"Left": 20, "Right": 20}
     """
 
-    def __init__(self, man, age, race=None, muscle=0.5, weight=0.5, height=0.5, proportions=0.5, face=None, tall=5.4, head=1.1, curl=None, thumb=10, arms=0.0, calm=0.0):
+    def __init__(self, man, age, race=None, muscle=0.5, weight=0.5, height=0.5, proportions=0.5, face=None, tall=5.4, head=1.1, curl=None, thumb=10, arms=0.0, calm=0.0, moods=None):
         b = base()
         self.points = b["points"].astype(np.float64).copy()
         self._macro(man, age, race or {"caucasian": 1}, muscle, weight, height, proportions)
@@ -88,6 +89,8 @@ class Human:
         self.moods = {}
         self._mood("Blink", {"face/eyeBlinkLeft": 1.0, "face/eyeBlinkRight": 1.0})
         self._mood("Talk", {"face/jawOpen": 0.34, "face/mouthFunnel": 0.12, "face/mouthLowerDownLeft": 0.25, "face/mouthLowerDownRight": 0.25})
+        for name, shapes in (moods or {}).items():
+            self._mood(name, shapes)
         self._stand(curl or {}, thumb)
         self._scale(tall, head, arms)
 

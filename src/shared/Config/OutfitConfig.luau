@@ -14,8 +14,6 @@
 	  Detail left out for players who chose fewer effects, like everything named in Details
 	A name in Pieces may be used by several outfits. In an outfit, a list of lists is a choice: one of them is
 	worn, and the customer's VisitId decides which, so everyone sees the same person.
-	Hides is a part of the body that this outfit draws better. Without says what to wear while a detailed prop
-	has not been imported.
 ]]
 local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
@@ -789,7 +787,7 @@ local Pieces = {
 			},
 		},
 	}),
-	-- Two dim lamps. The server's own eyes are one simple bar, for players without this.
+	-- Two dim lamps.
 	LampEyes = both({
 		{
 			Both = {
@@ -803,7 +801,7 @@ local Pieces = {
 			},
 		},
 	}),
-	StationCap = { -- until the detailed one is imported
+	StationCap = {
 		{
 			On = "Head",
 			At = { 0, 0.66, 0 },
@@ -956,18 +954,16 @@ local Outfits = {
 			"Shoes",
 		},
 	},
-	-- His name tag and his detailed cap come from the server.
+	-- Only until his detailed body has been imported.
 	Attendant = {
 		Hair = { rgb(20, 20, 22) },
-		Hides = "Eyes",
-		Without = { AttendantCap = "StationCap" },
-		Wears = { "LampEyes", "Collar", "Buttons", "Sleeves", "Belt", "Fingers", "Shoes" },
+		Wears = { "LampEyes", "StationCap", "Collar", "Buttons", "Sleeves", "Belt", "Fingers", "Shoes" },
 	},
 	Freed = {
 		Hair = { rgb(196, 190, 182) },
-		Without = { AttendantCap = "StationCap" },
 		Wears = {
 			"Eyes",
+			"StationCap",
 			"BigNose",
 			"Mouth",
 			"Ears",

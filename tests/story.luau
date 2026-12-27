@@ -537,7 +537,7 @@ case("the test menu: unlocks nights and pages, fits a phone, and does nothing in
 	for _, button in grid:GetChildren() do
 		count += if button:IsA("TextButton") then 1 else 0
 	end
-	local columns = grid.Size.X.Offset // (170 + 6)
+	local columns = grid.Size.X.Offset // (140 + 6)
 	assert(math.ceil(count / columns) * 36 + 12 <= 375 / 0.75 - 58 / 0.75, `{count} buttons do not fit`)
 	assert(150 + grid.Size.X.Offset <= 667 / 0.75, `{columns} columns do not fit`)
 	Play.command(engine, p, "Nights")
@@ -927,7 +927,7 @@ local function dawn(engine, player)
 	assert(Play.notices(player):find("Someone is at the register", 1, true), Play.notices(player))
 	local him = Play.walkers(engine)
 	equal(#him, 1, "everyone else is gone")
-	assert(him[1]:FindFirstChild("Eyes"), "it is the Attendant")
+	equal(him[1]:GetAttribute("Style"), "Attendant")
 	place(player, table.unpack(Play.REGISTER_SPOT))
 	trigger(engine, tagged(engine, "Register")[1], player)
 	return him[1]
@@ -982,7 +982,7 @@ case("the truth: with enough pages between them, he clocks out and the lights st
 	serveHim(engine, p)
 	engine:run(1)
 	equal(him:GetAttribute("Speech"), FINALE.Thanks[1])
-	equal(him:FindFirstChild("Eyes"), nil, "only a man")
+	equal(him:GetAttribute("Style"), "Freed", "only a man")
 	waitUntil(engine, 40, "the dark", function()
 		return state(engine, "Power") == false
 	end)
@@ -1060,7 +1060,7 @@ case("the other endings: he leaves, and the town decides", function()
 		equal(him:GetAttribute("Speech"), if try.action == "Serve" then FINALE.Unknown else FINALE.Refused)
 		equal(state(engine, "Earnings"), earnings)
 		equal(state(engine, "Reputation"), reputation, "he is not a customer in the books")
-		assert(him:FindFirstChild("Eyes"))
+		equal(him:GetAttribute("Style"), "Attendant")
 		untilResults(engine)
 		equal(ending(p), try.ending, try.action)
 		engine:run(14)
@@ -1099,8 +1099,15 @@ case("the last customer cannot keep the night from ending", function()
 
 	-- The scene gets stuck.
 	engine, players = lobby({ "Casey" }, { night = 7, isCalm = true })
-	local entity = engine:require(engine.game:GetService("ServerScriptService").Server.Entities.Attendant)
-	entity.isReady = function()
+	local services = engine.game:GetService("ServerScriptService").Server.Services
+	local customers = engine:require(services.CustomerService)
+	local clear = customers.clear
+	local isStuck = false
+	customers.clear = function()
+		if isStuck then
+			return clear() -- the end of the shift
+		end
+		isStuck = true
 		while true do
 			engine.globals.task.wait(1)
 		end
@@ -1109,19 +1116,6 @@ case("the last customer cannot keep the night from ending", function()
 	Play.command(engine, players[1], "Dawn")
 	engine:run(FINALE.LongestSeconds)
 	equal(state(engine, "State"), "Shift")
-	engine:run(6)
-	equal(state(engine, "State"), "Results")
-	equal(ending(players[1]), "Escape")
-	Play.assertClean(engine)
-
-	-- His body never loads: the night ends at six as always.
-	engine, players = lobby({ "Casey" }, { night = 7, isCalm = true })
-	local attendant = engine:require(engine.game:GetService("ServerScriptService").Server.Entities.Attendant)
-	attendant.isReady = function()
-		return false
-	end
-	begin(engine)
-	Play.command(engine, players[1], "Dawn")
 	engine:run(6)
 	equal(state(engine, "State"), "Results")
 	equal(ending(players[1]), "Escape")

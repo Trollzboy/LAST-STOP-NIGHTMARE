@@ -536,7 +536,7 @@ case("20 shoppers in a row, none stuck, all gone afterwards", function()
 	assertClean(engine) -- getting stuck prints a warning, which fails this
 end)
 
-case("a blocked customer is moved along instead of being stuck forever", function()
+case("nothing can block a customer: physics does not move them", function()
 	local engine = boot(300)
 	startShift(engine, { engine:join("A", 1) })
 	local customer = waitUntil(engine, 60, "a shopper", function()
@@ -544,9 +544,10 @@ case("a blocked customer is moved along instead of being stuck forever", functio
 	end)
 	engine.frozen = true
 	local before = customer.HumanoidRootPart.Position
+	equal(customer.HumanoidRootPart.Anchored, true)
 	engine:run(4)
 	assert((customer.HumanoidRootPart.Position - before).Magnitude > 5, "moved")
-	assert(#engine.warnings > 0 and engine.warnings[1]:find("Stuck"), "reported")
+	assertClean(engine)
 end)
 
 case("register: scan, charge, and the sale counts once", function()

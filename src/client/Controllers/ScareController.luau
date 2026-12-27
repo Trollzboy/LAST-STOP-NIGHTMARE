@@ -40,7 +40,7 @@ type Scare = { folder: Folder, double: any, kind: any, age: number, frames: numb
 local scare: Scare? = nil
 local dark: Frame
 local gui: ScreenGui
-local fading = 0 -- seconds of the dark that are left
+local fading, whole = 0, 1 -- seconds of the dark that are left, and of all of it
 
 local function newPart(size: Vector3, at: Vector3, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -103,6 +103,13 @@ local function distanceAt(age: number, amount: number): number
 	return near + (config.From - near) * (1 - rush) ^ 3
 end
 
+-- The dark after a face, which goes away by itself. Also for the jumpscares of HauntController.
+function ScareController.dim(seconds: number)
+	fading, whole = seconds, seconds
+	dark.BackgroundTransparency = 0
+	gui.Enabled = seconds > 0
+end
+
 local function finish(isCutShort: boolean?)
 	local this = scare
 	if not this then
@@ -113,9 +120,7 @@ local function finish(isCutShort: boolean?)
 		ViewPoint.over(nil)
 		Blank.set(false)
 		Focus.set("Scare", false)
-		fading = if isCutShort then 0 else ScareConfig.Fade
-		dark.BackgroundTransparency = 0
-		gui.Enabled = fading > 0
+		ScareController.dim(if isCutShort then 0 else ScareConfig.Fade)
 	end
 	this.double:destroy()
 	this.folder:Destroy()
@@ -183,7 +188,7 @@ end
 local function fade(dt: number)
 	if fading > 0 then
 		fading = math.max(fading - dt, 0)
-		local left = fading / ScareConfig.Fade
+		local left = fading / whole
 		dark.BackgroundTransparency = 1 - left * left * (3 - 2 * left)
 		gui.Enabled = fading > 0
 	end

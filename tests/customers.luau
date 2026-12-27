@@ -103,9 +103,13 @@ case("detailed: a whole body for everybody, on the floor, no twins, and a voice 
 			table.insert(here, who)
 			if not model:GetAttribute("Seat") then
 				-- From the very first moment: legs are not equally long, and nobody rises out of the ground.
+				-- The store's floor is half a stud high, the lot lies lower, and between them is a step.
 				local root = model.HumanoidRootPart
 				local feet = root.Position.Y - root.Size.Y / 2 - model.Humanoid.HipHeight
-				near(feet, 0.5, 0.02, `{who}'s feet are not on the floor`)
+				assert(feet > -0.02 and feet < 0.52, `{who}'s feet are at {feet}`)
+				if root.Position.Z < 19 then
+					near(feet, 0.5, 0.02, `{who}'s feet are not on the floor`)
+				end
 			end
 			local id = model:GetAttribute("VisitId")
 			local outfit = model:FindFirstChild("Outfit")

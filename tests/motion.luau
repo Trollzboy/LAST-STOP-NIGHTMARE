@@ -488,9 +488,6 @@ case("every pose, style, outfit and product that is named somewhere exists", fun
 				end
 			end
 		end
-		for _, piece in outfit.Without or {} do
-			check(piece)
-		end
 	end
 	for name in OutfitConfig.Details do
 		assert(pieces[name], name)
@@ -554,9 +551,8 @@ case("the game itself is the same with and without moving bodies", function()
 				return a:GetAttribute("VisitId") < b:GetAttribute("VisitId")
 			end)
 			for _, model in models do
-				-- While they get onto a stool, only screens know where they are.
-				local root = model:GetAttribute("WalkAt") and model:GetAttribute("WalkTo")
-					or model.HumanoidRootPart.CFrame
+				-- What the server says. Its body is moved by screens as well, here as in Roblox.
+				local root = model:GetAttribute("Legs") or model:GetAttribute("At")
 				-- To a thousandth of a stud: putting a body on a stool and back rounds the last digits differently.
 				local place = tostring(root):gsub("%-?[%d%.e%-]+", function(number)
 					return string.format("%.3f", assert(tonumber(number)) + 0.00001)

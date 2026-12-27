@@ -31,7 +31,7 @@ return table.freeze({
 	-- By Style, as in RuntimeTags. Voice: how deep or high the sound is. Back: studs farther away. Light: how much
 	-- of the lamp. The Attendant is a cap and two eyes in the dark: more would tell who he was.
 	Kinds = {
-		Attendant = { Voice = 0.8, Back = 0.75, Light = 0.35 },
+		Attendant = { Voice = 0.8, Back = 0.3, Light = 0.55 },
 		Keykeeper = { Voice = 0.92, Back = 0, Light = 1 },
 		MeterWatcher = { Voice = 1.14, Back = 0, Light = 1 },
 		PayphoneCarrier = { Voice = 1, Back = 0, Light = 1 },

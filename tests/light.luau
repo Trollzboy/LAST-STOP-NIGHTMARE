@@ -331,12 +331,13 @@ case("lamps: no dark holes where people work, and the store is not outshone", fu
 	local means = {}
 	for name, area in
 		{
-			-- low corner, high corner, least for all but a tenth, least mean
-			Store = { { -34, -6 }, { 34, 18 }, 0.1, 0.35 },
-			Hall = { { -8, -24 }, { 14, -10 }, 0.04, 0.2 },
+			-- low corner, high corner, least for all but a tenth, least mean. The store was brighter once
+			-- (0.1 and 0.35), and nobody was afraid in it. Two tubes are nearly dead, and players have flashlights
+			Store = { { -34, -6 }, { 34, 18 }, 0.06, 0.2 },
+			Hall = { { -8, -24 }, { 14, -10 }, 0.04, 0.14 },
 			Storage = { { -34, -24 }, { -12, -10 }, 0.04, 0.12 },
 			Security = { { 18, -24 }, { 34, -10 }, 0.02, 0.08 },
-			Pumps = { { -6, 38 }, { 30, 58 }, 0.4, 1 },
+			Pumps = { { -6, 38 }, { 30, 58 }, 0.25, 0.6 },
 			Lobby = { { -16, -430 }, { 16, -410 }, 0.05, 0.25 },
 		}
 	do
@@ -666,7 +667,8 @@ case("look: faulty lights dip and recover together, and stay steady with reduced
 			for part, was in normal do
 				-- An old tube is always a little weaker, but only a dip is dark.
 				local dimmed = was.light.Brightness < was.brightness * 0.5
-				local isGrey = math.abs(part.Color.R - was.color.R) > 0.25
+				-- Half way to the grey of a tube without power, or further.
+				local isGrey = was.color.R - part.Color.R > (was.color.R - 46 / 255) * 0.5
 				equal(dimmed, isGrey, "the tube and its light go together")
 				if dimmed then
 					dips += 1
@@ -803,10 +805,10 @@ case("the Attendant: lamps sink near him, slowly and not too far, and he brings 
 	end
 	local normal, last, lowest = lamp.Brightness, lamp.Brightness, math.huge
 	engine.frozen = true
-	body.HumanoidRootPart.CFrame = roblox.CFrame.new(28, 4, 13)
+	-- He walks where he wants to, so the lamp comes to him.
 	for _ = 1, 20 do
+		lamp.Parent.CFrame = body.HumanoidRootPart.CFrame * roblox.CFrame.new(0, 6, 0)
 		engine:run(0.1)
-		body.HumanoidRootPart.CFrame = roblox.CFrame.new(28, 4, 13)
 		assert(math.abs(lamp.Brightness - last) <= normal * 0.1, "too sudden")
 		last, lowest = lamp.Brightness, math.min(lowest, lamp.Brightness)
 	end

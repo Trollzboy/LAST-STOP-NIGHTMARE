@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage.Shared
 local MotionConfig = require(Shared.Config.MotionConfig)
 local ResidentConfig = require(Shared.Config.ResidentConfig)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
+local ScareConfig = require(Shared.Config.ScareConfig)
 local Figure = require(Shared.Logic.Figure)
 local Residents = require(Shared.Logic.Residents)
 local Body = require(script.Parent.Body)
@@ -31,7 +32,13 @@ function Walker.new(model: Model): any
 		isResident = model:HasTag(RuntimeTags.Resident),
 		isGhost = model:HasTag(RuntimeTags.Ghost), -- GhostController puts it where it is
 		isCreature = model:HasTag(RuntimeTags.Creature),
-		_way = if model:HasTag(RuntimeTags.Creature) then Way.new(model) else nil,
+		-- Whoever goes where the server says and not by physics.
+		_way = if model:HasTag(RuntimeTags.Creature)
+				or model:HasTag(RuntimeTags.Attendant)
+				or model:GetAttribute("At") and model:HasTag(RuntimeTags.Customer)
+			then Way.new(model, not model:HasTag(RuntimeTags.Creature))
+			else nil,
+		_drawn = nil :: CFrame?, -- where this device has put its root
 		isFrozen = false, -- stops in the middle of whatever it does. Set by whoever moves the body
 		body = nil :: any,
 		figure = nil :: any,
@@ -150,7 +157,24 @@ function Walker:_carry()
 		local from, to = model:GetAttribute("WalkFrom"), model:GetAttribute("WalkTo")
 		local t = Residents.along(at, model:GetAttribute("WalkSeconds"), workspace:GetServerTimeNow())
 		local feet = CFrame.lookAt(from, to) - from + from:Lerp(to, t)
-		self.body.root.CFrame = feet * CFrame.new(0, -self.body.skeleton.ground, 0)
+		self._drawn = feet * CFrame.new(0, -self.body.skeleton.ground, 0)
+		self.body.root.CFrame = self._drawn
+	else
+		self._drawn = nil
+	end
+end
+
+--[[
+	Right before the picture is drawn. Since update() the server may have said again where the body is, which is a
+	little behind, or in the middle of the next room. For one picture it would be seen there: a flicker.
+]]
+function Walker:hold()
+	local root = self.body and self.body.root
+	if self.isResident and not self.model:GetAttribute("WalkAt") then
+		return -- it is there, and from now on the server's word counts
+	end
+	if root and self._drawn and root.CFrame ~= self._drawn then
+		root.CFrame = self._drawn
 	end
 end
 
@@ -198,13 +222,12 @@ function Walker:update(dt: number, weight: number)
 	if not body then
 		return
 	end
-	if self.isResident or self.model:GetAttribute("WalkAt") and not self._way then
-		self:_carry() -- also a customer who sits down
-	end
 	if self.isResident then
+		self:_carry()
 		self:_stare()
 	elseif self._way then
-		body.root.CFrame = self._way:update(dt) * CFrame.new(0, -body.skeleton.ground, 0)
+		self._drawn = self._way:update(dt) * CFrame.new(0, -body.skeleton.ground, 0)
+		body.root.CFrame = self._drawn
 	end
 	local mode = self:_mode(now)
 	self.mode = mode
@@ -231,6 +254,7 @@ function Walker:update(dt: number, weight: number)
 		figure.layers:release(self._doing)
 	end
 	self._doing = doing
+	self._clothes:scream(doing == ScareConfig.Pose)
 	if doing then
 		figure.layers:hold(doing, at)
 	end

@@ -8,6 +8,7 @@ local NightConfig = require("../src/shared/Config/NightConfig")
 local Scenes = require("../src/shared/Logic/Scenes")
 local ShelfLayout = require("../src/shared/Logic/ShelfLayout")
 local PropManifest = require("./load")("src/shared/Config/PropManifest")
+local Swing = require("./load")("src/shared/Logic/Swing")
 local PageConfig = require("../src/shared/Config/PageConfig")
 local Products = require("./load")("src/shared/Config/Products")
 local case, equal = Check.case, Check.equal
@@ -201,15 +202,22 @@ end)
 
 case("open doors do not swing into anything solid", function()
 	for _, part in tagged[MapTags.Door] do
-		local hinge = roblox.CFrame.new(part:GetAttribute("HingeOffset"), 0, 0)
-		local swing = roblox.CFrame.Angles(0, math.rad(part:GetAttribute("OpenAngle")), 0)
-		local opened = part.CFrame * hinge * swing * hinge:Inverse()
-		for t = -0.3, 0.45, 0.15 do
-			local offset = if part:GetAttribute("HingeOffset") < 0 then t else -t
-			local point = (opened * roblox.CFrame.new(offset * part.Size.X, 0, 0)).Position
-			for _, other in parts do
-				if other ~= part and other.CanCollide and contains(other, point, 0, 0) then
-					error(`{part.Name} opens into {other:GetFullName()}`)
+		local offset, degrees = part:GetAttribute("HingeOffset"), part:GetAttribute("OpenAngle")
+		for _, way in { 1, -1 } do -- it opens to both sides
+			local hinge = Swing.hinge(part.Size, offset, degrees, way)
+			-- Not into anything while it turns, and not into its own frame at the end.
+			for turn = 5, degrees, 15 do
+				local at = part.CFrame * Swing.at(hinge, math.rad(turn) * way)
+				for t = -0.48, 0.48, 0.06 do
+					for _, face in { -0.45, 0.45 } do
+						local point =
+							at:PointToWorldSpace(roblox.Vector3.new(t * part.Size.X, 0, face * part.Size.Z))
+						for _, other in parts do
+							if other ~= part and other.CanCollide and contains(other, point, 0, 0) then
+								error(`{part.Name} at {turn} degrees goes into {other:GetFullName()}`)
+							end
+						end
+					end
 				end
 			end
 		end
@@ -591,7 +599,9 @@ case("a blackout turns off the station's lights and turns on the emergency ones"
 		for _, instance in part:GetDescendants() do
 			lights += if instance:IsA("Light") then 1 else 0
 		end
-		assert(lights > 0, `{part:GetFullName()} has no light`)
+		-- A sign may have nothing but its lit letters.
+		local hasLetters = part:FindFirstChildWhichIsA("SurfaceGui") ~= nil
+		assert(lights > 0 or hasLetters, `{part:GetFullName()} has no light`)
 		assert(not part:FindFirstAncestor("Lobby"), "the lobby keeps its lights")
 		out += lights
 	end

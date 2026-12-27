@@ -180,6 +180,8 @@ function Engine.new(placePath: string)
 		_clientMath = {}, -- [player] = its own math library
 		_signals = 0,
 		_walkers = {},
+		_stepped = setmetatable({}, { __mode = "k" }), -- whether it was walking a frame ago
+		_were = setmetatable({}, { __mode = "k" }), -- where each customer was a frame ago
 		traffic = { attributes = {}, remotes = {} }, -- what the server sent to clients, counted by name
 		slid = {}, -- how far each body has moved without its walk animation
 		_tagged = {}, -- [tag] = set of instances in the game
@@ -187,6 +189,7 @@ function Engine.new(placePath: string)
 		_bound = {}, -- what clients run in every frame at a certain moment. See BindToRenderStep
 		freeLook = false, -- set to true to let players look where they last looked, and not where their body faces
 		walls = nil, -- set to a list of parts to record customers walking through them
+		doorways = {}, -- doors with Outside and Inside, where a wall may be passed
 		collisions = {},
 		puffs = {}, -- every ParticleEmitter:Emit
 		heard = {}, -- every sound that was started. See Methods.Sound
@@ -286,6 +289,41 @@ function Engine:_render()
 	end
 end
 
+-- Notes who moves without a step, and who goes through one of `walls`.
+function Engine:_watch()
+	local service = self.game and self.game:GetService("CollectionService")
+	for _, model in if service then service:GetTagged("Customer") else {} do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsDescendantOf(self.workspace) then
+			continue
+		end
+		local at = root.CFrame.Position
+		local before = self._were[model] or at
+		self._were[model] = at
+		local step = ((at - before) * roblox.Vector3.new(1, 0, 1)).Magnitude
+		-- What is drawn is a frame old, so the last bit of a way comes when the legs have just stopped.
+		local isStepping = self:isStepping(model)
+		local isWalking = isStepping or self._stepped[model]
+		self._stepped[model] = isStepping
+		if step > 0.001 and step < 4 and not isWalking then
+			self.slid[model] = (self.slid[model] or 0) + step
+		end
+		-- They may go through the stool they climb, and through the door of a room.
+		local isFree = model:GetAttribute("Perched")
+		for _, door in self.doorways do
+			local a, b = door:GetAttribute("Outside"), door:GetAttribute("Inside")
+			isFree = isFree or math.abs(at.X - a.X) < 0.2 and at.Z < a.Z + 0.1 and at.Z > b.Z - 0.1
+		end
+		for _, wall in if self.walls and not isFree then self.walls else {} do
+			local p = wall.CFrame:PointToObjectSpace(roblox.Vector3.new(at.X, 1.3, at.Z))
+			local half = wall.Size / 2
+			if math.abs(p.X) < half.X + 0.8 and math.abs(p.Z) < half.Z + 0.8 and math.abs(p.Y) < half.Y then
+				self.collisions[wall:GetFullName()] = at
+			end
+		end
+	end
+end
+
 -- Moves walking characters and fires the events of a frame.
 function Engine:_frame()
 	for humanoid, order in self._walkers do
@@ -305,25 +343,9 @@ function Engine:_frame()
 		local step = if remaining <= 0 then roblox.Vector3.zero else gap.Unit * math.min(reach, remaining)
 		if step.Magnitude > 0 and not self.frozen then
 			model:PivotTo(root.CFrame + step)
-			if not self:isStepping(model) then
-				self.slid[model] = (self.slid[model] or 0) + step.Magnitude
-			end
-		end
-		if self.walls then
-			local at = root.CFrame.Position
-			for _, wall in self.walls do
-				local p = wall.CFrame:PointToObjectSpace(roblox.Vector3.new(at.X, 1.3, at.Z))
-				local half = wall.Size / 2
-				if
-					math.abs(p.X) < half.X + 0.8
-					and math.abs(p.Z) < half.Z + 0.8
-					and math.abs(p.Y) < half.Y
-				then
-					self.collisions[wall:GetFullName()] = at
-				end
-			end
 		end
 	end
+	self:_watch()
 	if self.game then
 		self:_render()
 	end

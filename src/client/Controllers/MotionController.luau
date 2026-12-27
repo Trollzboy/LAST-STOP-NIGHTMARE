@@ -201,6 +201,11 @@ function MotionController.start()
 	end)
 
 	RunService.PreSimulation:Connect(step)
+	RunService.RenderStepped:Connect(function()
+		for _, mover in walkers do
+			mover:hold()
+		end
+	end)
 end
 
 return MotionController

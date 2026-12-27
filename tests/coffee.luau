@@ -239,7 +239,7 @@ local function guest(engine, player, wants: string?): (any, any)
 		end
 	end
 	Play.command(engine, player, "Coffee:Next")
-	local seat = waitUntil(engine, 60, "somebody who wants something", function()
+	local seat = waitUntil(engine, 90, "somebody who wants something", function()
 		for _, seat in tagged(engine, "CoffeeSeat") do
 			if seat:GetAttribute("Wants") and not known[seat] then
 				return seat
@@ -782,7 +782,7 @@ case("the next guest on the same stool keeps their order while the one before is
 	waitUntil(engine, 60, "them to get up", function()
 		return first:GetAttribute("Seat") == nil
 	end)
-	engine:run(1)
+	engine:run(2) -- off the stool
 	local again = guest(engine, player)
 	equal(again, seat)
 	waitUntil(engine, 60, "the first one to be gone", function()

@@ -8,10 +8,10 @@ return table.freeze({
 	{ -- Midnight: cold and clear.
 		Hour = 0,
 		Lighting = {
-			Brightness = 2.3, -- the moon
-			Ambient = Color3.fromRGB(38, 42, 52),
-			OutdoorAmbient = Color3.fromRGB(44, 54, 76),
-			ExposureCompensation = 0.15,
+			Brightness = 1.6, -- the moon
+			Ambient = Color3.fromRGB(28, 32, 39),
+			OutdoorAmbient = Color3.fromRGB(33, 40, 57),
+			ExposureCompensation = -0.15,
 		},
 		Atmosphere = {
 			Density = 0.42,
@@ -24,15 +24,15 @@ return table.freeze({
 			Saturation = -0.04,
 			TintColor = Color3.fromRGB(240, 246, 255),
 		},
-		Glow = { Intensity = 0.5, Size = 26 },
+		Glow = { Intensity = 0.28, Size = 20 },
 	},
 	{ -- The fog comes in from the road.
 		Hour = 1.5,
 		Lighting = {
-			Brightness = 2.1,
-			Ambient = Color3.fromRGB(37, 42, 49),
-			OutdoorAmbient = Color3.fromRGB(40, 52, 68),
-			ExposureCompensation = 0.15,
+			Brightness = 1.45,
+			Ambient = Color3.fromRGB(28, 32, 37),
+			OutdoorAmbient = Color3.fromRGB(30, 39, 51),
+			ExposureCompensation = -0.15,
 		},
 		Atmosphere = {
 			Density = 0.47,
@@ -45,15 +45,15 @@ return table.freeze({
 			Saturation = -0.1,
 			TintColor = Color3.fromRGB(236, 247, 250),
 		},
-		Glow = { Intensity = 0.6, Size = 30 },
+		Glow = { Intensity = 0.33, Size = 24 },
 	},
 	{ -- The dead of night: thickest fog, sickly and drained of colour.
 		Hour = 3,
 		Lighting = {
-			Brightness = 1.9,
-			Ambient = Color3.fromRGB(35, 41, 43),
-			OutdoorAmbient = Color3.fromRGB(37, 50, 54),
-			ExposureCompensation = 0.2,
+			Brightness = 1.3,
+			Ambient = Color3.fromRGB(26, 31, 32),
+			OutdoorAmbient = Color3.fromRGB(28, 38, 40),
+			ExposureCompensation = -0.1,
 		},
 		Atmosphere = {
 			Density = 0.53,
@@ -66,15 +66,15 @@ return table.freeze({
 			Saturation = -0.2,
 			TintColor = Color3.fromRGB(232, 250, 240),
 		},
-		Glow = { Intensity = 0.7, Size = 34 },
+		Glow = { Intensity = 0.39, Size = 28 },
 	},
 	{ -- The blue hour: the longest one.
 		Hour = 4.75,
 		Lighting = {
-			Brightness = 2.2,
-			Ambient = Color3.fromRGB(40, 45, 58),
-			OutdoorAmbient = Color3.fromRGB(48, 60, 88),
-			ExposureCompensation = 0.15,
+			Brightness = 1.5,
+			Ambient = Color3.fromRGB(30, 34, 44),
+			OutdoorAmbient = Color3.fromRGB(36, 45, 66),
+			ExposureCompensation = -0.15,
 		},
 		Atmosphere = {
 			Density = 0.46,
@@ -87,15 +87,15 @@ return table.freeze({
 			Saturation = -0.08,
 			TintColor = Color3.fromRGB(236, 242, 255),
 		},
-		Glow = { Intensity = 0.6, Size = 30 },
+		Glow = { Intensity = 0.33, Size = 24 },
 	},
 	{ -- Dawn: warmth returns as the shift ends.
 		Hour = 6,
 		Lighting = {
-			Brightness = 1.6,
-			Ambient = Color3.fromRGB(60, 54, 56),
-			OutdoorAmbient = Color3.fromRGB(96, 82, 84),
-			ExposureCompensation = 0.1,
+			Brightness = 1.4,
+			Ambient = Color3.fromRGB(45, 40, 42),
+			OutdoorAmbient = Color3.fromRGB(72, 62, 63),
+			ExposureCompensation = -0.2,
 		},
 		Atmosphere = {
 			Density = 0.36,
@@ -108,6 +108,6 @@ return table.freeze({
 			Saturation = 0.04,
 			TintColor = Color3.fromRGB(255, 244, 232),
 		},
-		Glow = { Intensity = 0.5, Size = 28 },
+		Glow = { Intensity = 0.28, Size = 22 },
 	},
 })

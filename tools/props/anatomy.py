@@ -103,6 +103,8 @@ class Head:
         corners = mark("mouth/mouth-angles-down")
         self.nose_y, self.mouth_y = mark("nose/nose-flaring-incr")[:, 1].mean(), corners[:, 1].mean()
         self.mouth_x = np.abs(corners[:, 0]).mean() * 0.92
+        # Between the lips. Not body.mouth, which is a joint deep in the head, behind the nose
+        self.lips = self.eye + np.array([0, self.mouth_y, -0.28]) * self.gap
         self.line = None  # how high the lips meet, for each x
 
     def lay(self, points):
@@ -135,7 +137,7 @@ class Head:
 
     def _shut(self, points, skin):
         """The base has its lips a little apart, which looks like a sneer from afar. Here they meet, in a soft line."""
-        g, m = self.gap, self.eye + np.array([0, self.mouth_y, -0.28]) * self.gap
+        g, m = self.gap, self.lips
         edges = np.sort(np.concatenate([skin[:, [i, (i + 1) % 4]] for i in range(4)]), axis=1)
         edges, times = np.unique(edges, axis=0, return_counts=True)
         edges = edges[times == 1]
@@ -204,7 +206,7 @@ class Head:
         points = points - (points - (0, 0, neck[2])) * deep * (1, 0, 1)
         # Places that matter most: eyes, nose, lips, ears
         near = np.zeros(len(points))
-        for spot, wide in ((body.eyes[0], 0.62), (body.eyes[1], 0.62), (body.mouth, 0.75), (self.eye + (0, -0.75 * self.gap, -0.35 * self.gap), 0.55)):
+        for spot, wide in ((body.eyes[0], 0.62), (body.eyes[1], 0.62), (self.lips, 0.75), (self.eye + (0, -0.75 * self.gap, -0.35 * self.gap), 0.55)):
             near = np.maximum(near, 1 - smooth(np.linalg.norm(points - spot, axis=1) / self.gap, wide * 0.7, wide * 1.7))
         # Where the lips and the lids end. If one of these points went, there would be a gap between the lips
         edges = np.sort(np.concatenate([skin[:, [i, (i + 1) % 4]] for i in range(4)]), axis=1)
@@ -248,8 +250,8 @@ class Head:
         def black(coat):
             coat.coat(rgb(34, 14, 13), rough=0.5)
 
-        g, m = self.gap, body.mouth
-        rows = [[m + (x * g, y * g, (0.16 + 0.5 * x * x + 0.5 * max(0, y)) * g) for x in (-0.5, -0.25, 0, 0.25, 0.5)] for y in (0.36, 0.1, -0.34)]
+        g, m = self.gap, self.lips
+        rows = [[m + (x * g, y * g, (0.16 + 0.5 * x * x + 0.5 * max(0, y)) * g) for x in (0.5, 0.25, 0, -0.25, -0.5)] for y in (0.36, 0.1, -0.34)]
         plate = sheet(np.array(rows), black, 0.2)
         plate.hollow = True
         out.shadow = 0.55

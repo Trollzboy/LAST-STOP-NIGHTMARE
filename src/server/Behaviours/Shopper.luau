@@ -175,7 +175,7 @@ local function visitReal(customer, person): boolean
 	if not ResidentService.isReady(name) then
 		return false
 	end
-	customer:travel(person.Joins)
+	customer:travel(person.Joins, true)
 	customer:follow(person.Way, true)
 	local place = ImpostorService.beside(name, customer:position())
 	if place then
@@ -208,7 +208,7 @@ local function comeFromPlace(customer, person, place: CFrame, home: Vector3): ()
 	customer:walkTo(Routes.position(person.Joins))
 	ReportService.offer(customer, person.Called)
 	return function()
-		customer:travel(person.Joins)
+		customer:travel(person.Joins, true)
 		customer:follow(person.Way, true)
 		customer:walkTo(home)
 		-- Whoever sits turns to the stool first.

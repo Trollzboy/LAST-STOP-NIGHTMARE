@@ -1,10 +1,8 @@
 --[[
-	Bodies that walk by themselves. Customers and regulars are people from CastManifest (see Residents/Cast), on their own
-	legs; clients hang the detailed body on them. Anybody else, such as the Attendant, is a standard R15 character in plain
-	colours: a template made at startup, then cloned.
+	Bodies for customers, regulars and the Attendant. All are people from CastManifest (see Residents/Cast), on their own
+	legs; clients hang the detailed body on them. Nobody is a Roblox avatar.
 ]]
 local CollectionService = game:GetService("CollectionService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Archetypes = require(ReplicatedStorage.Shared.Config.Customers)
@@ -12,55 +10,22 @@ local ResidentConfig = require(ReplicatedStorage.Shared.Config.ResidentConfig)
 local RuntimeTags = require(ReplicatedStorage.Shared.Config.RuntimeTags)
 local Cast = require(script.Parent.Parent.Residents.Cast)
 
--- Used only if the rig comes without its own Animate script.
-local FALLBACK_ANIMATIONS = {
+-- Roblox's own, for devices on which a body is too far away to be moved by client/Motion.
+local ANIMATIONS = {
 	walk = "rbxassetid://507777826",
 	idle = "rbxassetid://507766388",
 }
 local SHOE = Color3.fromRGB(44, 40, 38)
-local RETRY_SECONDS = 3
+-- How he looks until his detailed body has been imported: nearly black, in the old uniform of the station.
+local ATTENDANT = {
+	Skin = Color3.fromRGB(16, 16, 18),
+	Shirt = Color3.fromRGB(92, 30, 26),
+	Pants = Color3.fromRGB(26, 26, 30),
+}
 
 local Rig = {}
 
-local templates: { [string]: Model } = {}
-local looks: { [string]: any } = {}
 local lastPerson = ""
-
-local function build(look): Model
-	local description = Instance.new("HumanoidDescription")
-	description.HeightScale = look.Height
-	description.WidthScale = look.Width
-	description.DepthScale = look.Width
-	description.BodyTypeScale = look.Build or 0 -- from a block (0) to the proportions of a person (1)
-	return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
-end
-
--- Moves the rig's own walk and idle animations somewhere easy to find, and removes its scripts.
-local function tidy(model: Model)
-	local animate = model:FindFirstChild("Animate")
-	for name, fallback in FALLBACK_ANIMATIONS do
-		local folder = animate and animate:FindFirstChild(name)
-		local original = folder and folder:FindFirstChildOfClass("Animation")
-		local animation = Instance.new("Animation")
-		animation.Name = name
-		animation.AnimationId = if original then original.AnimationId else fallback
-		animation.Parent = model
-	end
-	if animate then
-		animate:Destroy()
-	end
-	-- BodyColors would repaint the parts we colour ourselves.
-	local bodyColors = model:FindFirstChildOfClass("BodyColors")
-	if bodyColors then
-		bodyColors:Destroy()
-	end
-	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	if not humanoid:FindFirstChildOfClass("Animator") then
-		Instance.new("Animator").Parent = humanoid
-	end
-end
 
 function Rig.paint(model: Model, skin: Color3, shirt: Color3, pants: Color3)
 	for _, part in model:GetChildren() do
@@ -84,37 +49,22 @@ local function pick<T>(list: { T }): T
 	return list[math.random(#list)]
 end
 
--- Starts making a template in the background.
-function Rig.prepare(name: string, look: any)
-	looks[name] = look
-	task.spawn(function()
-		while not templates[name] do
-			local ok, result = pcall(build, look)
-			if ok then
-				tidy(result)
-				templates[name] = result
-			else
-				warn(`[Rig] Could not build the {name} body, retrying: {result}`)
-				task.wait(RETRY_SECONDS)
-			end
-		end
-	end)
-end
-
+-- Whether there is a body for this kind of customer. Drivers and guests in cars have none.
 function Rig.isReady(name: string): boolean
 	local archetype = Archetypes[name]
-	return templates[name] ~= nil or archetype ~= nil and (archetype.IsRegular or archetype.People) ~= nil
+	return name == "Attendant" or archetype ~= nil and (archetype.IsRegular or archetype.People) ~= nil
 end
 
+-- Physics does not move it: see server/Stroll.
 local function onOwnLegs(who: string, paint: any): Model
 	local model = Cast.build(who, paint, CFrame.identity)
-	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-	humanoid.EvaluateStateMachine = true
-	local root = model.PrimaryPart :: BasePart
-	root.Anchored = false
-	root.CanCollide = true
-	root.Massless = false -- the one part that physics moves
-	tidy(model)
+	for name, id in ANIMATIONS do
+		local animation = Instance.new("Animation")
+		animation.Name = name
+		animation.AnimationId = id
+		animation.Parent = model
+	end
+	Instance.new("Animator").Parent = model:FindFirstChildOfClass("Humanoid")
 	return model
 end
 
@@ -153,9 +103,8 @@ function Rig.create(name: string): Model
 		model = onOwnLegs(who, archetype.People[who])
 		model:SetAttribute("Person", who)
 	else
-		local look = looks[name]
-		model = templates[name]:Clone()
-		Rig.paint(model, pick(look.Skin), pick(look.Shirt), look.Pants)
+		assert(name == "Attendant", `Nobody has a body called {name}`)
+		model = onOwnLegs(name, ATTENDANT)
 	end
 	model.Name = "Customer"
 	model:SetAttribute("Style", name)

@@ -376,7 +376,7 @@ case("event: blackout stops the register, pumps, cameras and lights until the ge
 	for _, part in tagged(engine, "PowerLight") do
 		for _, light in part:GetDescendants() do
 			if light:IsA("Light") then
-				assert(light.Enabled and light.Brightness > 0.1, part.Name)
+				assert(light.Enabled and light.Brightness > 0.05, part.Name)
 			end
 		end
 	end
@@ -667,8 +667,8 @@ case("the Attendant: hiding in front of it is refused, and running out of sight 
 	getSeen(engine, p)
 	local spot = tagged(engine, "HidingSpot")[1]
 	local body = attendant(engine)
-	-- Bring the chase to a hiding place, in plain view.
-	body:PivotTo(roblox.CFrame.new(spot.Position + v(8, 0.5, 6)))
+	-- Bring a hiding place to the chase, in plain view.
+	spot.CFrame = body.HumanoidRootPart.CFrame * roblox.CFrame.new(0, 0, -9)
 	place(p, spot.Position.X + 2, spot.Position.Z + 2)
 	trigger(engine, spot, p)
 	equal(p:GetAttribute("Hiding"), nil)

@@ -127,7 +127,7 @@ end
 local function findAttendant(): Vector3?
 	for _, model in CollectionService:GetTagged(RuntimeTags.Attendant) do
 		local root = model:FindFirstChild("HumanoidRootPart")
-		if root and model:FindFirstChild("Eyes") then -- without them he is only a man going home
+		if root and model:GetAttribute("Style") ~= "Freed" then -- then he is only a man going home
 			return root.Position
 		end
 	end

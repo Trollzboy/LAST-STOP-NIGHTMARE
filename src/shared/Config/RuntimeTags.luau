@@ -14,8 +14,10 @@ return table.freeze({
 		  Goods, GoodsAt   what it has picked. See client/Motion/Goods
 		  Tips          true while the cup in its hand is held at a slant
 		  Silent        true if its radio does not answer steps. See ResidentConfig
-		  Seat, WalkFrom, WalkTo, WalkAt, WalkSeconds   on a stool at the coffee counter, and on the way onto it and
-		                   down again, or through a door of the motel. As for a resident
+		  Seat          as for a resident, on a stool at the coffee counter
+		  At            where its feet are and which way it looks, while it stands
+		  Legs          its whole way while it walks. See Logic/Legs
+		  Perched       true on the way onto a stool, there, and down again: no floor is looked for under it
 	]]
 	Customer = "Customer",
 	--[[
@@ -44,8 +46,7 @@ return table.freeze({
 		One of the three creatures. See CreatureConfig. Attributes:
 		  Style     which of them, as for a resident
 		  At        where its feet are and which way it looks, while it stands
-		  WalkFrom, WalkTo, WalkSeconds, WalkAt   the newest straight piece of its way. It can begin a moment from
-		                                          now: until then the piece before it goes on. Nil while it stands
+		  Legs      the pieces of its way it is on and will be next. Nil while it stands. See Logic/Legs
 		  Moving    true while it walks
 		  Act, ActAt, ActSerial, Doing, DoingAt   as for a customer
 	]]

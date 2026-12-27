@@ -30,7 +30,7 @@ local function dice(seed: number)
 	end
 end
 
-case("plans: every night has some, more later, and night 1 only hears and sees a lamp", function()
+case("plans: every night has some, more later, and night 1 has figures but nobody who follows", function()
 	equal(#UneaseConfig.Nights, #NightConfig)
 	local last = 0
 	for night, plan in UneaseConfig.Nights do
@@ -40,8 +40,9 @@ case("plans: every night has some, more later, and night 1 only hears and sees a
 			assert(UneaseConfig.Kinds[kind], `night {night}: {kind}`)
 		end
 	end
+	assert(table.find(UneaseConfig.Nights[1].Kinds, "Figure"))
 	for _, kind in UneaseConfig.Nights[1].Kinds do
-		assert(kind ~= "Figure" and kind ~= "Passer" and kind ~= "Follower", kind)
+		assert(kind ~= "Passer" and kind ~= "Follower" and kind ~= "Moved", kind)
 	end
 end)
 

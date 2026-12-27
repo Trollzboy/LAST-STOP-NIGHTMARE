@@ -13,15 +13,17 @@ local UI = script.Parent.Parent.UI
 local Chat = require(UI.Chat)
 local Create = require(UI.Create)
 local Focus = require(UI.Focus)
+local HauntConfig = require(Shared.Config.HauntConfig)
 local UneaseConfig = require(Shared.Config.UneaseConfig)
 local NoticeController = require(script.Parent.NoticeController)
+local HauntController = require(script.Parent.HauntController)
 local UneaseController = require(script.Parent.UneaseController)
 local Responsive = require(UI.Responsive)
 local Theme = require(UI.Theme)
 
 local BUTTON_HEIGHT = 36
-local BUTTON_WIDTH = 170
-local COLUMNS = 4
+local BUTTON_WIDTH = 140
+local COLUMNS = 5
 
 local DebugController = {}
 
@@ -58,6 +60,9 @@ function DebugController.start()
 	for kind in UneaseConfig.Kinds do
 		table.insert(commands, `Quiet:{kind}`)
 	end
+	for kind in HauntConfig.Kinds do
+		table.insert(commands, `Scare:{kind}`)
+	end
 	table.sort(commands)
 
 	local run = Net.remote(Net.Names.DebugRun)
@@ -86,12 +91,15 @@ function DebugController.start()
 		}).Activated
 			:Connect(function()
 				local quiet = command:match("^Quiet:(%a+)$")
-				if quiet then -- only on this screen, so the server has no part in it
+				local loud = command:match("^Scare:(%a+)$")
+				if quiet or loud then -- only on this screen, so the server has no part in it
 					panel.Visible = false
 					task.wait(0.1)
-					local isFine = UneaseController.force(quiet)
+					local isFine = if quiet
+						then UneaseController.force(quiet)
+						else HauntController.force(loud)
 					NoticeController.show(
-						if isFine then `Test: {quiet}` else `{quiet} does not fit here`,
+						if isFine then `Test: {quiet or loud}` else `{quiet or loud} does not fit here`,
 						"Info"
 					)
 				else

@@ -38,6 +38,7 @@ for _, name in
 		"EndingController",
 		"RegisterController",
 		"DoorController", -- before the props, which follow the doors
+		"AutoDoorController", -- the same
 		"CarryController",
 		"PropController",
 		"SceneController",
@@ -55,7 +56,6 @@ for _, name in
 		"FlashlightController",
 		"TouchController",
 		"VehicleController",
-		"AutoDoorController",
 		"LightsController",
 		"EffectsController",
 		"RainController",
@@ -82,6 +82,7 @@ for _, name in
 		"BreathController",
 		"HighwayController",
 		"UneaseController",
+		"HauntController",
 		"DebugController",
 		"TitleScreenController", -- last: it takes the loading screen away
 	}

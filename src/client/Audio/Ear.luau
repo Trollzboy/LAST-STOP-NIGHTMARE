@@ -11,6 +11,7 @@ local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
+local Swing = require(Shared.Logic.Swing)
 local SoundConfig = require(Shared.Config.SoundConfig)
 local Look = require(Shared.Logic.Look)
 local Rooms = require(Shared.Logic.Rooms)
@@ -35,9 +36,10 @@ local doorList: { Rooms.Door } = {}
 -- How a door hangs when it is shut, also if it is open now.
 local function shutPlace(part: BasePart): CFrame
 	if part:GetAttribute("IsOpen") and part:HasTag(MapTags.Door) then
-		local hinge = CFrame.new(part:GetAttribute("HingeOffset") or part.Size.X / 2, 0, 0)
-		local swing = CFrame.Angles(0, math.rad(part:GetAttribute("OpenAngle") or 90), 0)
-		return part.CFrame * (hinge * swing * hinge:Inverse()):Inverse()
+		local offset = part:GetAttribute("HingeOffset") or part.Size.X / 2
+		local degrees, way = part:GetAttribute("OpenAngle") or 90, part:GetAttribute("Way") or 1
+		local hinge = Swing.hinge(part.Size, offset, degrees, way)
+		return part.CFrame * Swing.at(hinge, math.rad(degrees) * way):Inverse()
 	end
 	return part.CFrame
 end

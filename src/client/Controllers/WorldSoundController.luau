@@ -370,7 +370,7 @@ function WorldSoundController.start()
 	end)
 	each(RuntimeTags.Attendant, function(model)
 		local root = model:WaitForChild("HumanoidRootPart", 10)
-		if root and model:FindFirstChild("Eyes") then -- without them he is only a man going home
+		if root and model:GetAttribute("Style") ~= "Freed" then -- then he is only a man going home
 			breaths[model] = Sounds.from("Breath", root)
 			breaths[model]:set(1)
 		end

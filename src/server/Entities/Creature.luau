@@ -29,6 +29,7 @@ local CreatureConfig = require(Shared.Config.CreatureConfig)
 local MapTags = require(Shared.Config.MapTags)
 local RuntimeTags = require(Shared.Config.RuntimeTags)
 local HunterBrain = require(Shared.Logic.HunterBrain)
+local Legs = require(Shared.Logic.Legs)
 local Residents = require(Shared.Logic.Residents)
 local SharedState = require(Shared.SharedState)
 local Server = script.Parent.Parent
@@ -60,7 +61,7 @@ local SHOWN = { -- what everybody is told. Nothing while it leaves
 local Creature = {}
 Creature.__index = Creature
 
-type Leg = { from: Vector3, to: Vector3, at: number, seconds: number }
+type Leg = Legs.Leg
 
 local current = nil
 
@@ -138,7 +139,7 @@ function Creature:_stand(facing: Vector3?)
 	end
 	local model = self.model
 	model:SetAttribute("At", CFrame.lookAt(self.feet, self.feet + self.look))
-	model:SetAttribute("WalkAt", nil)
+	model:SetAttribute("Legs", nil) -- last: from now on At counts
 	model:SetAttribute("Moving", nil)
 end
 
@@ -161,12 +162,8 @@ function Creature:_nextLeg(now: number)
 		if distance > 0.3 then
 			local leg: Leg = { from = from, to = to, at = at, seconds = distance / self._speed }
 			table.insert(self._legs, leg)
-			local model = self.model
-			model:SetAttribute("WalkFrom", leg.from)
-			model:SetAttribute("WalkTo", leg.to)
-			model:SetAttribute("WalkSeconds", leg.seconds)
-			model:SetAttribute("Moving", true)
-			model:SetAttribute("WalkAt", leg.at) -- last: this is what clients wait for
+			self.model:SetAttribute("Moving", true)
+			self.model:SetAttribute("Legs", Legs.pack(self._legs)) -- also the one it is on. See Logic/Legs
 			return
 		end
 	end
@@ -270,7 +267,7 @@ function Creature:_walk(now: number)
 			return
 		end
 		local path = door.path
-		DoorService.open(door.part)
+		DoorService.open(door.part, self.feet)
 		self._door = nil
 		self:release()
 		self._path = path

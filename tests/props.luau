@@ -263,6 +263,7 @@ case("import: also found when Rojo brings them in from assets", function()
 		"ImportedGhosts",
 		"ImportedCreatures",
 		"ImportedWork",
+		"ImportedAttendant",
 	}
 	local project = require("@lune/fs").readFile("default.project.json")
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
@@ -362,6 +363,7 @@ case("import: each file works without the others", function()
 			LastStopGhosts = 0,
 			LastStopCreatures = 3,
 			LastStopWork = 1,
+			LastStopAttendant = 0,
 		})[file] or 51
 		assert(shown >= least, `{file}: {shown}`)
 	end
@@ -623,7 +625,7 @@ case("details: signs keep their lit letters in front of the new boards", functio
 			equal(block.LocalTransparencyModifier, 1)
 		end
 	end
-	equal(letters, 5)
+	equal(letters, 6)
 end)
 
 case("pages: each kind has its own paper, flat on its spot", function()
@@ -649,47 +651,50 @@ case("pages: each kind has its own paper, flat on its spot", function()
 	equal(table.concat(seen, " "), "PageNews PageNote", "the job advert and the page from the handbook")
 end)
 
-case("the Attendant: a cap and a name tag that fit and move with him", function()
-	local engine, players = Play.boot({ "Ann" }, nil, 3, import)
-	Play.place(players[1], -30, -18)
-	Play.command(engine, players[1], "Event:Attendant")
-	Play.waitUntil(engine, 40, "the Attendant", function()
-		return tagged(engine, "Attendant")[1] ~= nil
-	end)
-	engine:run(0.2)
-	local body = tagged(engine, "Attendant")[1]
-	for name, limb in { AttendantCap = "Head", AttendantTag = "UpperTorso" } do
-		local part = body[name]
-		equal(part.WeldConstraint.Part0, body[limb])
-		assert(part.Transparency == 1 and part.Massless and not (part.CanCollide or part.CanQuery), name)
-		local mesh = meshesIn(part)[1]
-		assert(mesh, `{name} is not drawn`)
-
-		-- Where it sits on him, as a share of the limb.
-		local half = body[limb].Size / 2
-		local at = body[limb].CFrame:PointToObjectSpace(part.Position)
-		local low, high = reachIn(part, mesh)
-		low, high = (at + low) / half, (at + high) / half
-		if name == "AttendantCap" then
-			assert(low.Y > 0.1 and low.Y < 0.5, `the cap starts at {low.Y} of his head`)
-			assert(high.Y > 1.1, "his head comes through the cap")
-			assert(
-				math.abs(low.X + 1.43) < 0.05 and math.abs(high.X - 1.43) < 0.05,
-				"it does not fit his head"
-			)
-			assert(low.Z < -1.4, "the peak is not in front")
-		else
-			assert(low.X > -0.95 and high.X < 0, "it is not on his left")
-			assert(low.Y > 0 and high.Y < 0.9)
-			assert(low.Z < -1 and low.Z > -1.2 and high.Z < -0.95, "it is not on his chest")
+case(
+	"the Attendant: a person like all others, with two lights for eyes, and a tired man when he may go",
+	function()
+		local engine, players = Play.boot({ "Ann" }, nil, 3, import)
+		Play.place(players[1], -30, -18)
+		Play.command(engine, players[1], "Event:Attendant")
+		local body = Play.waitUntil(engine, 40, "the Attendant", function()
+			return tagged(engine, "Attendant")[1]
+		end)
+		local at = body.HumanoidRootPart.Position
+		Play.place(players[1], at.X, at.Z + 4) -- nobody is dressed before somebody can see them
+		engine.draws = true
+		engine:run(1)
+		local function worn(name: string): { any }
+			local list = {}
+			for _, part in body.Outfit:GetChildren() do
+				if part.Name == name then
+					table.insert(list, part)
+				end
+			end
+			return list
 		end
-
-		part.CFrame *= CFrame.new(3, 0, 2) * CFrame.Angles(0, 1, 0) -- as its weld to him would
-		engine:run(0.1)
-		local middle = Manifest[name].Middle * part:GetAttribute("PropScale")
-		assert((part.CFrame * middle - mesh.Position).Magnitude < 0.05, `{name} stays behind`)
+		equal(#worn("Skin"), 15 + 2, "every limb, and three heads")
+		equal(#worn("EyeLamp"), 2)
+		for _, lamp in worn("EyeLamp") do
+			equal(lamp.Weld.Part0, body.Head)
+			local at = lamp.Weld.C0.Position
+			assert(at.Z < -body.Head.Size.Z / 2, "inside his head")
+			assert(math.abs(at.X) > 0.05 and at.Y > 0)
+		end
+		for _, limb in body:GetChildren() do
+			assert(
+				not limb:IsA("BasePart") or limb.Transparency == 1 or limb.LocalTransparencyModifier == 1,
+				limb.Name
+			)
+		end
+		local lit = worn("EyeLamp")[1]
+		body:SetAttribute("Style", "Freed")
+		engine:run(0.5)
+		equal(lit.Parent, nil)
+		equal(#worn("EyeLamp"), 0, "his eyes are only eyes")
+		equal(#worn("Skin"), 15 + 2)
 	end
-end)
+)
 
 ---------------------------------------------------------------- things that move or change
 

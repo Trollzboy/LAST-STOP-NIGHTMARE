@@ -210,7 +210,7 @@ local function addAttendant(model: Model)
 	local chest = model:WaitForChild("UpperTorso", 10)
 	if chest and not chest:FindFirstChild("Dread") then
 		emit("Dread", chest, function()
-			return model:FindFirstChild("Eyes") ~= nil -- without them he is only a man going home
+			return model:GetAttribute("Style") ~= "Freed" -- then he is only a man going home
 		end)
 	end
 end
