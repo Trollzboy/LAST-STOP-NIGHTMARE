@@ -205,6 +205,9 @@ function Walker:_mode(now: number): string
 	if now - self._stoppedAt < MotionConfig.StopSeconds then
 		return "Step" -- the last bit of its way is still arriving here
 	end
+	if self._way and self.model:GetAttribute("Legs") then
+		self._slides = true -- it is on its way, and nobody said that it walks
+	end
 	if moved.Magnitude < 4 then -- not put somewhere else
 		self._slid += moved.Magnitude
 	end

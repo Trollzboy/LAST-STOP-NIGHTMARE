@@ -8,7 +8,7 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 118 parts | 757 passed, 0 failed |
+| Whole suite | All systems, in 126 parts | 769 passed, 0 failed |
 | Whole nights | 12 nights played to the end by 1, 2, 3 and 4 robots | No errors. Grade S eleven times, A once |
 | Screens | 30 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | 29 of them on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
@@ -75,6 +75,7 @@ These were found by a person, not by my tests. **The tests ran the game but nobo
 | Found on the way: the dark inside every mouth lay behind the nose, so people who talked had a see-through mouth | All 21 people | In place |
 | Found on the way: **the Attendant saw a player and then paced on the spot.** Each new plan sent him back to the point he had just passed. In 12 hunts he caught 6 players who only stood there. Now he comes to everybody he notices, in 3 to 8 seconds, and caught 23 of 24 | All, since Phase 3 | The way begins with the farthest point that can be reached in a straight line. Creatures and ghosts use the same |
 | Found on the way: customers slipped half a stud at some corners | All | Evened out |
+| Found on the way: the customer who slides moved their legs once, after two studs | All | They never move them |
 | Found on the way: a regular who got up faced the wrong way for one frame | All | They keep looking where they looked |
 
 ## Speed

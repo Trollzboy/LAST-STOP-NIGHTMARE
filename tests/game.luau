@@ -473,9 +473,9 @@ for _, size in { 1, 2, 4 } do
 		local players, bots = {}, {}
 		local roles = {
 			{ register = true, fuel = true, stock = true },
-			{ fuel = true, stock = true },
-			{ cameras = true },
-			{ fuel = true, stock = true },
+			{ fuel = true, stock = true, repair = true },
+			{ cameras = true, coffee = true },
+			{ fuel = true, stock = true, motel = true },
 		}
 		for i = 1, size do
 			players[i] = engine:join("P" .. i, i)
@@ -492,7 +492,7 @@ for _, size in { 1, 2, 4 } do
 		equal(item(players[1], "Results", "Title").Text, "Night survived", `team of {size}`)
 		local wall, where = next(engine.collisions)
 		assert(not wall, `A customer walked through {wall} at {where}`)
-		assert(most <= 7, `{most} shoppers at once`)
+		assert(most <= 8, `{most} shoppers at once`) -- with the guests of the motel
 		local text = Bot.results(players[1])
 		print(`        ({table.concat(text, "; ")})`)
 		assertClean(engine)

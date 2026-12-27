@@ -77,6 +77,7 @@ function Customer:appear(where: string | CFrame)
 		then where
 		else CFrame.new(Routes.position(where :: string) - Vector3.new(0, MARK_HEIGHT, 0))
 	self._stroll = Stroll.new(model, self:height(), feet)
+	self._hasFaced = typeof(where) == "CFrame"
 	model.Parent = workspace
 
 	local animator = self._humanoid:FindFirstChildOfClass("Animator")
@@ -147,6 +148,10 @@ function Customer:walk(points: { Vector3 }, keepWalking: boolean?, climbs: numbe
 	self._isOnward = false
 	if not isOnward and #points == 1 and flatDistance(stroll.feet, points[1]) <= CLOSE then
 		return
+	end
+	if not self._hasFaced then
+		self._hasFaced = true
+		stroll:stand(points[1]) -- it comes from somewhere, and does not have to turn round first
 	end
 	stroll:go(points, climbs or self.archetype.WalkSpeed, isOnward, climbs ~= nil)
 	if self.tell ~= "NoSteps" then
