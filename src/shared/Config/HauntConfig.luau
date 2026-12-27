@@ -44,7 +44,7 @@ return table.freeze({
 	-- The moment itself. The face comes to Near studs from the eyes in Rush seconds.
 	Seconds = 0.85,
 	Rush = 0.2,
-	Near = 1.75,
+	Near = 1.1,
 	Below = 0.05,
 	Shake = 0.035,
 	Fade = 0.7,

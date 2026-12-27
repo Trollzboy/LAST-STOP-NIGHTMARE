@@ -64,6 +64,7 @@ def attendant(free=False):
         c.lift(-0.006 * lines)
         mouth = 1 - smooth(np.hypot(c.at[0] / 0.62, (c.at[1] - c.mouth_y) / 0.09), 0.5, 1.3)
         c.coat(rgb(6, 5, 6), mouth * 0.9)
+        c.coat(rgb(6, 5, 6), c.more["lips"] * 0.92)  # also what is folded in: it is seen when he screams
         # Burnt out from the edges: the ears, the neck and under the cap are nearly black
         far = smooth(np.abs(c.at[0]), 0.95, 1.7)
         c.coat(rgb(11, 11, 12), np.maximum(far, smooth(c.at[1], 0.45, 0.8)) * 0.9)
@@ -109,6 +110,7 @@ def attendant(free=False):
 
     if not free:  # the dark behind his lips has to be as high as his mouth is open
         plate = next(patch for patch in p.patches["Head"] if getattr(patch, "hollow", False))
+        plate.paint = lambda c: c.coat(rgb(5, 3, 3), rough=1.0)  # it must not shine when his face is lit from below
         at = (plate.points - head.lips) / head.gap
         high = np.interp(at[:, 1], [-0.34, 0.1, 0.36], [-0.8, -0.2, 0.36])
         plate.moods["Scream"] = (np.stack([at[:, 0] * 1.2, high, at[:, 2] + 0.3 * at[:, 0] ** 2 + 0.55 * (at[:, 1] < 0)], axis=1) - at) * head.gap
