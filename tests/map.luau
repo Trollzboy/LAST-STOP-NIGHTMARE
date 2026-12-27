@@ -95,8 +95,16 @@ case("every part is anchored, and the part count suits phones", function()
 	for _, part in parts do
 		assert(part.Anchored, `{part:GetFullName()} is not anchored`)
 	end
-	assert(#parts < 1500, `{#parts} parts`)
-	print(`        ({#parts} parts)`)
+	-- An unseen part that nothing can touch is only a place where a model goes. It is neither drawn nor bumped into.
+	local places = 0
+	for _, part in parts do
+		if part.Transparency >= 1 and not (part.CanCollide or part.CanQuery or part.CanTouch) then
+			places += 1
+		end
+	end
+	assert(#parts - places < 1200, `{#parts - places} parts to draw or to bump into`)
+	assert(places < 1400, `{places} places`)
+	print(`        ({#parts - places} parts, and {places} places for models and events)`)
 end)
 
 case("lights suit phones: few lit at once, few with shadows", function()
@@ -648,6 +656,93 @@ case("neglect: nothing of it is in anybody's way, and only the bus shelter's lam
 			assert(z < 0.7, `{thing.Name} hangs {z} studs from the window`)
 		end
 	end
+end)
+
+case("forest: only to look at, out of everybody's way, and cheap enough", function()
+	local sizes = {}
+	for _, file in fs.readDir("assets/props") do
+		if file:match("^LastStop.*%.json$") then
+			for name, prop in require("@lune/serde").decode("json", fs.readFile(`assets/props/{file}`)) do
+				sizes[name] = prop
+			end
+		end
+	end
+	-- Whatever is flat enough to walk over may lie where people walk. Nothing else may.
+	local FLAT = {
+		CrackWeb = 0.1,
+		Pothole = 0.1,
+		Moss = 0.1,
+		LeafDrift = 0.1,
+		LotEdge = 0.35,
+		BrokenSlabA = 0.6,
+		BrokenSlabB = 0.6,
+	}
+	local triangles, phone, count, wrong = 0, 0, {}, {}
+	for _, thing in map.Forest:GetChildren() do
+		local name, prop = thing.Name, thing:GetAttribute("Prop")
+		assert(thing.Anchored, `{name} would fall`)
+		assert(not (thing.CanCollide or thing.CanQuery or thing.CanTouch), `{name} is in the way`)
+		equal(#thing:GetChildren(), 0, `{name} carries something`)
+		if prop == "None" then
+			continue
+		end
+		local size = assert(sizes[prop], `{name}: there is no model "{prop}"`)
+		count[prop] = (count[prop] or 0) + 1
+		triangles += size.triangles
+		phone += if thing:GetAttribute("PropExtra") then 0 else size.triangles
+		local p, scale = thing.CFrame.Position, thing:GetAttribute("PropScale") or roblox.Vector3.one
+		-- With both feet on the ground: neither in the air nor in up to the branches.
+		local foot = p.Y + (size.middle[2] - size.size[2] / 2) * scale.Y
+		assert(foot > -4, `{name} is {-foot} deep in the ground`)
+		local isOnBank = false
+		for _, bank in map.Forest:GetChildren() do
+			if bank:GetAttribute("Prop") == "Bank" then
+				local away = (bank.CFrame.Position - p) * roblox.Vector3.new(1, 0, 1)
+				isOnBank = isOnBank or away.Magnitude < 28.3 * bank:GetAttribute("PropScale").X
+			end
+		end
+		assert(isOnBank or foot < 0.2, `{name} hangs {foot} over the ground`)
+		if FLAT[prop] then
+			local high = p.Y + (size.middle[2] + size.size[2] / 2) * scale.Y
+			assert(high <= FLAT[prop] + 0.16, `{name} stands {high} high where people walk`)
+			continue
+		end
+		-- The road, and the way of whoever comes on foot. The trunk counts, not the branches above it.
+		local isInRoad = math.abs(p.X) < 460 and p.Z > 77 and p.Z < 112
+		local isInside = p.X > -92 and p.X < 82 and p.Z > -70 and p.Z < 116
+		if isInRoad or isInside then
+			table.insert(wrong, `{name} at {p}`)
+		end
+		if prop ~= "Bank" and not prop:find("^TreeWall") and prop ~= "Guardrail" then
+			for _, tag in { "UneaseSpot", "GhostSpot", "CreatureSpot" } do
+				for _, spot in tagged[tag] or {} do
+					local gap = (spot.CFrame.Position - p) * roblox.Vector3.new(1, 0, 1)
+					if gap.Magnitude < 4 and spot:GetAttribute("Kind") ~= "Sound" then
+						table.insert(wrong, `{name} hides {spot.Name}`)
+					end
+				end
+			end
+		end
+	end
+	equal(table.concat(wrong, "\n"), "")
+	for prop, least in
+		{
+			SpruceA = 15,
+			SpruceB = 15,
+			SpruceGroupA = 25,
+			SpruceGroupB = 25,
+			TreeWallA = 35,
+			TreeWallB = 35,
+			WreckSaloon = 1,
+			WreckPickup = 1,
+			Bank = 15,
+		}
+	do
+		assert((count[prop] or 0) >= least, `{prop}: {count[prop]}`)
+	end
+	assert(triangles < 100_000, `{triangles} triangles`)
+	assert(phone < triangles, "phones have as much to draw as everybody else")
+	print(`      {triangles} triangles, {phone} on phones`)
 end)
 
 --[[

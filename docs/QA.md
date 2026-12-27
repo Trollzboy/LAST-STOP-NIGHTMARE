@@ -8,8 +8,8 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 126 parts | 769 passed, 0 failed |
-| Whole nights | 12 nights played to the end by 1, 2, 3 and 4 robots | No errors. Grade S eleven times, A once |
+| Whole suite | All systems, in 126 parts | 771 passed, 0 failed |
+| Whole nights | 12 nights played to the end by 1, 2, 3 and 4 robots | No errors. Grade S eight times, A four times |
 | Screens | 30 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | 29 of them on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
 | Touch | What lies under the jump button, and what catches the thumb that walks | 0 faults after two fixes |
@@ -98,16 +98,16 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 
 | | Amount |
 |---|---|
-| Parts in the map | 952, all anchored. 207 of them solid |
+| Parts in the map | 1,542, all anchored. 569 of them are drawn or solid; the rest are unseen places for models and events |
 | Lights | 34. At most 30 lit at once, and at most 4 with shadows. Flashlights add up to 5, for four players |
-| Detailed props, when imported | 653 meshes of 108 different models, 167,000 triangles in all |
-| Their pictures | 116, nearly all 1024 × 1024 |
+| Detailed props, when imported | 1097 meshes of 159 different models, 279,000 triangles in all. 91,000 of them are the forest around the station; phones leave out some of it |
+| Their pictures | 136, nearly all 1024 × 1024 |
 | Sounds | 100 files, 7.4 MB |
 | Place file | 0.5 MB, without props and sounds |
 
 - **Only what is near is loaded.** Roblox's streaming is on, and the game waits for the parts it needs.
 - **The loading screen needs no picture**, and a quick connection waits less than 3 seconds. Sounds load in the background.
-- **The pictures of the props are the largest item**: about 155 MB if Roblox kept all of them at full size. That is my estimate. Roblox lowers them by itself on weak devices.
+- **The pictures of the props are the largest item**: about 180 MB if Roblox kept all of them at full size. That is my estimate. Roblox lowers them by itself on weak devices.
 
 ## Still open
 
@@ -119,7 +119,7 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 | The register on a small phone | Its panel covers up to 40% of the area where the thumb starts to walk. The rest is free, and there is a Leave button |
 | Collision test | It does not try running jumps over gaps |
 | Only four players at once were tested | That is the most the game allows |
-| Simple blocks | Until the eleven prop files are saved in this folder |
+| Simple blocks | Until the twelve prop files are saved in this folder |
 | Voices of customers never heard | The tests use an imitation of Roblox's service. How the voices sound, how fast they arrive and whether they work in Studio is unknown. Without them the speech bubbles work as before. In busy nights about 79% of the lines close to a player are spoken, because Roblox makes only so many new lines a minute |
 
 ## Run it yourself

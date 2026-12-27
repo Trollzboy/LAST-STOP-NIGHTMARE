@@ -686,3 +686,16 @@ You found six things. None of them could show in my tests, which do not draw and
 | Lamps weaker instead of only a darker picture | A darker picture makes everything grey. Weaker lamps leave the counter light and the shelves dark. |
 | A second large sign on the canopy | The store sign alone cannot be read from the road behind the pumps. |
 | The Attendant is no faster than before, although he now really arrives | He walks at 12.5 and players at 14. Whoever hides or gets out of sight for 3 seconds is safe, and robots that hide still end every night with S or A. |
+
+### The visual overhaul
+
+You asked for the look of a professional psychological horror game. It goes in five parts, each after your approval: the land, the abandoned diner, the rooms, fog and light and camera, then the entities.
+
+| Choice | Reason |
+|---|---|
+| The station and the motel stay open; everything around them is abandoned | Players work there. A shop that serves customers cannot be a ruin. |
+| Far trees are painted on cards, near ones are whole | A real pine has 1,400 triangles. A forest of those would stop every phone. In fog nobody can tell. |
+| The ground stays flat where people walk; it only rises behind the trees | Customers, creatures and cars have fixed ways. Hills would break them. |
+| Nothing in the forest is solid | Players cannot get there, and no trap can form that a creature or a player gets stuck in. |
+| Dark dried stains at most, no gore | It is the rule for the age group the game is meant for. |
+| No Blender connector (MCP) | None is available here. Blender itself runs in my workspace and builds every model from code, as before. |

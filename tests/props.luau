@@ -174,8 +174,8 @@ case("import: doorways, trees and the counter's small things", function()
 	local seen, cased = {}, 0
 	for _, part in tagged(engine, "Prop") do
 		local name = part:GetAttribute("Prop")
-		if not FREE[name] or Manifest[name].File ~= "LastStopProps" then
-			continue
+		if not FREE[name] or Manifest[name].File ~= "LastStopProps" or part.Parent.Name == "Forest" then
+			continue -- the trees of the forest have no trunk to stand on: tests/map
 		end
 		seen[name] = (seen[name] or 0) + 1
 		local low, high = edges(meshesIn(part))
@@ -264,6 +264,7 @@ case("import: also found when Rojo brings them in from assets", function()
 		"ImportedCreatures",
 		"ImportedWork",
 		"ImportedAttendant",
+		"ImportedForest",
 	}
 	local project = require("@lune/fs").readFile("default.project.json")
 	local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
@@ -290,6 +291,26 @@ case("import: see-through props get holes, the others do not", function()
 end)
 
 ---------------------------------------------------------------- imports that went wrong
+
+case("import: phones leave out what is there in numbers, everybody else gets all of it", function()
+	for _, isPhone in { false, true } do
+		local engine = Play.boot({ "Ann" }, nil, nil, function(engine)
+			import(engine, { files = { "LastStopForest" } })
+			local input = engine.game:GetService("UserInputService")
+			input.TouchEnabled, input.KeyboardEnabled = isPhone, not isPhone
+		end)
+		local extra, rest = 0, 0
+		for _, part in tagged(engine, "Prop") do
+			if Manifest[part:GetAttribute("Prop")].File == "LastStopForest" then
+				local isExtra = part:GetAttribute("PropExtra") == true
+				equal(#meshesIn(part), if isExtra and isPhone then 0 else 1, part.Name)
+				extra += if isExtra then 1 else 0
+				rest += if isExtra then 0 else 1
+			end
+		end
+		assert(extra > 60 and rest > 250, `{extra} {rest}`)
+	end
+end)
 
 case("import: none at all shows the blocks, as before", function()
 	local engine = Play.boot({ "Ann" })

@@ -1,6 +1,6 @@
 # Detailed props
 
-175 models, eight people, twelve customers, the Attendant, three ghosts and three creatures made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in eleven files:
+199 models, eight people, twelve customers, the Attendant, three ghosts and three creatures made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in twelve files:
 
 | File | What is in it |
 |---|---|
@@ -14,11 +14,12 @@
 | `LastStopGhosts.fbx` (45) | The three ghosts, 15 limbs each |
 | `LastStopCreatures.fbx` (48) | The three creatures, 15 limbs each, and a clue to each of them |
 | `LastStopWork.fbx` (13) | The bench with the car parts, a battery, a wheel, a can of oil, and the uniforms of the four jobs. See [MECHANIC.md](MECHANIC.md) and [JOBS.md](JOBS.md) |
+| `LastStopForest.fbx` (24) | The forest around the station: whole and painted trees, dead trees, bushes, ferns, stumps, earth banks, broken slabs, cracks, potholes, moss, leaves, a guardrail and two wrecks |
 | `LastStopAttendant.fbx` (34) | The Attendant, twice: as he hunts, with two more heads (talking, screaming), and as the tired man who may go home |
 
 They replace the look of the simple blocks. The blocks stay underneath, invisible, and still do everything else: they stop players, block the Attendant's sight, carry prompts, lights and sounds. That is also the cheapest kind of collision there is.
 
-**Until you import the files, the game plays exactly as before.** Each file works without the others. Without the fifth, the motel is plain walls. Without the sixth, its people have plain bodies, and without `LastStopCustomers.fbx` so do ordinary customers. Without the seventh, the ghosts are plain dark shapes. Without the eighth, the creatures are plain tall bodies. Without `LastStopAttendant.fbx`, the Attendant is a plain dark body with two lights for eyes. Without `LastStopWork.fbx`, the bench, the parts and the uniforms are plain blocks. Without the fourth, there are no stains, cracks, weeds or dirt, and bus stop, bus and poles are plain blocks. Without the third, small things people left behind are missing. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
+**Until you import the files, the game plays exactly as before.** Each file works without the others. Without the fifth, the motel is plain walls. Without the sixth, its people have plain bodies, and without `LastStopCustomers.fbx` so do ordinary customers. Without the seventh, the ghosts are plain dark shapes. Without the eighth, the creatures are plain tall bodies. Without `LastStopAttendant.fbx`, the Attendant is a plain dark body with two lights for eyes. Without `LastStopWork.fbx`, the bench, the parts and the uniforms are plain blocks. Without `LastStopForest.fbx`, the land around the station is as empty as before. Without the fourth, there are no stains, cracks, weeds or dirt, and bus stop, bus and poles are plain blocks. Without the third, small things people left behind are missing. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
 
 ## Import them (once, about 5 minutes for each file)
 
@@ -57,10 +58,11 @@ If you have already imported a file into an older version of the place, you need
    [Props] LastStopCreatures: 48 of 48 in use
    [Props] LastStopWork: 13 of 13 in use
    [Props] LastStopAttendant: 34 of 34 in use
+   [Props] LastStopForest: 24 of 24 in use
    ```
 
    and the rows of props are gone from the world: each one now stands where it belongs.
-6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopCustomers` as `assets/Customers.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`, `LastStopWork` as `assets/Work.rbxm`, `LastStopAttendant` as `assets/Attendant.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
+6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopCustomers` as `assets/Customers.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`, `LastStopWork` as `assets/Work.rbxm`, `LastStopAttendant` as `assets/Attendant.rbxm`, `LastStopForest` as `assets/Forest.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
 
 If a file does not import, use the `.glb` of the same name instead: the same props in the other format Studio accepts. They are not in the repository because of their size. I sent them to you separately, and `build.py --join` writes them too.
 
@@ -74,7 +76,7 @@ If a file does not import, use the `.glb` of the same name instead: the same pro
 | `[Props] X is not the shape the game expects` | The file is older than the code. Import the newest one. |
 | Right shape but plain grey | The pictures were not uploaded. Check the importer's warnings, and that *Upload to Roblox* was on. |
 | You want the block back somewhere | Set that part's attribute `Prop` to `None`. |
-| You do not want one of the new objects | Select it in `Map > Details`, `Map > Story` or `Map > Neglect` and set `Prop` to `None`. For a solid one, move or delete the block instead. |
+| You do not want one of the new objects | Select it in `Map > Details`, `Map > Story`, `Map > Neglect` or `Map > Forest` and set `Prop` to `None`. For a solid one, move or delete the block instead. |
 
 A wrong turn or scale in the import does not matter: the game works both out from where the pieces lie.
 
@@ -88,6 +90,7 @@ I could not see any of this in Roblox, only in Blender, so please look at:
 - [ ] Doors, sliding doors and the box in your hands move together with their model.
 - [ ] Cars arrive, park and leave in one piece, in different colours, with their lamps lit. The dark car is still dark.
 - [ ] You can see through the fence, the gate and between the branches.
+- [ ] The forest closes the view on every side, the road runs into fog, and no tree floats. Walking along all four edges shows no gap.
 - [ ] You cannot walk through a prop, and never bump into something you cannot see.
 - [ ] Text is readable and never mirrored: pump, register, handbook, time clock, labels.
 - [ ] The road sign and the store sign show their lit letters on the new boards, and nothing flickers where the two meet.
@@ -108,6 +111,7 @@ I could not see any of this in Roblox, only in Blender, so please look at:
 | What the second pass put into the map | `Map > Details`: unseen parts for what hangs or lies flat, plain blocks for what you can bump into |
 | What the third one put there | `Map > Story`, added by `tools/patch-map-story.luau`. See [CLUES.md](CLUES.md) |
 | What the fourth one put there | `Map > Neglect`, added by `tools/patch-map-neglect.luau`. Nothing in it can be touched or bumped into |
+| The forest | `Map > Forest`, added by `tools/patch-map-forest.luau`. Nothing in it can be touched or bumped into |
 | What the fifth one put there | `Map > Motel`, added by `tools/patch-map-motel.luau`. See [CAST.md](CAST.md) |
 | What the creatures brought | `Map > Creatures`, added by `tools/patch-map-creatures.luau`. See [CAST.md](CAST.md#three-clues) |
 | The bench with the car parts | `Map > Work`, added by `tools/patch-map-mechanic.luau`. See [MECHANIC.md](MECHANIC.md) |
@@ -128,6 +132,7 @@ To change where a prop goes, edit the attributes on the part in Studio:
 | `PropCount`, `PropStep` | Several in a row, and how far apart |
 | `PropKeep` | The block itself stays visible, as glass and lights do |
 | `PropShadow` | `false` for flat things whose shadow nobody would miss. Keeps phones fast |
+| `PropExtra` | `true` for what is there in numbers, such as far trees. Phones and tablets leave it out |
 
 A part you want hidden along with a prop gets the tag `PropCover` and the attribute `CoveredBy`.
 

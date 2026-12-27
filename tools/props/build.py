@@ -63,6 +63,10 @@ FILES = {
         "creatures": ("Keykeeper", "MeterWatcher", "PayphoneCarrier"),
         "clues": ("Clues",),
     },
+    "LastStopForest": {
+        "woods": ("Woods", "Distance", "Earth", "GroundPaint"),
+        "wrecks": ("Wrecks",),
+    },
     "LastStopAttendant": {
         "attendant": ("Attendant", "Freed"),
     },

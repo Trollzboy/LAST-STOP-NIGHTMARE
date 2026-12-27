@@ -18,6 +18,7 @@
       "ImportedCreatures": { "$path": { "optional": "assets/Creatures.rbxm" } },
       "ImportedWork": { "$path": { "optional": "assets/Work.rbxm" } },
       "ImportedAttendant": { "$path": { "optional": "assets/Attendant.rbxm" } },
+      "ImportedForest": { "$path": { "optional": "assets/Forest.rbxm" } },
       "ImportedSounds": { "$path": { "optional": "assets/Sounds.rbxm" } }
     },
     "ServerScriptService": {

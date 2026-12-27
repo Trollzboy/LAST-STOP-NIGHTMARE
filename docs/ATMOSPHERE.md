@@ -116,6 +116,23 @@ Everything here has one reason to be there. What it tells is in [CLUES.md](CLUES
 
 **None of it can be touched, stood on or bumped into**, so nothing can block a way or be mistaken for something to use. All of it is in `Map > Neglect`. Delete whatever you do not like.
 
+## The forest
+
+The station used to stand on an empty plain with 46 pines. Now a forest closes in from every side. Each ring outwards is cheaper than the one before it, which is why phones can draw it:
+
+| Ring | What stands there | Triangles each |
+|---|---|---|
+| Where a flashlight reaches | Whole pines, dead trees, bushes, ferns, stumps, fallen trunks | 70 to 1,600 |
+| From 110 studs | Trees painted on three crossed cards, alone or in groups | 24 to 120 |
+| From 165 studs | A wall of forest, painted on bent cards 40 studs wide | 8 |
+
+- The ground rises behind the trees, so there is no straight horizon any more.
+- The road runs between two walls of trees until the fog has it. A gap across the road still shows the lights of the new highway.
+- **Two cars nobody came back for**: a pickup that met a tree north-east of the lot, and a saloon behind the west fence, bonnet and door open.
+- **Broken ground**: slabs of the first station at the ends of the lot, crumbling edges, potholes, cracks, moss, wet leaves. The highest of them is hardly over a shoe. All other models stand outside the places players can reach.
+- Bushes and ferns move in the wind near the camera. Phones leave out every second one (attribute `PropExtra`).
+- All of it is in `Map > Forest`, added by `tools/patch-map-forest.luau`, with models from `LastStopForest.fbx`.
+
 ## Quiet scares
 
 Small things that may have been nothing. Each player sees their own, so a crew can disagree about what was there.

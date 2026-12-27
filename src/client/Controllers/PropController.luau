@@ -6,12 +6,14 @@
 	  PropCount, PropStep   several in a row, this far apart, centred on the part
 	  PropKeep   true if the part itself stays visible (glass, lights, walls)
 	  PropShadow false for flat things whose shadow nobody would miss, which keeps phones fast
+	  PropExtra  true for what is there in numbers, such as far trees: phones and tablets leave it out
 	SceneController sets the attribute Away on parts that are not there tonight, and takes it off again.
 	Parts tagged "PropCover" disappear along with the blocks of the prop named in CoveredBy.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
 local MapTags = require(Shared.Config.MapTags)
@@ -53,8 +55,15 @@ local function glow(spec): Part
 	return sheet
 end
 
+local function isPhone(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
 local function dress(part: BasePart)
 	local name = part:GetAttribute("Prop")
+	if part:GetAttribute("PropExtra") and isPhone() then
+		return
+	end
 	if dressed[part] or part:GetAttribute("Away") or not Props.has(name) then
 		return
 	end
