@@ -335,7 +335,7 @@ case("marks: one per player, from close by too, gone once decided, and never a h
 	equal(second:GetAttribute("MarkedBy"), "Robin")
 	local third = waitUntil(engine, 90, "another customer", function()
 		for _, other in Play.walkers(engine) do
-			if other ~= first and other ~= second then
+			if other:GetAttribute("VisitId") > second:GetAttribute("VisitId") then -- not one who is leaving
 				return other
 			end
 		end

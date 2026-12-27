@@ -660,6 +660,24 @@ case("the Attendant: warns, chases, catches; a teammate helps them up", function
 	assertClean(engine)
 end)
 
+case(
+	"the Attendant: comes to whoever it has noticed, wherever they stand, and does not pace on the spot",
+	function()
+		for i, spot in { { 0, 6 }, { 26, 8 }, { -20, 10 }, { 15, 40 } } do
+			local engine, players = boot({ "Casey" })
+			math.randomseed(100 + i)
+			place(players[1], spot[1], spot[2])
+			command(engine, players[1], "Event:Attendant")
+			waitUntil(engine, 90, `it to notice at {spot[1]}, {spot[2]}`, function()
+				return players[1]:GetAttribute("Hunted")
+			end)
+			waitUntil(engine, 12, `it to come to {spot[1]}, {spot[2]}`, function()
+				return players[1]:GetAttribute("Downed")
+			end)
+		end
+	end
+)
+
 case("the Attendant: hiding in front of it is refused, and running out of sight works", function()
 	local engine, players = boot({ "Casey" })
 	local p = players[1]

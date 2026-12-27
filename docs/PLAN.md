@@ -635,7 +635,7 @@ Part 3 of your entity bible. What each does and how to test it is in [CAST.md](C
 
 | Choice | Reason |
 |---|---|
-| Only when somebody is caught, never at random | It is the end of a mistake the player understands. A face for no reason is only noise, and would make the warnings worth less. |
+| Only when somebody is caught, never at random (changed later: see the end) | It is the end of a mistake the player understands. A face for no reason is only noise, and would make the warnings worth less. |
 | On at first, off with one button | You asked for both. Off takes nothing away from the game. |
 | In a room of its own, not where the player stands | There is always a wall, a shelf or a teammate in the way. There the face is always lit and always in the middle. |
 | The server says who it was, each device shows it | Nothing is decided by it, so there is nothing to cheat with. |
@@ -672,3 +672,17 @@ What they do and how to test it is in [IMPOSTORS.md](IMPOSTORS.md).
 | Served, it needs the real one unseen | The mistake can still be made good, by a teammate who is quick. That needs talking. |
 | Taken or hurt people come back after two nights | It should hurt, not spoil the story. Nothing in the story depends on them. |
 | A fifth quick message, filled in by the server | A crew without voice chat could otherwise not ask the one question that matters. |
+
+### After the first evening in Studio
+
+You found six things. None of them could show in my tests, which do not draw and have no slow connection.
+
+| Choice | Reason |
+|---|---|
+| Customers are no longer moved by physics. The server sends the way with times, each device draws it | Positions from the server come 10 to 20 times a second, and that is what looked broken. The creatures already did it this way. |
+| The Attendant is a model of ours, no Roblox avatar | A cap on an avatar was still an avatar. He is one tall man, once burnt out, once tired. |
+| Jumpscares at random as well, from Night 1 | You asked for it. I had left them out so that warnings keep their worth, so they never come near a warning. |
+| At most two or three in a night | The fifth one is no longer a scare. |
+| Lamps weaker instead of only a darker picture | A darker picture makes everything grey. Weaker lamps leave the counter light and the shelves dark. |
+| A second large sign on the canopy | The store sign alone cannot be read from the road behind the pumps. |
+| The Attendant is no faster than before, although he now really arrives | He walks at 12.5 and players at 14. Whoever hides or gets out of sight for 3 seconds is safe, and robots that hide still end every night with S or A. |

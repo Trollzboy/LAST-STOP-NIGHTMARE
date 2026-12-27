@@ -32,6 +32,21 @@ What the picture looks like, why, and how to change it. **Weather, eyes that ada
 
 The corners of the yard get no lamp light on purpose. There the fog behind things is lighter than the things themselves, so you still see shapes.
 
+### Darker, after the first evening in Studio
+
+It was too bright, and nobody was afraid in it. The lamps are weaker, two tubes over the shelves are nearly dead, and the whole picture is a step darker (`MoodConfig`, exposure -0.3). Everybody has a flashlight.
+
+| Place | Average | Dark corners |
+|---|---|---|
+| Store | 0.21 | 0.07 |
+| Hall | 0.17 | 0.04 |
+| Storage | 0.12 | 0.08 |
+| Security | 0.09 | 0.06 |
+| Pumps | 0.63 | 0.45 |
+| Lobby | 0.41 | 0.24 |
+
+The farther back, the darker. The strength of each lamp is in `tools/patch-map-feedback.luau`; in Studio it is `Brightness` of the light in each `LightFixture`. Too dark for somebody? *Brightness* in the options has four steps.
+
 ## How it works
 
 Four layers are added up, many times a second when something changes and twice a second when nothing does:

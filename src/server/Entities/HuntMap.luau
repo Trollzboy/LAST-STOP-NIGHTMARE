@@ -127,6 +127,11 @@ function HuntMap.route(from: Vector3, to: Vector3): { Vector3 }
 	if isClear(flat(graph.positions[last]), flat(to)) then
 		table.insert(points, to)
 	end
+	-- Not to the closest node first if a later one can be reached from here: it may lie behind them, and whoever plans
+	-- a new way every moment would go back to it again and again, and never arrive.
+	while points[2] and isClear(flat(from), flat(points[2])) do
+		table.remove(points, 1)
+	end
 	return points
 end
 

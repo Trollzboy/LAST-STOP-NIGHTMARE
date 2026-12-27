@@ -33,6 +33,28 @@ Fear needs something to look at and something missing. So three rules held for e
 | Lamps were either on or off | Old tubes get weaker and stronger, and the whole station sags a little now and then |
 | Walking in and out changed nothing for the eyes | They take a moment to get used to it |
 
+## Jumpscares
+
+Somebody is suddenly there, screams, and is gone. Two on Nights 1 and 2, up to three on later nights. They hurt nobody and change nothing.
+
+| Kind | What happens |
+|---|---|
+| Door | You open a door, and he stands right behind it |
+| Camera | His face fills the picture of a security camera while you watch |
+| Window | He looks in from outside. When you see him, he comes |
+| Behind | One step behind you. You turn round. If you do not, he comes into your view by himself |
+
+- **Only on one player's screen.** Friends wonder why you screamed.
+- **When:** `HauntConfig.Nights` has the hours, by chance between two. The first moment that fits is taken, so nobody can learn it.
+- **Never** while a player serves, hides, reads or is hunted, in a blackout, right after a warning, or near dawn.
+- **Off with one button:** *Options*, *Jumpscares*, **Off**. *Sudden sounds*, **Softer**, and *Reduced Motion* work here too.
+- **It never flashes:** one cut into the dark, one fade out of it. No blood.
+- **To try them in Studio:** the test menu has `Scare:Behind`, `Scare:Window`, `Scare:Door` (then open a door) and `Scare:Camera` (while you watch one).
+
+Quiet scares were raised too: six instead of three on Night 1, the first after 40 seconds instead of 70, and figures far away from the first night on.
+
+When: `Logic/Haunt`. What: `Controllers/HauntController`.
+
 ## The night
 
 Away from the lamps the picture is a little brighter and softer than before, and the road and the lots are worn grey instead of nearly black. Measured in my pictures of the same views at 1:30 AM, before and after this work:

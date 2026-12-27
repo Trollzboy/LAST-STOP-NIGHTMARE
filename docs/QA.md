@@ -60,6 +60,23 @@ Why the covered arrow was missed before: the check left out buttons that are swi
 | The fifth reason to report was cut off | The lowest phones | The reasons stand closer together |
 | Nothing said when a setting for publishing was forgotten | Studio | The Output window lists it. See [PUBLISH.md](PUBLISH.md) |
 
+### After the first evening in Studio
+
+These were found by a person, not by my tests. **The tests ran the game but nobody looked at it on a real screen.**
+
+| Fault | Where | Now |
+|---|---|---|
+| Customers walked in jerks | All, worse on a slow connection | Each device draws the walk by itself: [ANIMATION.md](ANIMATION.md#walking-once-more) |
+| Doors swung through whoever opened them, and the entrance doors flickered inside the wall | All | They swing away, and slide in front of the wall |
+| The Attendant was a Roblox avatar with a cap | All | A modelled person |
+| Too bright to be afraid | All | [LIGHTING.md](LIGHTING.md#darker-after-the-first-evening-in-studio) |
+| The name of the station was too small to read | All | Larger, and a second one on the canopy |
+| No fright on the first nights | All | [Jumpscares](ATMOSPHERE.md#jumpscares) from Night 1 |
+| Found on the way: the dark inside every mouth lay behind the nose, so people who talked had a see-through mouth | All 21 people | In place |
+| Found on the way: **the Attendant saw a player and then paced on the spot.** Each new plan sent him back to the point he had just passed. In 12 hunts he caught 6 players who only stood there. Now he comes to everybody he notices, in 3 to 8 seconds, and caught 23 of 24 | All, since Phase 3 | The way begins with the farthest point that can be reached in a straight line. Creatures and ghosts use the same |
+| Found on the way: customers slipped half a stud at some corners | All | Evened out |
+| Found on the way: a regular who got up faced the wrong way for one frame | All | They keep looking where they looked |
+
 ## Speed
 
 Work that changed nothing is gone:
@@ -101,7 +118,7 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 | The register on a small phone | Its panel covers up to 40% of the area where the thumb starts to walk. The rest is free, and there is a Leave button |
 | Collision test | It does not try running jumps over gaps |
 | Only four players at once were tested | That is the most the game allows |
-| Simple blocks | Until the ten prop files are saved in this folder |
+| Simple blocks | Until the eleven prop files are saved in this folder |
 | Voices of customers never heard | The tests use an imitation of Roblox's service. How the voices sound, how fast they arrive and whether they work in Studio is unknown. Without them the speech bubbles work as before. In busy nights about 79% of the lines close to a player are spoken, because Roblox makes only so many new lines a minute |
 
 ## Run it yourself

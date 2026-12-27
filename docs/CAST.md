@@ -146,8 +146,9 @@ Whoever is caught sees, for one second, the face of the one who caught them and 
 - **Off with one button:** *Options*, *Jumpscares*, **Off**. Then being caught is what it was before.
 - **Softer:** *Sudden sounds*, **Softer**, makes the scream half as loud. *Camera motion*, **Less** or **Off**, or *Reduced Motion* of Roblox: the face does not rush at the player. It is there, still, and then it is not.
 - **It never flashes:** one cut into the dark, one fade out of it. No blood, no wounds.
-- It is a copy of the real one, with the same clothes and the same way of moving, in a small dark room 1,600 studs above the map. The Attendant stays farther back and in the dark, a cap and two eyes, so nothing is given away about him.
+- It is a copy of the real one, with the same clothes and the same way of moving, in a small dark room 1,600 studs above the map. The Attendant screams as well since he has a body of his own. Who he is stays unsaid.
 - Resetting the character during a chase shows no face: nobody caught them.
+- The sudden scares of an ordinary night are something else: see [ATMOSPHERE.md](ATMOSPHERE.md#jumpscares).
 
 All numbers are in `ScareConfig`. The controller is `ScareController`, the copy is `Motion/Double`.
 

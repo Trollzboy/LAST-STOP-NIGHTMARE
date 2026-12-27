@@ -34,7 +34,6 @@ function Way.new(model: Model, isPerson: boolean?): any
 		_isPerson = isPerson == true,
 		_turns = if isPerson then TURNS.Person else TURNS.Creature,
 		_floor = params,
-		_isNew = false, -- the server has just changed its mind
 		_shown = nil :: Vector3?,
 		_gap = Vector3.zero, -- from where it should be to where it is drawn
 		_yaw = nil :: number?,
@@ -48,20 +47,23 @@ function Way.new(model: Model, isPerson: boolean?): any
 	return self
 end
 
+-- Where the server says its feet are, on this way or, without one, where it stands.
+function Way:_told(legs: { Legs.Leg }, now: number): Vector3
+	if not legs[1] then
+		return (self._model:GetAttribute("At") :: CFrame).Position
+	end
+	return if self._isPerson then (Legs.soft(legs, now)) else Legs.place(legs, now)
+end
+
+-- A longer way, or another one: then it begins where the body is drawn, and what is between is evened out.
 function Way:_hear()
 	local now = workspace:GetServerTimeNow()
 	local legs = Legs.read(self._model:GetAttribute("Legs"))
-	-- More of the same way, or another one: then it begins where the body is drawn.
-	local goesOn = false
-	for _, old in self._legs do
-		if now <= old.at + old.seconds + Legs.Soft then
-			for _, leg in legs do
-				goesOn = goesOn or math.abs(leg.at - old.at) < 0.01 and (leg.to - old.to).Magnitude < 0.05
-			end
-			break
-		end
+	if self._shown then
+		local before = if self._legs[1] then self:_told(self._legs, now) + self._gap else self._shown
+		local gap = (before - self:_told(legs, now)) * FLAT
+		self._gap = if gap.Magnitude < ELSEWHERE then gap else Vector3.zero
 	end
-	self._isNew = self._isNew or not goesOn
 	self._legs = legs
 end
 
@@ -88,11 +90,6 @@ function Way:update(dt: number): CFrame
 		at, look = stands.Position, stands.LookVector * FLAT
 	end
 
-	if self._isNew then
-		self._isNew = false
-		local gap = if self._shown then (self._shown - at) * FLAT else Vector3.zero
-		self._gap = if gap.Magnitude < ELSEWHERE then gap else Vector3.zero
-	end
 	self._gap *= math.exp(-CATCHES_UP * dt)
 	local place = at + self._gap
 
@@ -112,14 +109,19 @@ function Way:update(dt: number): CFrame
 	place = Vector3.new(place.X, self._height, place.Z)
 	self._shown = place
 
+	if not self._yaw then
+		-- It has only just appeared, and may already be on its way: it looks where it looked when it stood there.
+		local stood = self._model:GetAttribute("At") :: CFrame?
+		self._yaw = yawOf(if stood then stood.LookVector * FLAT else look)
+	end
 	if look.Magnitude > SLOWEST then
 		local goal = yawOf(look)
-		local yaw = self._yaw or goal
+		local yaw = self._yaw :: number
 		local rest = (goal - yaw + math.pi) % (2 * math.pi) - math.pi
 		local most = (if legs[1] then self._turns.Walking else self._turns.Standing) * dt
 		self._yaw = yaw + math.clamp(rest, -most, most)
 	end
-	return CFrame.new(place) * CFrame.Angles(0, self._yaw or 0, 0)
+	return CFrame.new(place) * CFrame.Angles(0, self._yaw, 0)
 end
 
 function Way:destroy()

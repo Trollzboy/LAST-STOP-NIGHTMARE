@@ -8,8 +8,8 @@ Your imported models are in your older place, not in a new file from here. Copy 
 
 ## 1. Put the last files into the place
 
-- [ ] Import `LastStopWork.fbx` and `LastStopCustomers.fbx`
-- [ ] * Delete the old `LastStopPeople` and import `LastStopPeople.fbx` again: its faces are new, and Maren can hold her cup at a slant. How: [PROPS.md](PROPS.md)
+- [ ] Import `LastStopWork.fbx` and `LastStopAttendant.fbx`
+- [ ] * Delete the old `LastStopPeople` and `LastStopCustomers`, and import both files again: their faces are new, their mouths are no longer see-through while they talk, and Maren can hold her cup at a slant. How: [PROPS.md](PROPS.md)
 - [ ] Upload the newest `NightSounds.ogg`: [ATMOSPHERE.md](ATMOSPHERE.md#the-one-upload)
 - [ ] * If you have an older `NightSounds` in the place, delete it first. The game cuts its sounds out of the file by time, so an old one plays the wrong pieces
 - [ ] Save each imported model as a file in `assets`. Then no future version of the place needs the imports again
@@ -46,7 +46,7 @@ Roblox checks the answers, and can take the label away if they are wrong. **Go b
 
 | Asked about | What the game has |
 |---|---|
-| Fear | **Yes, often.** Dark places, being hunted, ghosts, three disfigured creatures, and a sudden face with a scream when a player is caught. The scream can be turned off, but answer as if it is on |
+| Fear | **Yes, often.** Dark places, being hunted, ghosts, three disfigured creatures, and **sudden faces with a scream: when a player is caught, and two or three times in every night, from Night 1 on**. They can be turned off, but answer as if they are on |
 | Violence | A creature grabs a player, who falls and can be helped up. No weapons, no wounds, nobody is killed on screen |
 | Seen how close | First person, so **close up** |
 | Blood | None. The rust, oil and red paint in the back room are not blood, but look at them once with the question in mind |
@@ -84,7 +84,7 @@ And look closely. Some customers are not people.
 
 1-4 players. Computer, phone and tablet.
 
-Contains darkness, creatures and a sudden scare when you are caught. You can turn that scare off in Options.
+Contains darkness, creatures and jumpscares from the first night on. You can turn the jumpscares off in Options.
 ```
 
 **The pictures are drawn from the game's own models and places, but by Blender, not by Roblox.** Shadows and fog look better in them than in the game. Before you go public, take two or three screenshots on a good computer and put them among the thumbnails, so that nobody feels cheated.

@@ -833,7 +833,7 @@ case("cars: drawn smoothly by the client and parked exactly at the pump", functi
 	assertClean(engine)
 end)
 
-case("customer bodies: a failed download is retried", function()
+case("customer bodies: they are part of the game, so a download that fails does not matter", function()
 	math.randomseed(1)
 	local engine = Engine.new(PLACE)
 	engine.rigFailures = 2
@@ -843,7 +843,7 @@ case("customer bodies: a failed download is retried", function()
 	waitUntil(engine, 120, "a shopper", function()
 		return walkers(engine)[1]
 	end)
-	equal(#engine.warnings, 2)
+	equal(#engine.warnings, 0)
 end)
 
 case("hostile client: register, pumps and shelves refuse remote and out-of-range use", function()

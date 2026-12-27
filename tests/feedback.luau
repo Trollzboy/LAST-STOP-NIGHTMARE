@@ -1125,7 +1125,9 @@ case("nothing gives an impostor away: the prompt, the marks and the to-do list s
 	engine.signal(engine.game:GetService("ProximityPromptService"), "PromptShown"):fire(nil, prompt, KEYBOARD)
 	engine:run(0.1)
 	equal(words(p), "Customer / Report")
-	equal(#marks(engine), 0)
+	for _, text in marks(engine) do
+		equal(text, "Car waiting", "a mark that is not for a car")
+	end
 	Play.assertClean(engine)
 end)
 

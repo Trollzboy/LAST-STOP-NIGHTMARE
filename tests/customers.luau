@@ -107,7 +107,7 @@ case("detailed: a whole body for everybody, on the floor, no twins, and a voice 
 				local root = model.HumanoidRootPart
 				local feet = root.Position.Y - root.Size.Y / 2 - model.Humanoid.HipHeight
 				assert(feet > -0.02 and feet < 0.52, `{who}'s feet are at {feet}`)
-				if root.Position.Z < 19 then
+				if root.Position.Z < 18 then -- the step in the doorway takes them a moment
 					near(feet, 0.5, 0.02, `{who}'s feet are not on the floor`)
 				end
 			end

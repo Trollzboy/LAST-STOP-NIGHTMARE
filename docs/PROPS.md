@@ -1,11 +1,11 @@
 # Detailed props
 
-175 models, eight people, twelve customers, three ghosts and three creatures made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in ten files:
+175 models, eight people, twelve customers, the Attendant, three ghosts and three creatures made in Blender for this game, with wear, rust, dirt and labels baked into PBR textures. They come in eleven files:
 
 | File | What is in it |
 |---|---|
 | `LastStopProps.fbx` (48) | The first pass: pumps, shelves, goods, coolers, counter, doors, generator, cars, trees, fence |
-| `LastStopDetails.fbx` (51) | The second pass: road sign, canopy, roof edge, ceilings, wall panels, soda machine, ice chest, notice boards, posters, chairs, pallets, cameras, the story's papers, the old shed, the Attendant's cap and name tag |
+| `LastStopDetails.fbx` (51) | The second pass: road sign, canopy, roof edge, ceilings, wall panels, soda machine, ice chest, notice boards, posters, chairs, pallets, cameras, the story's papers, the old shed |
 | `LastStopStory.fbx` (14) | What was left behind: road barrier, town sign, whiteboard, mugs, blanket, folded jacket, shoes, tapes, crew photos, the first clerk's picture, his lantern, suitcase and car. What each one means is in [CLUES.md](CLUES.md) |
 | `LastStopNeglect.fbx` (23) | What nobody looks after: bus stop, the last bus, power poles and wires, weeds, creepers, leaves, stains, mould, rust, cracks, dirt on windows, puddles, a broken chair, and the dark shapes far away. See [ATMOSPHERE.md](ATMOSPHERE.md) |
 | `LastStopMotel.fbx` (23) | The motel, its sign, office and walk, the coffee counter, Bay 3 and the tow truck. See [CAST.md](CAST.md) |
@@ -14,16 +14,17 @@
 | `LastStopGhosts.fbx` (45) | The three ghosts, 15 limbs each |
 | `LastStopCreatures.fbx` (48) | The three creatures, 15 limbs each, and a clue to each of them |
 | `LastStopWork.fbx` (13) | The bench with the car parts, a battery, a wheel, a can of oil, and the uniforms of the four jobs. See [MECHANIC.md](MECHANIC.md) and [JOBS.md](JOBS.md) |
+| `LastStopAttendant.fbx` (34) | The Attendant, twice: as he hunts, with two more heads (talking, screaming), and as the tired man who may go home |
 
 They replace the look of the simple blocks. The blocks stay underneath, invisible, and still do everything else: they stop players, block the Attendant's sight, carry prompts, lights and sounds. That is also the cheapest kind of collision there is.
 
-**Until you import the files, the game plays exactly as before.** Each file works without the others. Without the fifth, the motel is plain walls. Without the sixth, its people have plain bodies, and without `LastStopCustomers.fbx` so do ordinary customers. Without the seventh, the ghosts are plain dark shapes. Without the eighth, the creatures are plain tall bodies. Without `LastStopWork.fbx`, the bench, the parts and the uniforms are plain blocks. Without the fourth, there are no stains, cracks, weeds or dirt, and bus stop, bus and poles are plain blocks. Without the third, small things people left behind are missing. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
+**Until you import the files, the game plays exactly as before.** Each file works without the others. Without the fifth, the motel is plain walls. Without the sixth, its people have plain bodies, and without `LastStopCustomers.fbx` so do ordinary customers. Without the seventh, the ghosts are plain dark shapes. Without the eighth, the creatures are plain tall bodies. Without `LastStopAttendant.fbx`, the Attendant is a plain dark body with two lights for eyes. Without `LastStopWork.fbx`, the bench, the parts and the uniforms are plain blocks. Without the fourth, there are no stains, cracks, weeds or dirt, and bus stop, bus and poles are plain blocks. Without the third, small things people left behind are missing. Without the second one, the new objects you can bump into (soda machine, chairs, pallets) are plain blocks, and everything that only hangs on a wall is missing.
 
 ## Import them (once, about 5 minutes for each file)
 
 Only you can do this step: meshes and pictures have to be uploaded from your own Roblox account.
 
-If you have already imported a file into an older version of the place, you need not do it again, except `LastStopPeople.fbx`: its faces are new. Delete the old one first. Copy its model, such as `LastStopProps`, from that place (Ctrl+C in the Explorer) and paste it into the new one. Then import only the files that are still missing.
+If you have already imported a file into an older version of the place, you need not do it again, except `LastStopPeople.fbx` and `LastStopCustomers.fbx`: their faces and mouths are new. Delete the old ones first. Copy its model, such as `LastStopProps`, from that place (Ctrl+C in the Explorer) and paste it into the new one. Then import only the files that are still missing.
 
 1. Build and open the place as usual (`rojo build -o build/LastStop.rbxl`).
 2. In Studio choose **File > Import** and pick the file from `assets/props`.
@@ -55,10 +56,11 @@ If you have already imported a file into an older version of the place, you need
    [Props] LastStopGhosts: 45 of 45 in use
    [Props] LastStopCreatures: 48 of 48 in use
    [Props] LastStopWork: 13 of 13 in use
+   [Props] LastStopAttendant: 34 of 34 in use
    ```
 
    and the rows of props are gone from the world: each one now stands where it belongs.
-6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopCustomers` as `assets/Customers.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`, `LastStopWork` as `assets/Work.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
+6. Stop. Right-click each imported model in the Explorer and choose **Save to File**: `LastStopProps` as `assets/Props.rbxm`, `LastStopDetails` as `assets/Details.rbxm`, `LastStopStory` as `assets/Story.rbxm`, `LastStopNeglect` as `assets/Neglect.rbxm`, `LastStopMotel` as `assets/Motel.rbxm`, `LastStopPeople` as `assets/People.rbxm`, `LastStopCustomers` as `assets/Customers.rbxm`, `LastStopGhosts` as `assets/Ghosts.rbxm`, `LastStopCreatures` as `assets/Creatures.rbxm`, `LastStopWork` as `assets/Work.rbxm`, `LastStopAttendant` as `assets/Attendant.rbxm`. From now on every build includes them, and you can delete the models from Workspace.
 
 If a file does not import, use the `.glb` of the same name instead: the same props in the other format Studio accepts. They are not in the repository because of their size. I sent them to you separately, and `build.py --join` writes them too.
 
@@ -93,7 +95,7 @@ I could not see any of this in Roblox, only in Blender, so please look at:
 - [ ] The five security cameras hang on the walls (the fifth is in the motel office), and nothing blocks the picture on the monitors.
 - [ ] The soda machines and the name plates on the canopy glow, and go dark in a blackout.
 - [ ] A story page looks like paper and lies flat. Reading it works as before.
-- [ ] The Attendant wears a cap and a name tag that stay on while he walks. I sized the cap for Roblox's standard head, so this is the one most likely to need a small correction. Tell me "too high", "too low" or "too small".
+- [ ] The Attendant is a tall, thin man in a dark red uniform with a cracked grey face, and no Roblox avatar. His cap and name tag are part of the model.
 - [ ] A phone or the device emulator still runs smoothly on the forecourt with two cars. If not, tell me the frame rate.
 
 ## How it works
@@ -109,7 +111,9 @@ I could not see any of this in Roblox, only in Blender, so please look at:
 | What the fifth one put there | `Map > Motel`, added by `tools/patch-map-motel.luau`. See [CAST.md](CAST.md) |
 | What the creatures brought | `Map > Creatures`, added by `tools/patch-map-creatures.luau`. See [CAST.md](CAST.md#three-clues) |
 | The bench with the car parts | `Map > Work`, added by `tools/patch-map-mechanic.luau`. See [MECHANIC.md](MECHANIC.md) |
-| Papers, and the Attendant's cap | `PageService.luau` and `Entities/Attendant.luau`, with the same attributes |
+| Papers | `PageService.luau`, with the same attributes |
+| The Attendant | `tools/props/attendant.py`, put on by `client/Motion/Skin.luau` like all other people |
+| Large signs, weaker lamps, the entrance doors | `tools/patch-map-feedback.luau`. Safe to run again |
 | Size and position of each mesh | `src/shared/Config/PropManifest.luau`, written by the build |
 | Finding the import and working out its scale and turn | `src/server/PropImport.luau`, `src/shared/Logic/PropFit.luau` |
 | Drawing the props over the blocks | `src/client/Props.luau`, `src/client/Controllers/PropController.luau` |

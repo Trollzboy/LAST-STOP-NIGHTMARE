@@ -960,7 +960,12 @@ case("Mr. Briggs and Sienna: another errand the second time", function()
 			spokeAfter = engine.time - frontSince
 		end
 	end)
-	near(spokeAfter, PEOPLE.Briggs.Delay, 0.5, "seconds before he says anything")
+	near(
+		spokeAfter,
+		PEOPLE.Briggs.Delay,
+		0.8, -- the last step is a slow one
+		"seconds before he says anything"
+	)
 	assertClean(engine)
 end)
 
@@ -1098,7 +1103,7 @@ case("getting up and sitting down is one movement, not a jump", function()
 	engine.draws, engine.frame = true, 1 / 60
 	engine:run(1) -- until he is drawn where he is
 	last, most = customer(engine, "Briggs").Head.CFrame.Position, 0
-	for _ = 1, 540 do
+	for _ = 1, 660 do
 		engine:run(1 / 60)
 		local model = resident(engine, "Briggs") or customer(engine, "Briggs")
 		local at = model.Head.CFrame.Position
