@@ -8,7 +8,7 @@ What was tested, what was found and fixed, and what is still open.
 
 | Area | Tested | Result |
 |---|---|---|
-| Whole suite | All systems, in 126 parts | 771 passed, 0 failed. One more was added after it, and passes |
+| Whole suite | All systems, in 126 parts | 773 passed, 0 failed |
 | Whole nights | 12 nights played to the end by 1, 2, 3 and 4 robots | No errors. Grade S eight times, A four times |
 | Screens | 30 screens on 8 devices: 3 phones, tablet, laptop, monitor, small window, console with a gamepad | 0 faults |
 | More screen sizes | 29 of them on 11 more sizes, from a 4-inch phone to a wide monitor | 0 faults on 10. The 4-inch phone is too small: see below |
@@ -105,7 +105,7 @@ By far the most work on a player's device is the movement of bodies: about 80% o
 | Sounds | 100 files, 7.4 MB |
 | Place file | 0.5 MB, without props and sounds |
 
-- **Only what is near is loaded.** Roblox's streaming is on, and the game waits for the parts it needs.
+- **Only what is near is loaded.** Roblox's streaming is on, and the game waits for the parts it needs. The map itself can arrive after the scripts have started: in Studio this once stopped the whole game, because the jumpscares asked for it at once ("Map is not a valid member of Workspace"). Client code looks for walls and floors through `src/client/Walls.luau` only, and a test now starts a player without a map.
 - **The loading screen needs no picture**, and a quick connection waits less than 3 seconds. Sounds load in the background.
 - **The pictures of the props are the largest item**: about 180 MB if Roblox kept all of them at full size. That is my estimate. Roblox lowers them by itself on weak devices.
 

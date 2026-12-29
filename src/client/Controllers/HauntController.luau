@@ -25,6 +25,7 @@ local SharedState = require(Shared.SharedState)
 local Client = script.Parent.Parent
 local Place = require(Client.Place)
 local Settings = require(Client.Settings)
+local Walls = require(Client.Walls)
 local Sounds = require(Client.Audio.Sounds)
 local Double = require(Client.Motion.Double)
 local Focus = require(Client.UI.Focus)
@@ -71,7 +72,6 @@ local visit: Visit? = nil
 local dangerAt, triedAt = -math.huge, -math.huge
 local missed: { [string]: number } = {} -- when this kind found nobody
 local watched, looksFor = 0, 0 -- seconds at a security camera, and how long it takes tonight
-local walls = RaycastParams.new()
 
 local function between(range: { number }): number
 	return range[1] + (range[2] - range[1]) * math.random()
@@ -85,7 +85,7 @@ end
 ---------------------------------------------------------------- places
 
 local function floorAt(place: Vector3): Vector3?
-	local hit = workspace:Raycast(place, Vector3.new(0, -7, 0), walls)
+	local hit = Walls.hit(place, Vector3.new(0, -7, 0))
 	return if hit then hit.Position else nil
 end
 
@@ -95,11 +95,10 @@ local function fits(from: Vector3, way: Vector3, door: BasePart?): Vector3?
 	if not ground or not floor or math.abs(ground.Y - floor.Y) > STEP then
 		return nil
 	end
-	walls.FilterDescendantsInstances = { workspace.Map }
 	local side = Vector3.new(-way.Z, 0, way.X).Unit * HauntConfig.Room
 	local ahead = way.Unit * HauntConfig.Room
 	for _, line in { { from, way + ahead }, { from + way, side }, { from + way, -side } } do
-		local hit = workspace:Raycast(line[1], line[2], walls)
+		local hit = Walls.hit(line[1], line[2])
 		if hit and hit.Instance ~= door then
 			return nil
 		end
@@ -431,9 +430,6 @@ function HauntController.force(kind: string): boolean
 end
 
 function HauntController.start()
-	walls.FilterType = Enum.RaycastFilterType.Include
-	walls.FilterDescendantsInstances = { workspace.Map }
-	walls.RespectCanCollide = true
 	for _, door in CollectionService:GetTagged(MapTags.Door) do
 		watchDoor(door)
 	end

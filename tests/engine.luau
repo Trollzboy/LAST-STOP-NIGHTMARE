@@ -1588,6 +1588,9 @@ end
 ]]
 local SQUARE = 16
 function Engine:_solidsOn(from, direction)
+	if not self.workspace:FindFirstChild("Map") then
+		return {} -- it has not reached the player yet
+	end
 	if not self._squares then
 		self._squares, self._movers = {}, {}
 		for _, part in self.workspace.Map:GetDescendants() do

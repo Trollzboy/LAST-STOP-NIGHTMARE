@@ -121,6 +121,20 @@ case("loading: says so when it is slow, and goes away even if the client never s
 	Play.assertClean(engine)
 end)
 
+case("loading: the game starts even if the map reaches the player late", function()
+	local engine = boot()
+	local map = engine.workspace.Map
+	map.Parent = nil
+	local p = engine:join("Casey", 1)
+	engine:run(1)
+	assert(gui(p, "Loading"), "the title is shown before there is anything to see")
+	map.Parent = engine.workspace
+	engine:run(6)
+	assert(not gui(p, "Loading"), "stuck on the loading screen")
+	assert(gui(p, "TitleScreen"), "no title")
+	Play.assertClean(engine)
+end)
+
 case("loading: in Studio it says why the game could not start", function()
 	for _, isStudio in { true, false } do
 		local engine = boot(function(engine)

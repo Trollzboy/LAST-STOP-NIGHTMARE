@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Legs = require(ReplicatedStorage.Shared.Logic.Legs)
+local Walls = require(script.Parent.Parent.Walls)
 
 local FLAT = Vector3.new(1, 0, 1)
 local TURNS = { -- a second
@@ -24,16 +25,11 @@ local Way = {}
 Way.__index = Way
 
 function Way.new(model: Model, isPerson: boolean?): any
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { workspace:FindFirstChild("Map") or workspace }
-	params.RespectCanCollide = true
 	local self = setmetatable({
 		_model = model,
 		_legs = {} :: { Legs.Leg },
 		_isPerson = isPerson == true,
 		_turns = if isPerson then TURNS.Person else TURNS.Creature,
-		_floor = params,
 		_shown = nil :: Vector3?,
 		_gap = Vector3.zero, -- from where it should be to where it is drawn
 		_yaw = nil :: number?,
@@ -96,11 +92,7 @@ function Way:update(dt: number): CFrame
 	-- On the way onto a stool the only floor there is would be its seat.
 	local hit = if self._model:GetAttribute("Perched")
 		then nil
-		else workspace:Raycast(
-			place + Vector3.new(0, ABOVE, 0),
-			Vector3.new(0, -ABOVE - BELOW, 0),
-			self._floor
-		)
+		else Walls.hit(place + Vector3.new(0, ABOVE, 0), Vector3.new(0, -ABOVE - BELOW, 0))
 	local floor = if hit then hit.Position.Y else at.Y
 	if not self._shown or math.abs(floor - self._height) > ABOVE then
 		self._height = floor
